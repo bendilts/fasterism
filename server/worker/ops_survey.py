@@ -5,7 +5,8 @@ program's code.
 A gradient model fitted to samples of the sky (Background model) knows only what it is told is sky: where
 nebulosity fills the frame, the samples either keep off it, and the model then guesses what the gradient does
 under it, or fall on it, and the nebulosity goes with the gradient. A survey of the same field (a photographic
-plate scanned, which shows the nebulosity but whose sky was flat across the few degrees of one plate) says what
+plate scanned, which shows the nebulosity but whose sky was flat across the few degrees of one plate, or a
+narrowband survey of one line with its continuum taken out) says what
 the field looks like at large scales without a gradient. So the image is taken to be what the survey shows,
 answered by the image's own response to it, plus a smooth surface: image ≈ f(survey) + G, f a polynomial of the
 survey (of degree 2: the plates' density is not quite linear in light), G a cubic B-spline surface with a knot
@@ -73,6 +74,12 @@ SURVEYS = {
     "dss2blue": (("CDS/P/DSS2/blue", "DSS2 blue"),),
     "dss2": (("CDS/P/DSS2/red", "DSS2 red"), ("CDS/P/DSS2/blue", "DSS2 blue")),
     "iphas": (("CDS/P/IPHAS/DR2/halpha", "IPHAS Hα"),),
+    # the Northern Sky Narrowband Survey's lines, continuum taken out, in Rayleighs, north of −16°: Hα levelled at
+    # large scales against WHAM, OIII and SII levelled within each of its fields (what is broader than about 3°
+    # is not in them)
+    "nsns_halpha": (("simg.de/P/NSNS/DR0_2/halpha", "NSNS Hα"),),
+    "nsns_oiii": (("simg.de/P/NSNS/DR0_2/oiii", "NSNS OIII"),),
+    "nsns_sii": (("simg.de/P/NSNS/DR0_2/sii", "NSNS SII"),),
 }
 BINNED = 800  # pixels along the longer side of the image the fit is made on
 DEGREE = 2  # of the image's response to each survey

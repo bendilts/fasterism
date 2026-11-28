@@ -405,8 +405,11 @@ For a mono camera with filters. The cards and `knowledge/workflows/` have the re
   nebulosity for sky: right where sky surrounds the subject. Where nebulosity fills most of the frame (an
   emission region larger than the field: `measure` of the master shows no clear sky, or a Background mask
   calls under a fifth of it sky), use the survey variants instead (`standard_linear_channel_survey`,
-  `standard_linear_channel_survey_siril`): Hα (or L, R, B) against the survey, OIII and SII with the Hα
-  block's "Linear" on their `in_reference` (and their "Flatten the subject's large scales by" at 30). They need the network once per field and a plate solution or the
+  `standard_linear_channel_survey_siril`) on every channel, each block's `Filter` (a filter choice) set to
+  its channel's filter: its Survey, "By the filter", then follows (north of −16° the filter's NSNS line; DSS2 for
+  L, R or B). The same Flatten on all, a Gradient scale of 1024 for a faint SII, Reference left unconnected.
+  South of −16°: Survey set to DSS2 red, and OIII and SII with the Hα block's "Linear" on their `in_reference` (and their "Flatten the subject's
+  large scales by" at 30). They need the network once per field and a plate solution or the
   pointing in the header; if one fails it says why, and the plane block is the user's other choice.
 - **Broadband**: the R, G, B "Cropped" into one Linear colour block (`standard_linear_colour`, or
   `standard_linear_colour_siril`); L, if there is

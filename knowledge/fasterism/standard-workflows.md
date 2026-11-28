@@ -123,12 +123,20 @@ smoother, slightly blotchy look under a hard stretch.
 optional). Out: Linear. As the Linear channel blocks, with Survey gradient (`tool_app_surveygradient`) in place
 of Background model: for a master whose nebulosity fills so much of the frame that no sample of the sky can
 say what the gradient does under it. Inside: `scale` 768, `flatten` 10 (the middle of 0–20, what three Hα
-fields wanted against a reference correction), the DSS2 red plates. Shown: Survey, Gradient scale, Flatten,
-and the denoise and sharpening values. For Hα, a luminance, red (DSS2 red) or blue (DSS2 blue); an OIII or SII
-master, which no survey shows, takes the Hα survey block's Linear on Reference, which keeps its glow where Hα
-glows: on one field OIII's share after the fit to Hα went from 0.41 to 0.85 of a reference's that way, from
-cream back to lavender. Set its Flatten to 30 then: at the block's 10 that field's OIII came out too strong (the
-core's blue against red 1.18 for a reference's 1.02), at 30 1.06. It needs the network the first time it meets a field and a plate solution or the
+fields wanted against a reference correction), `survey` "By the filter". Shown: Filter (a filter choice),
+Survey, Gradient scale, Flatten, and the denoise and sharpening values. Set Filter to the master's filter and the
+survey follows: a narrowband filter's NSNS line (Hα, OIII or SII: the Northern Sky Narrowband Survey, north of
+−16°), a broadband one's DSS2 plates (red above 580 nm, blue below 520, both for G or L), NSNS Hα while no filter
+is chosen. The same Flatten on every channel's block so the palette
+keeps its balance, and a faint SII (its subject a fraction of the noise) a Gradient scale of 1024. Against NSNS
+Hα every Hα field converted kept more of its subject than against DSS2 red (5 to 24 %), edges as even; NSNS
+OIII kept a broad OIII glow off the Hα that a sky-sample model had taken for gradient (+47 % on one field). On
+faint OIII and SII masters NSNS kept 15–27 % less than a sky-mask model, which can also keep residual gradient
+as nebula: NSNS keeps what the survey shows to be there. For a luminance, red (DSS2 red) or blue (DSS2 blue),
+or south of −16°: DSS2, and there an OIII or SII master takes the Hα survey block's Linear on Reference, which
+keeps its glow where Hα glows: on one field OIII's share after the fit to Hα went from 0.41 to 0.85 of a
+reference's that way, from cream back to lavender. Set its Flatten to 30 then: at the block's 10 that field's
+OIII came out too strong (the core's blue against red 1.18 for a reference's 1.02), at 30 1.06. It needs the network the first time it meets a field and a plate solution or the
 pointing and pixel scale in the header; where any of that, or the survey's coverage, is missing it fails and
 says so, naming Background model as the other way: offer the Linear channel block then, never swap unasked.
 
@@ -175,7 +183,8 @@ composite unasked.
 3. Every Stacked into Common crop.
 4. Under a strong gradient: Starless gradient removal on each Cropped, every channel alike.
 5. Narrowband: each channel into a Linear channel block (RC Astro, or Siril without RC Astro's tools; the
-   survey variants where nebulosity fills the frame, OIII and SII with Hα's Linear on Reference); each
+   survey variants where nebulosity fills the frame, each with its Filter set, or south of −16° Survey DSS2 and
+   OIII and SII with Hα's Linear on Reference); each
    channel other than the strongest through Linear match (robust) (`tool_app_linearfit`) with the strongest
    channel's Linear output as Reference; Channel combination (`tool_siril_rgbcomp`) for the palette; then the
    stretch and finish as top-level steps.

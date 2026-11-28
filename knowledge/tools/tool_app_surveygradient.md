@@ -10,6 +10,7 @@ sources:
   - server/worker/ops_survey.py
   - shared/src/tool/custom.ts
   - https://alasky.cds.unistra.fr/hips-image-services/hips2fits
+  - http://www.simg.de/nebulae3/dr0_2/
 ---
 
 ## What it does
@@ -44,7 +45,8 @@ between the subjects and guesses under them.
 - The flats left something larger than stars but smaller than the frame (a dark patch, a bright arc along an
   edge, a corner): a smaller `scale` follows it, and the survey keeps the subject out of the surface.
 - Hα (and red, luminance, colour) of a field the plates show; SII too where its master has faults finer than a
-  sky-sample model can follow. OIII only against the Hα on `in_reference` (below).
+  sky-sample model can follow. OIII against NSNS OIII where the field is north of −16°, otherwise against the
+  Hα on `in_reference` (below).
 
 ## Don't use it when
 
@@ -64,10 +66,17 @@ stretch. In place of Background model, not after it.
 
 ## Settings that matter
 
-- `survey` (Survey): `dss2red`, the Digitized Sky Survey's red plates, for Hα, SII, red and luminance;
+- `survey` (Survey): `filter`, by the filter (`filterWavelength`, `filterBandwidth`, `filterNarrowband`, which
+  a survey Linear block's Filter choice writes): a narrowband filter's own NSNS line, a broadband one's DSS2
+  plates (red above 580 nm, blue below 520, both between or for a luminance), NSNS Hα with no filter given; the
+  blocks' default. `dss2red`, the Digitized Sky Survey's red plates, for Hα, SII, red and luminance;
   `dss2blue`, the blue plates, for blue; `dss2`, both, which the fit weighs for itself (colour images,
-  luminance); `iphas`, IPHAS's Hα, sharper but within about 5° of the northern Milky Way only.
-- `scale` (Gradient scale, px): 512 (768 in the survey Linear blocks). The smallest feature the gradient may have. 256 follows an arc or a band
+  luminance); `iphas`, IPHAS's Hα, sharper but within about 5° of the northern Milky Way only; `nsns_halpha`,
+  `nsns_oiii`, `nsns_sii`, the Northern Sky Narrowband Survey's lines with the starlight taken out, north of
+  −16°, at about 10″: the one matching the master's filter. Its Hα is levelled at large scales against an
+  all-sky Hα survey; its OIII and SII were levelled within each of its own fields and lack what is broader than
+  about 3°.
+- `scale` (Gradient scale, px): 512 (768 in the survey Linear blocks, whose `survey` is `filter`). The smallest feature the gradient may have. 256 follows an arc or a band
   along an edge (a reflection, a faint SII master's flat); 1024 or more for a field the survey shows little of.
   It can be smaller than a sky-sample model could take, as the survey keeps the subject out.
 - `flatten` (Flatten the subject's large scales by, %): 0. Above 0, that share of the subject's large-scale
@@ -93,7 +102,19 @@ out: it should be smooth and show nothing of the subject.
 
 - It needs the network the first time a field is met (sky coordinates and size only are sent to CDS); the
   cutout is kept in the app's directory (`surveys/`), which can be deleted at any time.
-- A field outside the survey (IPHAS away from the Milky Way) is refused, saying how much of it is covered.
+- A field outside the survey (IPHAS away from the Milky Way, NSNS south of −16°) is refused, saying how much
+  of it is covered.
+- Measured on one field filled by nebulosity: against NSNS Hα the Hα master kept 1.2 times
+  the subject above the sky that DSS2 red left it, with the same even edges; NSNS OIII kept 1.2 times what the
+  Hα on `in_reference` left the OIII, the gain where OIII is not in Hα, the sky as even. A faint SII master
+  (its subject a fraction of the noise) did worse against NSNS SII: 0.6 of what Background model on a sky mask
+  kept at 512 px, 0.8 at 1024, with a dark patch where the survey showed less than the image; on two more
+  fields faint OIII and SII kept 15–27 % less. A sky-mask model keeps more there but can keep residual gradient
+  as nebula; NSNS keeps what the survey shows is there. Give faint SII 1024 px; the Hα on `in_reference` or a
+  sky mask is the other way, for who wants every bit of a faint channel.
+- NSNS's OIII and SII have no structure broader than about 3° (each of its fields was levelled on its own
+  darkest parts): on a field wider than that, a glow that broad is taken for gradient. Below that, a glow the
+  survey shows is kept even where it is not in Hα, which the Hα on `in_reference` cannot do.
 - IPHAS is a mosaic of separate camera fields whose levels do not quite agree: where a field's edge crosses the
   image, its rectangle (a brighter block, a straight-edged glow) is kept as if it were sky structure. Look at
   `out_model` or the result for straight edges; DSS2 red, smooth across the field, is the safer choice for Hα,
@@ -115,7 +136,11 @@ out: it should be smooth and show nothing of the subject.
 - A channel corrected by another method can keep another gradient, which shows as a coloured band after the
   stretch: compare the channels' sky maps (`measure`) before combining them.
 - The surveys ask to be credited: the Digitized Sky Surveys (Space Telescope Science Institute, from the
-  photographic plates of the Palomar and UK Schmidt telescopes), IPHAS, and CDS's hips2fits.
+  photographic plates of the Palomar and UK Schmidt telescopes), IPHAS, the Northern Sky Narrowband Survey
+  (Stefan Ziegenbalg; its Hα calibrated with WHAM, the Wisconsin H-Alpha Mapper), and CDS's hips2fits.
+- Licences: NSNS is CC BY-NC-SA 4.0, free for non-commercial use (its licensing page offers other terms), and
+  the DSS2 plates are likewise for non-commercial use. A user who sells prints should know which survey a
+  master was corrected against.
 
 ## Alternatives
 

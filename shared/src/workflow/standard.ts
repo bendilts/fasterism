@@ -341,14 +341,17 @@ const SIRIL_LINEAR_SETTINGS = [
  * every 768 px (with fewer than about six across the frame it leaves what flats left behind; finer, it starts
  * to take the subject's own large scales) and 10 % of the subject's large scales given to the gradient: the
  * middle of what brought converted workflows nearest their old results against a correction whose survey is
- * scaled by photometry (0 to 20 %, by target: knowledge/tools/tool_app_surveygradient.md). An image on
- * Reference stands for the survey: the gradient-corrected Hα of the same frames, for OIII or SII.
+ * scaled by photometry (0 to 20 %, by target: knowledge/tools/tool_app_surveygradient.md). Against the Northern
+ * Sky Narrowband Survey's Hα: of the line itself, and on every Hα field converted it kept more of the subject than
+ * the DSS2 red plates, with edges as even; its OIII and SII serve those channels the same way. The block's Filter
+ * says which, its Survey being "By the filter" (surveyOfFilter in shared/src/tool/custom.ts). South of −16° NSNS has nothing and the step says so: DSS2 there, and for OIII or SII the
+ * gradient-corrected Hα of the same frames on Reference, which then stands for the survey.
  */
 const SURVEY_LINEAR: StepSpec = {
   id: "gradient",
   tool: "tool_app_surveygradient",
   label: "Survey gradient",
-  params: { scale: 768, flatten: 10 },
+  params: { survey: "filter", scale: 768, flatten: 10 },
   inputs: { in_image: ["image"], in_reference: ["reference"] },
 };
 const SURVEY_INPUTS = [
@@ -356,6 +359,15 @@ const SURVEY_INPUTS = [
   { id: "reference", label: "Reference (in place of the survey)" },
 ];
 const SURVEY_SETTINGS = [
+  // (the master's filter, whose NSNS line or DSS2 plates the survey is while Survey is "By the filter")
+  {
+    label: "Filter",
+    filter: {
+      wavelength: ["gradient.filterWavelength"],
+      bandwidth: ["gradient.filterBandwidth"],
+      narrowband: ["gradient.filterNarrowband"],
+    },
+  },
   { label: "Survey", of: ["gradient.survey"] },
   { label: "Gradient scale (px)", of: ["gradient.scale"] },
   { label: "Flatten the subject's large scales by (%)", of: ["gradient.flatten"] },
@@ -516,12 +528,15 @@ const SPECS: Spec[] = [
     name: "Linear channel, survey gradient (RC Astro)",
     description:
       "A linear mono master (cropped already) made ready for its stretch where its nebulosity fills the frame: its gradient " +
-      "found against a sky survey of the same field (Survey gradient: the DSS2 red plates by default, fetched once from CDS; the " +
-      "image is plate-solved first if it has no solution), then sharpened with BlurXTerminator and denoised with " +
-      "NoiseXTerminator. For Hα, a luminance or a red or blue master. An OIII or SII master, which no survey shows, takes the " +
-      "Linear of the Hα block on 'Reference', which then stands for the survey. Where the field is not in the survey, cannot be " +
-      "solved or there is no connection, the step fails and says so: Linear channel (RC Astro), whose Background model works from samples of the sky, is the " +
-      "other way. With an image on 'Reference', set the Flatten to about 30.",
+      "found against a sky survey of the same field (Survey gradient, fetched once from CDS; the image is plate-solved first if " +
+      "it has no solution), then sharpened with BlurXTerminator and denoised with NoiseXTerminator. Choose the master's " +
+      "'Filter', and 'Survey' (By the filter) follows it: a narrowband filter's own line of the Northern Sky Narrowband " +
+      "Survey (NSNS Hα, OIII or SII, north of −16°), a broadband one the DSS2 plates of its colour; NSNS Hα while no filter " +
+      "is chosen. Give each channel's block the same Flatten, and a faint SII a Gradient scale of 1024. South of −16°, set " +
+      "'Survey' to DSS2 red, and give an OIII or SII master the Linear of the Hα block on 'Reference', which then stands " +
+      "for the survey (and its Flatten about 30). Where the field is not in the survey, " +
+      "cannot be solved or there is no connection, the step fails and says so: Linear channel (RC Astro), whose Background " +
+      "model works from samples of the sky, is the other way.",
     inputs: SURVEY_INPUTS,
     outputs: [{ id: "linear", label: "Linear", from: "denoised.out_image" }],
     display: { image: "denoised.out_image", status: ["gradient.out_image"] },

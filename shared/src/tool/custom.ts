@@ -327,8 +327,8 @@ export const BACKGROUND_MODEL = defineTool({
 
 /**
  * The background gradient of a linear, plate-solved image found against an image of the same field from a sky
- * survey (a cutout of the Digitized Sky Survey's red or blue plates, or of IPHAS's Hα, fetched once from CDS and
- * kept): the image is fitted as the survey answered by the image's own response, plus a smooth surface, over the
+ * survey (a cutout of the Digitized Sky Survey's red or blue plates, of IPHAS's Hα, or of the Northern Sky
+ * Narrowband Survey's Hα, OIII or SII, fetched once from CDS and kept): the image is fitted as the survey answered by the image's own response, plus a smooth surface, over the
  * whole frame, the subject included, and the surface is taken out. Where nebulosity fills the frame, a model
  * fitted to samples of the sky cannot tell what the gradient does under it; the survey can. An image of the same
  * field registered to this one (the gradient-corrected Hα of the same frames, for an OIII master no survey shows)
@@ -354,18 +354,56 @@ export const SURVEY_GRADIENT = defineTool({
       type: "enum",
       label: "Survey",
       options: [
+        { value: "filter", label: "By the filter (an NSNS line, or DSS2)" },
         { value: "dss2red", label: "DSS2 red (Hα, SII, red)" },
         { value: "dss2blue", label: "DSS2 blue (OIII, blue)" },
         { value: "dss2", label: "DSS2 red and blue" },
         { value: "iphas", label: "IPHAS Hα (northern Milky Way)" },
+        { value: "nsns_halpha", label: "NSNS Hα (north of −16°)" },
+        { value: "nsns_oiii", label: "NSNS OIII (north of −16°)" },
+        { value: "nsns_sii", label: "NSNS SII (north of −16°)" },
       ],
       default: "dss2red",
     },
+    // (what a filter choice of a block writes: the filter the master was taken through, read with "By the filter")
+    filterWavelength: { type: "number", label: "Filter: wavelength (nm)", integer: false, min: 0, max: 1200, decimals: 1, default: 0 },
+    filterBandwidth: { type: "number", label: "Filter: bandwidth (nm)", integer: false, min: 0, max: 1000, decimals: 1, default: 0 },
+    filterNarrowband: { type: "boolean", label: "Filter: narrowband", default: false },
     scale: { type: "number", label: "Gradient scale (px)", integer: true, min: 16, max: 8192, default: 512 },
     flatten: { type: "number", label: "Flatten the subject's large scales by (%)", integer: true, min: 0, max: 90, slider: {}, default: 0 },
     download: { type: "boolean", label: "Download the survey (from CDS, once)", default: true },
   },
 });
+
+/** The lines of the Northern Sky Narrowband Survey, by the survey choice that is each (SII: its two lines' middle). */
+const NSNS_LINES = [
+  { survey: "nsns_halpha", wavelength: 656.3 },
+  { survey: "nsns_oiii", wavelength: 500.7 },
+  { survey: "nsns_sii", wavelength: 672.4 },
+] as const;
+
+/**
+ * The survey a filter's master is held against: a narrowband filter's own line of NSNS where its passband (with 5 nm
+ * to spare) takes one in; otherwise the DSS2 plates, red above 580 nm, blue below 520, both between them or for a
+ * filter wider than 200 nm (a luminance). No filter given (a wavelength of 0): NSNS Hα, the survey blocks' choice.
+ */
+export function surveyOfFilter(wavelength: number, bandwidth: number, narrowband: boolean): string {
+  if (!(wavelength > 0)) return "nsns_halpha";
+  if (narrowband || (bandwidth > 0 && bandwidth <= 20)) {
+    const nearest = [...NSNS_LINES].sort((a, b) => Math.abs(a.wavelength - wavelength) - Math.abs(b.wavelength - wavelength))[0];
+    if (nearest && Math.abs(nearest.wavelength - wavelength) <= Math.max(bandwidth / 2, 1.5) + 5) return nearest.survey;
+  }
+  if (bandwidth > 200) return "dss2";
+  return wavelength >= 580 ? "dss2red" : wavelength <= 520 ? "dss2blue" : "dss2";
+}
+
+/** The survey a Survey gradient step's settings come to: its Survey, or with "By the filter" the filter's (surveyOfFilter). */
+export function surveyOf(params: Readonly<Record<string, unknown>>): string {
+  const survey = typeof params["survey"] === "string" ? params["survey"] : "dss2red";
+  if (survey !== "filter") return survey;
+  const number = (value: unknown): number => (typeof value === "number" && Number.isFinite(value) ? value : 0);
+  return surveyOfFilter(number(params["filterWavelength"]), number(params["filterBandwidth"]), params["filterNarrowband"] === true);
+}
 
 /**
  * The image brought to the levels of a reference by a straight line fitted by least absolute deviation, which the

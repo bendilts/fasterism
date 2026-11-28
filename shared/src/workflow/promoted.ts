@@ -94,6 +94,7 @@ export type FilterTake = NonNullable<PromotedTarget["of"]>;
  */
 const FILTER_SETTINGS: Readonly<Record<string, Readonly<Record<string, FilterPart>>>> = {
   tool_app_select: { filter: "name" },
+  tool_app_surveygradient: { filterWavelength: "wavelength", filterBandwidth: "bandwidth", filterNarrowband: "narrowband" },
 };
 
 /**

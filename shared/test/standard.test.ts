@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultFilters } from "../src/filters.ts";
+import { surveyOf, surveyOfFilter } from "../src/tool/custom.ts";
 import { findTool } from "../src/tool/registry.ts";
 import { isStepNode } from "../src/workflow/graph.ts";
 import { compositeDisplay, portsOf } from "../src/workflow/ports.ts";
@@ -218,8 +219,9 @@ test("the Linear channel block takes the gradient out, sharpens and denoises", (
 });
 
 /**
- * The survey variants: the gradient against a survey, or against the image on Reference (the Hα of the same
- * frames, for OIII), which may stay unconnected.
+ * The survey variants: the gradient against the survey the block's Filter comes to (NSNS Hα while none is chosen),
+ * or against the image on Reference (the Hα of the same frames, for OIII or SII where NSNS has no data), which may
+ * stay unconnected.
  */
 test("the survey Linear channel blocks find the gradient against a survey or the image on Reference", () => {
   for (const [id, last] of [
@@ -229,15 +231,15 @@ test("the survey Linear channel blocks find the gradient against a survey or the
     assert.deepEqual(ports(id), { inputs: ["Image: file", "Reference (in place of the survey): file?"], outputs: ["Linear: file"] }, id);
     const { block, nodes, into, changed } = inside(id);
     assert.equal(nodes["node_gradient"]?.tool, "tool_app_surveygradient", id);
-    assert.deepEqual(changed("node_gradient"), { scale: 768, flatten: 10 }, id);
+    assert.deepEqual(changed("node_gradient"), { survey: "filter", scale: 768, flatten: 10 }, id);
     assert.deepEqual(into("node_gradient", "in_image"), ["node_image.out_value"], id);
     assert.deepEqual(into("node_gradient", "in_reference"), ["node_reference.out_value"], id);
     assert.deepEqual(into("node_linear", "in_value"), [`${last}.out_image`], id);
     assert.deepEqual(
       promotedSettings(block.params)
         .map((setting) => setting.field.label)
-        .slice(0, 3),
-      ["Survey", "Gradient scale (px)", "Flatten the subject's large scales by (%)"],
+        .slice(0, 4),
+      ["Filter", "Survey", "Gradient scale (px)", "Flatten the subject's large scales by (%)"],
       id,
     );
   }
@@ -467,4 +469,31 @@ test("Common crop crops each of up to eight images to what all of them cover", (
     promotedSettings(standard.step.params).map((setting) => `${setting.field.label} = ${JSON.stringify(setting.value)}`),
     ["Minimum coverage of a row or column = 0.95", "Extra margin (px) = 8"],
   );
+});
+
+/**
+ * "By the filter": a narrowband filter is held against its own line of NSNS, a broadband one against the DSS2
+ * plates of its colour, and with no filter chosen the survey blocks' NSNS Hα.
+ */
+test("a survey block's filter chooses the survey: an NSNS line for narrowband, the DSS2 plates for broadband", () => {
+  const of = (name: string): string => {
+    const filter = defaultFilters().find((one) => one.name === name);
+    assert.ok(filter, name);
+    return surveyOfFilter(filter.wavelength, filter.bandwidth, filter.narrowband);
+  };
+  assert.deepEqual(["H", "O", "S", "R", "G", "B", "L"].map(of), [
+    "nsns_halpha",
+    "nsns_oiii",
+    "nsns_sii",
+    "dss2red",
+    "dss2",
+    "dss2blue",
+    "dss2",
+  ]);
+  // (a 7 nm Hα filter that also takes [NII] is still Hα's; Hβ, which NSNS has not, is the blue plates')
+  assert.equal(surveyOfFilter(656.3, 7, true), "nsns_halpha");
+  assert.equal(surveyOfFilter(486.1, 7, true), "dss2blue");
+  assert.equal(surveyOfFilter(0, 0, false), "nsns_halpha");
+  assert.equal(surveyOf({ survey: "dss2red", filterWavelength: 500.7, filterBandwidth: 3, filterNarrowband: true }), "dss2red");
+  assert.equal(surveyOf({ survey: "filter", filterWavelength: 500.7, filterBandwidth: 3, filterNarrowband: true }), "nsns_oiii");
 });

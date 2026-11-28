@@ -62,7 +62,7 @@ here: `tools` lists them, and each has a card `knowledge/tools/<command>.md`.
   taken out; with a Background mask on its Sky mask the samples are the mask's sky alone. The standard blocks'
   gradient removal. Its model on an extra output.
 - **Survey gradient** (`surveygradient`): the gradient of a plate-solved linear image found against a sky
-  survey of the same field (DSS2 red or blue, IPHAS Hα; a cutout from CDS, kept once fetched) and taken out:
+  survey of the same field (DSS2 red or blue, IPHAS Hα, NSNS Hα, OIII or SII; a cutout from CDS, kept once fetched) and taken out:
   for nebulosity that fills the frame. Or against an image of the same field on its Reference input (for OIII,
   the gradient-corrected Hα of the same frames). Its model on an extra output.
 - **Linear match (robust)** (`linearfit`): an image brought to a reference's levels by the line of least

@@ -46,6 +46,7 @@ import {
   BACKGROUND_MASK,
   BACKGROUND_MODEL,
   SURVEY_GRADIENT,
+  surveyOf,
   BLEND,
   BLURX,
   CALIBRATE,
@@ -500,6 +501,9 @@ const SURVEY_NAMES: Readonly<Record<string, string>> = {
   dss2blue: "DSS2 blue",
   dss2: "DSS2 red and blue",
   iphas: "IPHAS Hα",
+  nsns_halpha: "the Northern Sky Narrowband Survey's Hα",
+  nsns_oiii: "the Northern Sky Narrowband Survey's OIII",
+  nsns_sii: "the Northern Sky Narrowband Survey's SII",
 };
 
 /** The model a background extraction fitted, for prose: Siril's "RBF" or "polynomial", the app's "spline" or "polynomial". */
@@ -713,7 +717,7 @@ function phraseOf(step: FlatStep, wiring: Wiring): string | undefined {
     case SURVEY_GRADIENT.id:
       // (an image of the same field on Reference stands for the survey)
       if (has("in_reference")) return "gradient correction against another image of the field";
-      return `gradient correction against a sky survey (${SURVEY_NAMES[String(params["survey"])] ?? "a survey"})`;
+      return `gradient correction against a sky survey (${SURVEY_NAMES[surveyOf(params)] ?? "a survey"})`;
     case NEUTRALIZE.id:
       return "background neutralization";
     case SATU.id:

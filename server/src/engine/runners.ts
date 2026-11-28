@@ -30,6 +30,7 @@ import {
   BACKGROUND_MASK,
   BACKGROUND_MODEL,
   SURVEY_GRADIENT,
+  surveyOf,
   LINEAR_FIT,
   BRING_TO_LEVEL,
   COLORIZE,
@@ -456,11 +457,13 @@ const custom = new Map<string, Runner>([
   [BACKGROUND_MASK.id, inWorker("backgroundmask")],
   // (the model is made only while a line leaves its port: a file of the image's size)
   [BACKGROUND_MODEL.id, inWorker("backgroundmodel", (context) => ({ options: { read: read(context) } }))],
-  // (the surveys' cutouts are kept in the engine's directory, each field downloaded once: ops_survey.py)
+  // (the surveys' cutouts are kept in the engine's directory, each field downloaded once: ops_survey.py; "By the
+  // filter" is told the survey the filter comes to, surveyOf)
   [
     SURVEY_GRADIENT.id,
     inWorker("surveygradient", (context) => ({
       options: { read: read(context), surveys: join(context.home, ENGINE_DIRECTORY, SURVEY_DIRECTORY) },
+      params: { ...context.params, survey: surveyOf(context.params) },
     })),
   ],
   [LINEAR_FIT.id, inWorker("linearfit")],

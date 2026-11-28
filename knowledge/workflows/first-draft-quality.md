@@ -37,8 +37,9 @@ combination.
 - Sky round the subject: the plane of the Linear block; a bowl left: Background model `model` `auto` (the
   lowest degree that fits the sky, with a sky mask on `in_sky`), or the Starless gradient removal block.
 - Nebulosity filling most of the frame (a sky mask finds under a fifth of sky, or the map's "sky" is nebula):
-  the survey variant of the Linear block (`standard_linear_channel_survey`) for Hα, a luminance, red or blue,
-  which needs the field plate-solved or solvable and the network once. If it fails it says why and names the
+  the survey variant of the Linear block (`standard_linear_channel_survey`) on every channel, its Filter set (the
+  survey follows: the filter's NSNS line north of −16°, DSS2 for a luminance, red or blue), which needs the
+  field plate-solved or solvable and the network once. If it fails it says why and names the
   Background model; the choice is the user's.
 - Dark or bright patches shaped like what a turned frame does not cover: the sky matching reference
   (`uneven-sky`, "Patches in the shape of what some subs do not cover").

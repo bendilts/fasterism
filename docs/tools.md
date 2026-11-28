@@ -139,8 +139,11 @@ Siril's own" ([engine.md](engine.md)). The setting ids are those of the steps sa
   the gradient does under it. The image is fitted as a curve of the survey (degree 2) plus a cubic B-spline
   surface with a knot every "Gradient scale" pixels, together over the whole frame and robustly, on the image
   binned to about 800 pixels across with the stars taken out; the surface is taken out at full size. The survey
-  (the DSS2 red or blue plates, both, or IPHAS Hα; there is none of OIII, which the blue plates do not stand
-  for) is a cutout in the image's own projection from CDS's
+  (the DSS2 red or blue plates, both, IPHAS Hα, or the Northern Sky Narrowband Survey's Hα, OIII or SII, north
+  of −16°, whose OIII and SII lack what is broader than about 3°; the blue plates do not stand for OIII; or "By
+  the filter": the filter's settings, which a block's filter choice writes, choose it, `surveyOf` in
+  `shared/src/tool/custom.ts`, a narrowband filter's own NSNS line, a broadband one the DSS2 plates of its colour,
+  NSNS Hα with no filter; the runner gives the worker the survey chosen) is a cutout in the image's own projection from CDS's
   hips2fits service ("Survey cutouts" ([engine.md](engine.md))); an image without a plate solution is solved
   against a wider cutout of the red plates first, star for star, from the pointing and the pixel scale its header
   gives, and the solution goes on in the result's header. "Flatten the subject's large scales by" gives that

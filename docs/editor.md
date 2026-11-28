@@ -32,8 +32,10 @@ the image's stars, ten iterations) in place of RC Astro's tools, for who has no 
 blocks to swap in by hand: a step never switches tools by itself, and an RC Astro step that fails for want of
 the tool or its licence names them); "Linear channel, survey gradient (RC Astro)" and "(Siril)", the Linear
 channel blocks with the app's Survey gradient in place of Background model, for nebulosity that fills the
-frame, with an optional Reference input on which another channel's linear master (Hα's, for OIII) stands for
-the survey; and "Auto stretch". (A standard block's shown setting can be a Pixel math parameter: `parameter`
+frame, against the survey their Filter choice comes to (an NSNS line for a narrowband filter, the DSS2 plates
+for a broadband one, NSNS Hα while none is chosen: Survey "By the filter"), with an
+optional Reference input on which another channel's linear master (Hα's, for OIII where NSNS has no data)
+stands for the survey; and "Auto stretch". (A standard block's shown setting can be a Pixel math parameter: `parameter`
 on its `PromotedSpec`.) They stop at the automatic stretch on purpose: a stretch by
 hand and the finish (generalised hyperbolic stretches, star separation, curves, green removal, JPEG) are tuned
 by eye, so they go on the top level of a workflow as steps of their own. Their contents and how they chain are

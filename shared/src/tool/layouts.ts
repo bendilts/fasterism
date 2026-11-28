@@ -266,6 +266,12 @@ export const PROCESS_CONTROLS: Readonly<Record<string, ProcessControls>> = {};
 export const TOOL_LAYOUTS: Readonly<Record<string, ProcessLayout>> = {
   tool_app_curves: { essential: ["points", "interpolation", "red", "green", "blue", "starsLuminance"], groups: {}, when: STARS_WHEN },
 
+  tool_app_surveygradient: {
+    essential: ["survey", "filterWavelength", "filterBandwidth", "filterNarrowband", "scale", "flatten", "download"],
+    groups: {},
+    when: each(["filterWavelength", "filterBandwidth", "filterNarrowband"], is("survey", "filter")),
+  },
+
   tool_app_backgroundmodel: {
     essential: ["model", "degree", "smoothing", "samples", "tolerance"],
     groups: {},
