@@ -6,6 +6,7 @@ import { copyFile, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
+import { fileURLToPath } from "node:url";
 import { canonical, fileIndex, FileIndex, mapLimited, readKeywords, sha256, uniqueByHash } from "../src/engine/files.ts";
 import { card, fitsFile, layout, quoted, samples } from "./synthetic.ts";
 
@@ -158,7 +159,8 @@ test("the keywords of a long header are read to its end, and a file that is no F
 
 // (made by the worker, server/worker/fitsio.py: plain.fit as fitsio.write writes an image, compact.fit that one
 // made compact by fitsio.compact; docs/engine.md, "Compact image files")
-const fixture = (name: string): string => new URL(`./fixtures/compact/${name}`, import.meta.url).pathname;
+// (fileURLToPath, not the URL's pathname, which on Windows is "/D:/…" and not a path)
+const fixture = (name: string): string => fileURLToPath(new URL(`./fixtures/compact/${name}`, import.meta.url));
 
 test("a compact file is the plain file it was made from, as long as it is still what it was sealed as", async (t) => {
   const folder = await directory(t);
