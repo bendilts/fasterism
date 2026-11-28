@@ -116,7 +116,12 @@
 </div>
 @if (starsArrive()) {
   <!-- (while stars arrive on the Stars port: shared/src/tool/stretchstars.ts) -->
-  <app-field name="starsLuminance" [field]="starsField" [value]="params()['starsLuminance']" (commit)="setParam('starsLuminance', $event)" />
+  <app-field
+    name="starsLuminance"
+    [field]="starsField"
+    [value]="params()['starsLuminance']"
+    (commit)="setParam('starsLuminance', $event)"
+  />
 }
 
 @let count = points().length;

@@ -6,7 +6,12 @@
   <app-field name="mid" [field]="fields.mid" [value]="l.mid" (commit)="set('mid', $event)" />
   <app-field name="high" [field]="fields.high" [value]="l.high" (commit)="set('high', $event)" />
   @if (starsArrive()) {
-    <app-field name="starsLuminance" [field]="fields.starsLuminance" [value]="params()['starsLuminance']" (commit)="setParam('starsLuminance', $event)" />
+    <app-field
+      name="starsLuminance"
+      [field]="fields.starsLuminance"
+      [value]="params()['starsLuminance']"
+      (commit)="setParam('starsLuminance', $event)"
+    />
   }
 }
 
