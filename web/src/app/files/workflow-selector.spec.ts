@@ -119,6 +119,17 @@ describe('WorkflowSelector', () => {
     expect(navigations).toEqual([]);
   });
 
+  it('shows the tab of a new address that stays on the page, as the link of the logo makes', async () => {
+    const selected = () => page.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim();
+    page.querySelector<HTMLButtonElement>('#tab-composites')?.click();
+    await settle();
+    expect(selected()).toBe('Composites');
+    await TestBed.inject(Router).navigateByUrl('/');
+    await settle();
+    expect(selected()).toBe('Workflows');
+    expect(page.querySelector('app-composite-library')).toBeNull();
+  });
+
   it('lists the workflows edited last, newest first, and the whole library as a tree, each a link to the editor', () => {
     expect(text('.card .name')).toEqual(['Test', 'Wizard SHO', 'M31']);
     expect(text('.card .when')).toEqual(['just now', '5 minutes ago', '3 hours ago']);

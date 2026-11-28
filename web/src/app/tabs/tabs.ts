@@ -1,6 +1,6 @@
 import { Location } from '@angular/common';
-import { Component, ElementRef, inject, input, output, signal, type Signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Component, DestroyRef, ElementRef, inject, input, output, signal, type Signal } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 
 /** One tab: `problem`, when there is one, marks it and says what is wrong in there. */
 export interface TabItem<T extends string = string> {
@@ -81,13 +81,22 @@ export interface UrlTab<T extends string> {
  * The tab of the page being made, out of `ids`: the one its address names, else `fallback`, which the address
  * then leaves out. Choosing another replaces the address rather than adding to the history: Back leaves the
  * page, it does not go through its tabs. (Through Location, not the router: a tab is no navigation, and the
- * guards and titles of the route have nothing to say about it.) In an injection context.
+ * guards and titles of the route have nothing to say about it.) A navigation that stays on the page, such as a
+ * link to it without `?tab=` while it is open, keeps the page but shows the tab its new address names. In an
+ * injection context.
  */
 export function tabInUrl<T extends string>(ids: readonly T[], fallback: T): UrlTab<T> {
   const router = inject(Router);
   const location = inject(Location);
-  const named = router.parseUrl(location.path()).queryParamMap.get('tab');
-  const current = signal<T>(ids.find((id) => id === named) ?? fallback);
+  const inAddress = (): T => {
+    const named = router.parseUrl(location.path()).queryParamMap.get('tab');
+    return ids.find((id) => id === named) ?? fallback;
+  };
+  const current = signal<T>(inAddress());
+  const navigations = router.events.subscribe((event) => {
+    if (event instanceof NavigationEnd) current.set(inAddress());
+  });
+  inject(DestroyRef).onDestroy(() => navigations.unsubscribe());
   return {
     current: current.asReadonly(),
     select(tab: T): void {
