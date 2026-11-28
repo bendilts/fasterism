@@ -28,6 +28,9 @@ gives each channel less its median plus the least of the three medians.
 
 - The region must be sky alone; nebulosity in it is made grey with the sky.
 - Take the gradient out first: a sky whose colour changes across the frame is grey only in the region.
+- After Flatten large scales, where there is one: it moves each channel's sky by a different amount, which
+  would tint a sky made grey before it. Both go on the starless image of Separate stars; the stars, which
+  have no sky of their own, are not neutralized.
 - On a linear image (the step warns otherwise).
 
 ## In Fasterism

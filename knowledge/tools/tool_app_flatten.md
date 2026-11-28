@@ -24,7 +24,13 @@ as the blur is lowered by about half the share.
   lifts the glow instead of separating what is inside it).
 - Place: on the starless image of the star removal (Separate stars's `out_starless`), before the stretches.
   There it acts on the combined colour image once, and its card's live picture can show the last stretch
-  after it while the share is dragged: tune it by eye on the stretched result.
+  after it while the share is dragged: tune it by eye on the stretched result. One step does every channel:
+  each channel is flattened by its own large scales, so per-channel steps before the combination give the
+  same result and are needed only for a different share or blur per channel.
+- Before Background neutralization (`tool_app_neutralize`): flattening lowers each channel's sky by a
+  different amount (each has its own glow), so after a neutralization it would tint the sky again. The
+  order is Separate stars, Flatten large scales, Background neutralization, the stretches. The stars skip
+  both and go straight to the first stretch's Stars input: their layer has no sky to flatten or neutralize.
 - Not where Survey gradient already flattens the channel (its `flatten` setting): both would take the same
   large scales out twice.
 
