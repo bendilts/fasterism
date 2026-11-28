@@ -92,8 +92,10 @@ The principles it is built on:
   and hash), where to write (`outDir`), where to put what Siril and the others print (`log`), whatever else
   the operation needs (`options`), `maskInverted`, and `map`, the input the step is run over. Nothing is kept
   running between jobs, so there is nothing to keep alive, to restart or to be left behind: Siril starts in
-  about a third of a second. The process is started in a process group of its own, and a job that is cancelled
-  is that group killed, Siril and whatever else the worker started with it; a worker that ends without an
+  about a third of a second. The process is started in a process group of its own. A job that is cancelled is
+  told first (SIGTERM): the worker ends each Siril it runs once that Siril is past the start of its own Python
+  (below), starts no other, and ends; then the group is killed, whatever else the worker started with it (after
+  30 seconds if the worker has not ended by then, and at once on Windows); a worker that ends without an
   answer is an error that quotes the last lines of what it wrote to its error stream, and one whose answer is
   not JSON of that shape is "The worker gave an answer that could not be read". Every operation is Python: what
   the app worked out in TypeScript in a Node process of its own is now Siril's (Curves is Siril's `pm`:
@@ -204,7 +206,9 @@ The principles it is built on:
   starts a Python of its own a moment after it starts, whatever it is asked to do, and on macOS a Siril that
   has ended before then has the system kill that Python as it starts, with a crash report on the user's
   screen. So `run` waits for Siril to say its Python module is there (up to 3 seconds for it to begin, and 20
-  more once it has begun), and the check of the Settings page does the same (`server/src/sirilapi.ts`).
+  more once it has begun), and the check of the Settings page does the same (`server/src/sirilapi.ts`). A
+  cancelled job waits for the same before it ends a Siril (`stop`): a preview overtaken by the next is cancelled
+  often within the moment its Siril is starting.
 - **A Siril step** (`server/worker/ops_siril.py`, the operation `siril`): the runner makes the lines Siril is
   given from the step's settings (`sirilScript` in `shared/src/tool/sirilscript.ts`: "The Siril tools"
   ([tools.md](tools.md))) for each image that arrives, as their sizes, and their statistics where the settings

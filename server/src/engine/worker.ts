@@ -112,6 +112,9 @@ export interface WorkerEnvironment {
 /** The worker's entry point, beside the server's sources and beside its compiled files alike. */
 export const WORKER_SCRIPT = fileURLToPath(new URL("../../worker/main.py", import.meta.url));
 
+/** How long a cancelled job has to end by itself before it is killed: the longest Siril's Python is waited for to start (server/worker/sirilcli.py), and more. */
+const GRACE = 30_000;
+
 export interface WorkerOptions {
   /** Where the programs are, asked for each job: the settings may have changed since the last one. */
   environment: () => Promise<WorkerEnvironment>;
@@ -189,15 +192,32 @@ export class LocalWorker implements ImageWorker {
           child.kill("SIGKILL");
         }
       };
-      signal.addEventListener("abort", kill, { once: true });
+      // (a cancelled job is told first, and ends the Sirils it runs only once each is past the start of its own
+      // Python, which macOS kills with a crash report if its Siril is gone as it starts: server/worker/sirilcli.py;
+      // what it leaves is killed when it has ended, or after GRACE if it does not)
+      let grace: NodeJS.Timeout | undefined;
+      const cancel = (): void => {
+        if (process.platform === "win32" || child.pid === undefined) return kill();
+        try {
+          child.kill("SIGTERM");
+        } catch {
+          return kill();
+        }
+        grace = setTimeout(kill, GRACE);
+      };
+      signal.addEventListener("abort", cancel, { once: true });
       child.on("error", (error) => {
-        signal.removeEventListener("abort", kill);
+        signal.removeEventListener("abort", cancel);
+        clearTimeout(grace);
         reject(new WorkerError(`The worker could not be started (${program}): ${error.message}`));
       });
       child.on("close", () => {
-        signal.removeEventListener("abort", kill);
-        if (signal.aborted) reject(signal.reason instanceof Error ? signal.reason : new WorkerError("stopped"));
-        else resolve(said.trim().split("\n").slice(-3).join(" "));
+        signal.removeEventListener("abort", cancel);
+        clearTimeout(grace);
+        if (signal.aborted) {
+          kill();
+          reject(signal.reason instanceof Error ? signal.reason : new WorkerError("stopped"));
+        } else resolve(said.trim().split("\n").slice(-3).join(" "));
       });
     });
   }

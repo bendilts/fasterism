@@ -5,21 +5,26 @@
 The request is { "job": WorkerJob, "env": { siril, sirilIni, starnet, rcastro, threads } }; the
 answer is written beside it as result.json: { ok: true, outputs: { <port>: [{ path, sidecar? }] }, message,
 results? } or { ok: false, error }. A job names an operation (ops*.py) and what it works on. Killing this
-process, and the programs it started with it, is how a job is cancelled. What a job writes is written plain:
+process, and the programs it started with it, is how a job is cancelled: told first (SIGTERM), it ends the Sirils
+it runs once each is past the start of its own Python (sirilcli.stop), and then itself, and is killed after that. What a job writes is written plain:
 the server has the images of the cache compressed afterwards, while nothing is generated (ops_cache.py).
 """
 
 import json
 import os
+import signal
 import sys
 import traceback
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from context import Context, JobError, run_job  # noqa: E402
+import sirilcli  # noqa: E402
 
 
 def main():
+    if hasattr(signal, "SIGTERM") and os.name != "nt":
+        signal.signal(signal.SIGTERM, lambda _signal, _frame: sirilcli.stop())
     request_path = sys.argv[1]
     with open(request_path, encoding="utf-8") as source:
         request = json.load(source)

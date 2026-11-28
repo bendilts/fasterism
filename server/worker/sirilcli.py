@@ -53,6 +53,47 @@ PYTHON_STARTING = "Preparing python virtual environment"
 WAIT_FOR_START = 3.0  # how long Siril is given to begin starting its Python at all
 WAIT_FOR_READY = 20.0  # and, once it has begun, how long that Python is given to say it is there
 
+# A job that is cancelled is told so (SIGTERM, server/src/engine/worker.ts) before it is killed, for the same
+# reason: a Siril killed while it is starting its Python leaves the system to kill that Python, with a crash
+# report. So the worker ends each Siril it runs only once that Siril's Python is there (or has had its time), and
+# then itself; no Siril is started once it has been told. The engine kills what is left after it has ended.
+_runs = []  # the Sirils at work: {"child", "started", "state"}
+_runs_lock = threading.Lock()
+_stopping = threading.Event()
+
+
+def _past_python(run_state, now):
+    """Whether a Siril is past the start of its Python: it has said it is there, or has had its time to."""
+    state = run_state["state"]
+    if run_state["child"].poll() is not None or state["ready"]:
+        return True
+    if state["starting"] is None:
+        return now - run_state["started"] > WAIT_FOR_START
+    return now - state["starting"] > WAIT_FOR_READY
+
+
+def stop():
+    """The job is cancelled (the worker's SIGTERM handler): each Siril is ended once it is past the start of its
+    Python, and then the worker, from a thread of its own (the main thread may be reading what Siril says)."""
+    if _stopping.is_set():
+        return
+    _stopping.set()
+
+    def stopper():
+        while True:
+            with _runs_lock:
+                now = time.monotonic()
+                if all(_past_python(run_state, now) for run_state in _runs):
+                    for run_state in _runs:
+                        try:
+                            run_state["child"].kill()
+                        except OSError:
+                            pass
+                    os._exit(1)
+            time.sleep(0.02)
+
+    threading.Thread(target=stopper, daemon=True).start()
+
 
 def run(env, lines, cwd, log=None, name="script"):
     """Runs the commands in `cwd`. Returns what Siril said, line by line. Raises SirilError with its complaint."""
@@ -68,11 +109,17 @@ def run(env, lines, cwd, log=None, name="script"):
         command += ["-i", env["sirilIni"]]
     command += ["-d", cwd, "-s", "-"]
     said = []
-    started = time.monotonic()
     state = {"starting": None, "ready": False, "closed": False}
-    child = subprocess.Popen(
-        command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd, text=True, errors="replace"
-    )
+    with _runs_lock:
+        # (not started once the job is cancelled: the worker is about to end)
+        if _stopping.is_set():
+            raise SirilError("the step was cancelled")
+        started = time.monotonic()
+        child = subprocess.Popen(
+            command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd, text=True, errors="replace"
+        )
+        run_state = {"child": child, "started": started, "state": state}
+        _runs.append(run_state)
     lock = threading.Lock()
 
     def close_input():
@@ -126,6 +173,8 @@ def run(env, lines, cwd, log=None, name="script"):
             sink.close()
         close_input()
     code = child.wait()
+    with _runs_lock:
+        _runs.remove(run_state)
     watcher.join(timeout=1)
     if not any("Script execution finished successfully" in line for line in said):
         raise SirilError(complaint(said, code))
