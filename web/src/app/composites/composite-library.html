@@ -1,0 +1,406 @@
+<section aria-label="Composites">
+  <header>
+    <div class="heading">
+      @if (library(); as lib) {
+        <p class="where" title="The folder the composites saved for re-use are kept in">{{ lib.directory }}</p>
+      }
+    </div>
+    <button
+      type="button"
+      title="Add composite files from this computer, such as ones somebody gave you"
+      [disabled]="!library() || busy()"
+      (click)="chooseFiles('')"
+    >
+      <span data-icon="upload" aria-hidden="true"></span> Upload…
+    </button>
+    <button type="button" [disabled]="!library()" (click)="start({ type: 'create', parent: '' })">
+      <span data-icon="create_new_folder" aria-hidden="true"></span> New folder
+    </button>
+    <input
+      #chooser
+      class="chooser"
+      type="file"
+      multiple
+      tabindex="-1"
+      aria-hidden="true"
+      [accept]="extension + ',application/json'"
+      (change)="upload(chooser)"
+    />
+  </header>
+
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }} <button type="button" (click)="refresh()">Try again</button></p>
+  } @else if (library()) {
+    @if (uploadErrors().length > 0) {
+      <ul class="uploads error" role="alert">
+        @for (problem of uploadErrors(); track $index) {
+          <li>Not uploaded: {{ problem }}</li>
+        }
+      </ul>
+    }
+    @if (actionError() && !action()) {
+      <p class="error" role="alert">{{ actionError() }}</p>
+    }
+    @if (trashed(); as gone) {
+      <p class="notice" role="status">
+        <span data-icon="delete" aria-hidden="true"></span>
+        Moved “{{ gone.name }}” to the trash.
+        <button type="button" [disabled]="busy()" (click)="undoTrash()">Undo</button>
+      </p>
+    }
+    <!-- what is not a folder is the top -->
+    <ul
+      class="tree"
+      [class.drop]="dropFolder() === ''"
+      (dragover)="dragOver('', $event)"
+      (dragleave)="dragLeave('')"
+      (drop)="drop('', $event)"
+    >
+      @for (row of rows(); track row.key) {
+        @switch (row.type) {
+          @case ('create') {
+            <li class="row typing" [style.--depth]="row.depth">
+              <span class="icon" data-icon="folder" aria-hidden="true"></span>
+              <input
+                #box
+                type="text"
+                autocomplete="off"
+                spellcheck="false"
+                aria-label="Name of the new folder"
+                placeholder="Name of the new folder"
+                (keydown.enter)="commit(box.value)"
+                (keydown.escape)="cancel()"
+                (blur)="leave(box.value)"
+              />
+              @if (actionError(); as problem) {
+                <span class="error" role="alert">{{ problem }}</span>
+              } @else {
+                <span class="hint">Enter to create, Esc to cancel</span>
+              }
+            </li>
+          }
+          @case ('trash') {
+            @if (nothingSaved()) {
+              <li class="empty">
+                No composites saved yet. In a workflow, select a composite step and choose “Save composite for re-use” in the ☰ menu, or
+                upload a {{ extension }} file somebody gave you.
+              </li>
+            }
+            @let doing = action()?.type === 'empty-trash';
+            <!-- (nothing is dropped here: what goes to the trash goes by being deleted) -->
+            <li
+              class="row folder trash"
+              [style.--depth]="row.depth"
+              (dragover)="$event.stopPropagation()"
+              (drop)="$event.stopPropagation()"
+            >
+              @if (doing) {
+                <span class="icon" data-icon="delete" aria-hidden="true"></span>
+                <span class="ask">
+                  Delete {{ row.count === 1 ? 'the composite' : 'all ' + row.count + ' composites' }} in the trash for good? This cannot be
+                  undone.
+                </span>
+                @if (actionError(); as problem) {
+                  <span class="error" role="alert">{{ problem }}</span>
+                }
+                <button type="button" class="danger" [disabled]="busy()" (click)="confirmEmptyTrash()">Empty trash</button>
+                <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+              } @else {
+                <button type="button" class="name" [attr.aria-expanded]="row.open" (click)="trashOpen.set(!row.open)">
+                  <span class="icon" data-icon="delete" aria-hidden="true"></span>
+                  <span class="label">Trash</span>
+                  <span class="count">{{ row.count === 1 ? '1 composite' : row.count + ' composites' }}</span>
+                </button>
+                <span class="actions">
+                  <button
+                    type="button"
+                    [disabled]="row.count === 0 || busy()"
+                    [title]="row.count === 0 ? 'There is nothing in the trash' : 'Delete everything in the trash for good'"
+                    (click)="start({ type: 'empty-trash' })"
+                  >
+                    Empty trash
+                  </button>
+                </span>
+              }
+            </li>
+          }
+          @case ('folder') {
+            @let folder = row.folder;
+            @let doing = acting('folder', folder.path);
+            @if (row.trashed) {
+              <li class="row folder" [style.--depth]="row.depth" (dragover)="$event.stopPropagation()" (drop)="$event.stopPropagation()">
+                <button type="button" class="name" [attr.aria-expanded]="row.open" (click)="toggle(folder.path)">
+                  <span class="icon" [attr.data-icon]="row.open ? 'folder_open' : 'folder'" aria-hidden="true"></span>
+                  <span class="label">{{ folder.name }}</span>
+                  <span class="count">{{ row.count === 1 ? '1 composite' : row.count + ' composites' }}</span>
+                </button>
+              </li>
+            } @else {
+              <li
+                class="row folder"
+                [style.--depth]="row.depth"
+                [class.drop]="dropFolder() === folder.path"
+                [attr.draggable]="doing ? null : 'true'"
+                (dragstart)="dragStart({ kind: 'folder', path: folder.path }, $event)"
+                (dragend)="dragEnd()"
+                (dragover)="dragOver(folder.path, $event)"
+                (dragleave)="dragLeave(folder.path)"
+                (drop)="drop(folder.path, $event)"
+              >
+                @if (doing === 'rename') {
+                  <span class="icon" data-icon="folder" aria-hidden="true"></span>
+                  <input
+                    #box
+                    type="text"
+                    aria-label="Folder name"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [value]="folder.name"
+                    (keydown.enter)="commit(box.value)"
+                    (keydown.escape)="cancel()"
+                    (blur)="leave(box.value, folder.name)"
+                  />
+                  @if (actionError(); as problem) {
+                    <span class="error" role="alert">{{ problem }}</span>
+                  }
+                } @else if (doing === 'delete') {
+                  <span class="icon" data-icon="folder" aria-hidden="true"></span>
+                  <span class="ask">Delete the folder “{{ folder.name }}”?</span>
+                  @if (actionError(); as problem) {
+                    <span class="error" role="alert">{{ problem }}</span>
+                  }
+                  <button type="button" class="danger" [disabled]="busy()" (click)="confirmDelete()">Delete</button>
+                  <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                } @else {
+                  <button type="button" class="name" [attr.aria-expanded]="row.open" (click)="toggle(folder.path)">
+                    <span class="icon" [attr.data-icon]="row.open ? 'folder_open' : 'folder'" aria-hidden="true"></span>
+                    <span class="label">{{ folder.name }}</span>
+                    <span class="count">{{ row.count === 1 ? '1 composite' : row.count + ' composites' }}</span>
+                  </button>
+                  <span class="actions">
+                    <!-- each says which folder it is for: there is one of each on every line -->
+                    <button
+                      type="button"
+                      title="Add composite files from this computer to this folder"
+                      [attr.aria-label]="'Upload into the folder ' + folder.name"
+                      [disabled]="busy()"
+                      (click)="chooseFiles(folder.path)"
+                    >
+                      Upload…
+                    </button>
+                    <button
+                      type="button"
+                      title="A new folder in this folder"
+                      [attr.aria-label]="'+ Folder in the folder ' + folder.name"
+                      (click)="start({ type: 'create', parent: folder.path })"
+                    >
+                      <span data-icon="add" aria-hidden="true"></span> Folder
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Rename the folder ' + folder.name"
+                      (click)="start({ type: 'rename', kind: 'folder', path: folder.path })"
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      title="Move this folder into another one"
+                      [attr.aria-label]="'Move to another folder: the folder ' + folder.name"
+                      (click)="start({ type: 'move', kind: 'folder', path: folder.path })"
+                    >
+                      Move to…
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Delete the folder ' + folder.name"
+                      [disabled]="row.count + folder.folders.length > 0"
+                      [title]="row.count + folder.folders.length > 0 ? 'Only an empty folder can be deleted' : 'Delete this folder'"
+                      (click)="start({ type: 'delete', kind: 'folder', path: folder.path })"
+                    >
+                      Delete
+                    </button>
+                  </span>
+                }
+              </li>
+            }
+          }
+          @case ('composite') {
+            @let composite = row.composite;
+            @let doing = acting('composite', composite.path);
+            @if (row.trashed) {
+              <li class="row composite" [style.--depth]="row.depth" (dragover)="$event.stopPropagation()" (drop)="$event.stopPropagation()">
+                <span class="icon" data-icon="widgets" aria-hidden="true"></span>
+                @if (doing === 'delete') {
+                  <span class="ask">Delete “{{ composite.name }}” for good? This cannot be undone.</span>
+                  @if (actionError(); as problem) {
+                    <span class="error" role="alert">{{ problem }}</span>
+                  }
+                  <button type="button" class="danger" [disabled]="busy()" (click)="confirmDelete()">Delete forever</button>
+                  <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                } @else {
+                  <span class="entry">
+                    <span class="label">{{ composite.name }}</span>
+                    <span class="when" [title]="dateAndTime(composite.modified)">{{ ago(composite.modified) }}</span>
+                  </span>
+                  <span class="actions">
+                    <button
+                      type="button"
+                      title="Put this composite back where it was"
+                      [attr.aria-label]="'Restore ' + composite.name"
+                      [disabled]="busy()"
+                      (click)="restore(composite.path)"
+                    >
+                      <span data-icon="restore_from_trash" aria-hidden="true"></span> Restore
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Delete forever: ' + composite.name"
+                      (click)="start({ type: 'delete', kind: 'composite', path: composite.path })"
+                    >
+                      Delete forever
+                    </button>
+                  </span>
+                }
+              </li>
+            } @else {
+              <li
+                class="row composite"
+                [style.--depth]="row.depth"
+                [attr.draggable]="doing ? null : 'true'"
+                (dragstart)="dragStart({ kind: 'composite', path: composite.path }, $event)"
+                (dragend)="dragEnd()"
+              >
+                <span class="icon" data-icon="widgets" aria-hidden="true"></span>
+                @if (doing === 'rename') {
+                  <input
+                    #box
+                    type="text"
+                    aria-label="Composite name"
+                    autocomplete="off"
+                    spellcheck="false"
+                    [value]="composite.name"
+                    (keydown.enter)="commit(box.value)"
+                    (keydown.escape)="cancel()"
+                    (blur)="leave(box.value, composite.name)"
+                  />
+                  @if (actionError(); as problem) {
+                    <span class="error" role="alert">{{ problem }}</span>
+                  }
+                } @else {
+                  <span class="entry">
+                    <span class="label">{{ composite.name }}</span>
+                    <span class="when" [title]="dateAndTime(composite.modified)">{{ ago(composite.modified) }}</span>
+                    @if (composite.problem; as problem) {
+                      <span class="error" [title]="problem">Cannot be used here: {{ problem }}</span>
+                    }
+                  </span>
+                  <span class="actions">
+                    <button
+                      type="button"
+                      title="Save this composite's file to this computer, to keep or to give to someone"
+                      [attr.aria-label]="'Download ' + composite.name"
+                      (click)="download(composite)"
+                    >
+                      Download
+                    </button>
+                    <button
+                      type="button"
+                      [attr.aria-label]="'Rename ' + composite.name"
+                      (click)="start({ type: 'rename', kind: 'composite', path: composite.path })"
+                    >
+                      Rename
+                    </button>
+                    <button
+                      type="button"
+                      title="Move this composite into another folder"
+                      [attr.aria-label]="'Move to another folder: ' + composite.name"
+                      (click)="start({ type: 'move', kind: 'composite', path: composite.path })"
+                    >
+                      Move to…
+                    </button>
+                    <button
+                      type="button"
+                      title="Move this composite to the trash"
+                      [attr.aria-label]="'Delete ' + composite.name"
+                      [disabled]="busy()"
+                      (click)="trash(composite)"
+                    >
+                      Delete
+                    </button>
+                  </span>
+                }
+              </li>
+            }
+          }
+        }
+      }
+    </ul>
+    @if (!nothingSaved()) {
+      <p class="hint tip">
+        Your composites are on top of the list when you add a step. Adding one puts a copy into the workflow: changing or deleting it here
+        changes no workflow.
+      </p>
+    }
+  }
+</section>
+@if (moving(); as item) {
+  @let title = 'Move “' + nameOf(item.path) + '” to…';
+  <app-modal [label]="title" (dismissed)="cancel()">
+    <div class="move">
+      <h2 id="composite-move-heading">{{ title }}</h2>
+      <!-- one stop for Tab: the arrows go through the folders, Enter moves to the one chosen -->
+      <ul
+        class="destinations"
+        role="listbox"
+        tabindex="0"
+        autofocus
+        aria-labelledby="composite-move-heading"
+        [attr.aria-activedescendant]="chosenId()"
+        (keydown)="destinationKey($event)"
+      >
+        @for (folder of destinations(); track folder.path) {
+          <li
+            role="option"
+            [id]="'composite-move-to-' + $index"
+            [style.--depth]="folder.depth"
+            [class.chosen]="destination() === folder.path"
+            [attr.aria-selected]="destination() === folder.path"
+            [attr.aria-disabled]="folder.current ? 'true' : null"
+            (click)="folder.current || destination.set(folder.path)"
+            (dblclick)="folder.current || confirmMove()"
+          >
+            <span class="icon" data-icon="folder" aria-hidden="true"></span>
+            <span class="label">{{ folder.name }}</span>
+            @if (folder.current) {
+              <span class="hint">where it is now</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (actionError(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      <div class="buttons">
+        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button type="button" class="primary" [disabled]="busy() || destination() === undefined" (click)="confirmMove()">Move here</button>
+      </div>
+    </div>
+  </app-modal>
+}
+@if (conflicts()[0]; as conflict) {
+  @let title = 'Replace “' + nameOf(conflict.path) + '”?';
+  <app-modal [label]="title" (dismissed)="resolveConflict(false)">
+    <div class="move">
+      <h2>{{ title }}</h2>
+      <p>
+        You already have a saved composite called “{{ conflict.path }}”. Replace it with the one in {{ conflict.fileName }}? Workflows it
+        was added to keep their copies.
+      </p>
+      <div class="buttons">
+        <button type="button" [disabled]="busy()" (click)="resolveConflict(false)">Keep the one I have</button>
+        <button type="button" class="danger" autofocus [disabled]="busy()" (click)="resolveConflict(true)">Replace</button>
+      </div>
+    </div>
+  </app-modal>
+}

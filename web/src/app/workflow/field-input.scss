@@ -1,0 +1,144 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+  min-width: 0;
+}
+input:not([type='checkbox']):not([type='range']),
+select,
+textarea {
+  @include text-field(0.15rem 0.3rem);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+input[type='checkbox'] {
+  margin: 0;
+}
+textarea {
+  display: block;
+  font-family: var(--font-mono);
+  resize: vertical;
+}
+.bad {
+  border-color: var(--error);
+}
+.table {
+  overflow-x: auto;
+}
+table {
+  border-collapse: collapse;
+}
+th {
+  padding: 0 0.3rem 0.15rem 0;
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+td {
+  min-width: 4rem;
+  padding: 0 0.3rem 0.2rem 0;
+
+  &:last-child {
+    min-width: 0;
+    padding-right: 0;
+  }
+}
+button {
+  @include ghost-button;
+  opacity: 0.7;
+
+  &:hover {
+    opacity: 1;
+  }
+}
+.with-button {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+
+  input {
+    flex: 1;
+  }
+}
+.browse {
+  @include outline-button(0.1rem 0.4rem);
+  flex: none;
+  opacity: 1;
+  white-space: nowrap;
+}
+.add-row {
+  padding: 0.1rem 0.3rem;
+}
+/* A slider, and the exact value beside it. */
+.slider {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+
+  input[type='number'] {
+    flex: none;
+    width: 4.2rem;
+
+    /* a value written with many decimals (0.000181) */
+    &.long {
+      width: 5.6rem;
+    }
+  }
+  app-scaled-slider {
+    flex: 1;
+    min-width: 0;
+  }
+}
+/* A logarithmic slider: the value beside it as a coefficient and a power of ten, 2.00 × 10⁻³. */
+.scientific {
+  display: flex;
+  flex: none;
+  align-items: flex-start;
+  gap: 0.15rem;
+
+  input.coefficient {
+    width: 3.6rem;
+  }
+  input.exponent {
+    width: 2.8rem;
+    font-size: 0.8em;
+    transform: translateY(-0.3em);
+  }
+}
+.times {
+  align-self: center;
+  white-space: nowrap;
+  opacity: 0.7;
+}
+.track {
+  --thumb: 1rem;
+  position: relative;
+  display: flex;
+  flex: 1;
+  /* the least a slider is of use at: a longer label is cut short before the slider is (field.scss, `.wide`) */
+  min-width: 6rem;
+
+  /* the detent: a mark where the middle of the thumb is when the slider is on it */
+  &.marked::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(var(--thumb) / 2 + var(--detent) * (100% - var(--thumb)) - 1px);
+    width: 2px;
+    border-radius: 1px;
+    background: var(--muted);
+    pointer-events: none;
+  }
+}
+input[type='range'] {
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-width: 0;
+  height: 1.2rem;
+  margin: 0;
+  accent-color: var(--slider, var(--accent));
+}

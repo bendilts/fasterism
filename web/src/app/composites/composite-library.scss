@@ -1,0 +1,45 @@
+@use 'mixins' as *;
+
+/* (on top of the start page's own styles, which this shares: it is a part of that page, not a page) */
+:host {
+  min-height: 0;
+  background: none;
+}
+section {
+  @include column(0.75rem);
+}
+.move p {
+  margin: 0;
+  line-height: 1.4;
+}
+.chooser {
+  display: none;
+}
+.uploads {
+  @include plain-list;
+
+  li {
+    @include verbatim;
+  }
+}
+/* A saved composite: a line like a folder's, with nothing to open. */
+.entry {
+  @include row(0.4rem);
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0;
+
+  .label {
+    @include ellipsis;
+  }
+  .when {
+    flex: none;
+    margin-left: 0.5rem;
+    font-size: 0.8rem;
+    opacity: 0.6;
+  }
+  .error {
+    @include ellipsis;
+    margin-left: 0.5rem;
+  }
+}

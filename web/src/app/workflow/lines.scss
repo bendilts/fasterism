@@ -1,0 +1,63 @@
+@use 'drawing' as *;
+@use 'mixins' as *;
+
+@include drawing;
+
+path {
+  @include line(var(--line));
+  transition:
+    stroke var(--motion-fast),
+    stroke-width var(--motion-fast),
+    opacity var(--motion-fast);
+}
+circle {
+  fill: var(--line);
+}
+/* The number of files sent along a line: written on the line, which it interrupts. */
+text {
+  fill: var(--text);
+  stroke: var(--behind-lines, var(--canvas)); /* what the canvas is filled with: editor.scss */
+  stroke-width: 5;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+/* A line that brings a step what its tool is not made for. */
+.mistake {
+  stroke: var(--error);
+  stroke-dasharray: 6 5;
+}
+/* A line that brings a step what its tool is not meant for by convention: allowed, and said. */
+.warned {
+  stroke: var(--warning);
+  stroke-dasharray: 2 4;
+}
+.selected {
+  stroke: var(--accent);
+  stroke-width: 3.5;
+}
+/* The line whose end is being dragged elsewhere: still there, faintly, until the drop. */
+.detached {
+  opacity: 0.3;
+}
+.hit {
+  stroke: transparent;
+  stroke-width: 12;
+  pointer-events: stroke;
+  cursor: pointer;
+
+  /* Under the pointer: a halo around the line, which says that a click here selects it. */
+  &:hover {
+    stroke: translucent(var(--accent), 35%);
+  }
+  /* The keyboard is on it: the same halo, stronger (the line has no box for a ring to go around). */
+  &:focus {
+    outline: none;
+  }
+  &:focus-visible {
+    stroke: translucent(var(--accent), 60%);
+  }
+}

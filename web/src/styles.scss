@@ -1,0 +1,302 @@
+@use 'styles/tokens';
+@use 'styles/layers';
+@use 'styles/mixins' as *;
+
+body {
+  margin: 0;
+}
+button.primary {
+  font-weight: 600;
+}
+/* A page appears over a moment when it is gone to (the router puts it after its outlet, in the app's `main`). */
+app-root main > :not(router-outlet) {
+  @include appear(fade-in);
+}
+
+/* The whole of a text that is cut short, next to it while the pointer is on it (see FullText). On the body, not
+   in a component: one tip serves them all. The first four lines undo what the browser gives a popover. */
+.full-text-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  z-index: layers.$floating;
+  box-sizing: border-box;
+  max-width: min(24rem, 100vw - 0.5rem);
+  padding: 0.2rem 0.45rem;
+  @include raised(var(--shadow-menu));
+  border-radius: 4px;
+  color: var(--text);
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+
+  &:popover-open {
+    @include appear(fade-in, var(--motion-fast));
+  }
+}
+
+/* What a setting is for, beside its step while the pointer is on its label (help-panel.ts, LabelHelp). Its point
+   is on the side that faces the step, at the height of the label (--point-y). The first four lines undo what the
+   browser gives a popover; the body scrolls, the point does not. */
+.help-panel {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  overflow: visible;
+  z-index: layers.$floating;
+  box-sizing: border-box;
+  width: min(21rem, 100vw - 1rem);
+  @include raised(var(--shadow-menu));
+  color: var(--text);
+  font-size: 0.85rem;
+  line-height: 1.4;
+
+  &:popover-open {
+    @include appear(fade-in, var(--motion-fast));
+  }
+
+  /* the point: a square turned on its corner, half of it out of the panel */
+  &::before {
+    content: '';
+    position: absolute;
+    top: calc(var(--point-y, 1.5rem) - 6px);
+    right: -7px;
+    width: 12px;
+    height: 12px;
+    border: 1px solid var(--border);
+    border-width: 1px 1px 0 0;
+    background: var(--panel);
+    transform: rotate(45deg);
+  }
+  &.on-right::before {
+    right: auto;
+    left: -7px;
+    border-width: 0 0 1px 1px;
+  }
+
+  .help-body {
+    position: relative;
+    max-height: min(30rem, 100vh - 1rem);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding: 0.55rem 0.75rem 0.65rem;
+    border-radius: 8px;
+    overflow-wrap: break-word;
+  }
+  .help-title {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+  .help-value {
+    margin: 0.1rem 0 0.45rem;
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
+  p,
+  ul,
+  dl {
+    margin: 0 0 0.45rem;
+
+    &:last-child {
+      margin-bottom: 0;
+    }
+  }
+  ul {
+    padding-left: 1.1rem;
+  }
+  li + li {
+    margin-top: 0.15rem;
+  }
+  code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    padding: 0 0.2em;
+    border-radius: 3px;
+    background: var(--fill);
+  }
+  .help-warning,
+  .help-tip {
+    display: flex;
+    gap: 0.35rem;
+    padding: 0.3rem 0.45rem;
+    border-left: 3px solid var(--warning);
+    border-radius: 3px;
+    background: var(--fill-faint);
+
+    [data-icon] {
+      color: var(--warning-text);
+      margin-top: 0.05rem;
+    }
+  }
+  .help-tip {
+    border-left-color: var(--accent);
+
+    [data-icon] {
+      color: var(--accent-text);
+    }
+  }
+  .help-image {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    margin: 0 auto 0.45rem;
+  }
+  .help-options {
+    padding-top: 0.35rem;
+    border-top: 1px solid var(--divider);
+
+    dt {
+      font-weight: 600;
+    }
+    dd {
+      margin: 0 0 0.3rem 0.6rem;
+    }
+  }
+  .help-default {
+    color: var(--muted);
+    font-weight: normal;
+  }
+}
+
+/* An icon of the Material Symbols font (https://fonts.google.com/icons), by its name:
+   `<span data-icon="close" aria-hidden="true"></span>`. The name is in an attribute and drawn by CSS, so that it
+   is no part of the text of the button or the line the icon is in. */
+[data-icon] {
+  display: inline-flex;
+  flex: none;
+  vertical-align: -0.2em;
+  user-select: none;
+
+  &::before {
+    content: attr(data-icon);
+    @include icon-font;
+    font-size: 1.2em;
+  }
+}
+
+/*
+ * How things appear and go (the mixins `appear` and `leave`): here, not in a component, so that every component
+ * names the same ones. Each says only where it starts from, or ends: the other end is how the element is. They
+ * move opacity and the transforms of their own (`scale`, `translate`), never `transform`, which an element may
+ * be placed with.
+ */
+@keyframes motion-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes motion-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes motion-pop-in {
+  from {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+@keyframes motion-pop-out {
+  to {
+    opacity: 0;
+    scale: 0.97;
+  }
+}
+@keyframes motion-drop-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+  }
+}
+@keyframes motion-drop-out {
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+  }
+}
+@keyframes motion-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 6px;
+  }
+}
+@keyframes motion-slide-in-right {
+  from {
+    translate: 100% 0;
+  }
+}
+@keyframes motion-slide-out-right {
+  to {
+    translate: 100% 0;
+  }
+}
+@keyframes motion-slide-in-left {
+  from {
+    translate: -100% 0;
+  }
+}
+@keyframes motion-slide-out-left {
+  to {
+    translate: -100% 0;
+  }
+}
+/* (for as long as it runs, the element is over its neighbour, which keeps its room: the mixin `slide-over`) */
+@keyframes motion-take-no-room-right {
+  from,
+  to {
+    margin-left: calc(-1 * var(--slide-over-width));
+  }
+}
+@keyframes motion-take-no-room-left {
+  from,
+  to {
+    margin-right: calc(-1 * var(--slide-over-width));
+  }
+}
+/* Going with the edge of a panel that slides: as far as the panel is wide (`--follow`), then back where it is laid out. */
+@keyframes motion-follow-out {
+  to {
+    translate: var(--follow) 0;
+  }
+}
+@keyframes motion-follow-back {
+  from {
+    translate: var(--follow) 0;
+  }
+}
+/*
+ * The ends of the editor's toolbar go with the panel that slides at their side (docs/editor.md, "Motion"): the
+ * buttons that open the panels are there, and stay at the panel's edge all the way. The toolbar is laid out
+ * where the panel leaves it only once the panel has arrived, or already when it sets off, so on the way its end
+ * is moved by as much as the layout is ahead or behind: with the panel's own time and easing, started with it
+ * (by the classes the panel has while it comes and goes), and so in step with it. It is here, for all
+ * components, because it is about the app's row of panels and the toolbar far inside it.
+ */
+app-root > .body {
+  --side-panel-width: 0px;
+
+  &:has(> .side.saves) {
+    --side-panel-width: calc(var(--saves-panel-width) + 1px);
+  }
+  &:has(> .side.runs) {
+    --side-panel-width: calc(var(--runs-panel-width) + 1px);
+  }
+  &:has(> app-claude-terminal.arriving) app-editor-toolbar > .start {
+    --follow: calc(var(--claude-panel-width) + 1px);
+    animation: motion-follow-out var(--motion-slow) var(--ease-out);
+  }
+  &:has(> app-claude-terminal.leaving) app-editor-toolbar > .start {
+    --follow: calc(var(--claude-panel-width) + 1px);
+    animation: motion-follow-back var(--motion) var(--ease-in);
+  }
+  &:has(> .side.arriving) app-editor-toolbar > .end {
+    --follow: calc(-1 * var(--side-panel-width));
+    animation: motion-follow-out var(--motion-slow) var(--ease-out);
+  }
+  &:has(> .side.leaving) app-editor-toolbar > .end {
+    --follow: calc(-1 * var(--side-panel-width));
+    animation: motion-follow-back var(--motion) var(--ease-in);
+  }
+}

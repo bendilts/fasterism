@@ -1,0 +1,42 @@
+@use 'mixins' as *;
+
+:host {
+  @include row(0.6rem);
+  padding: 0.35rem 1rem;
+  background: var(--history-strong);
+  color: var(--on-color);
+  font-size: 0.85rem;
+  @include appear(fade-in);
+}
+.mark {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+p {
+  @include ellipsis;
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+button {
+  @include control;
+  flex: none;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid currentColor;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--history-stronger);
+  }
+}
+.revert {
+  background: var(--on-color);
+  color: var(--history-strong);
+  border-color: var(--on-color);
+  font-weight: 600;
+
+  &:hover {
+    background: translucent(var(--on-color), 87%);
+    color: var(--history-stronger);
+  }
+}

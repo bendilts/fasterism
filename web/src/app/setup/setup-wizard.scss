@@ -1,0 +1,173 @@
+@use 'mixins' as *;
+
+:host {
+  @include page-host;
+}
+.wizard {
+  @include page;
+  max-width: 46rem;
+}
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+h3 {
+  margin: 1.5rem 0 0.4rem;
+  font-size: 1.25rem;
+}
+.steps {
+  @include row(1.25rem);
+  flex-wrap: wrap;
+  margin: 0;
+  padding: 0 0 0.75rem;
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+
+  li {
+    @include row(0.35rem);
+    opacity: 0.6;
+  }
+  li.current {
+    color: var(--accent-text);
+    font-weight: 600;
+    opacity: 1;
+  }
+  li.done {
+    color: var(--done-text);
+    opacity: 1;
+  }
+  .number {
+    display: inline-grid;
+    place-items: center;
+    width: 1.3rem;
+    height: 1.3rem;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    font-size: 0.75rem;
+  }
+}
+.why {
+  margin: 0 0 1rem;
+  line-height: 1.45;
+}
+label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.row {
+  @include row(0.5rem);
+
+  input {
+    @include mono;
+    flex: 1;
+    min-width: 0;
+    padding: 0.4rem 0.5rem;
+  }
+}
+.hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.found {
+  @include row(0.3rem);
+  @include mono;
+}
+.act {
+  @include row(0.75rem);
+  flex-wrap: wrap;
+  margin-top: 1rem;
+
+  .hint {
+    margin: 0;
+  }
+}
+.problem {
+  margin: 0.75rem 0 0;
+  color: var(--error-text);
+  white-space: pre-wrap;
+
+  p {
+    margin: 0 0 0.35rem;
+  }
+}
+div.problem {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+}
+.ok {
+  @include row(0.35rem);
+  margin: 1rem 0 0;
+  color: var(--done-text);
+  font-weight: 600;
+}
+.how {
+  margin: 0.75rem 0 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 3px solid var(--accent);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.found-names {
+  min-height: 1.2em;
+  margin: 0 0 0.75rem;
+}
+.choice {
+  @include column(0.35rem);
+  margin-bottom: 0.75rem;
+
+  label {
+    @include row(0.4rem);
+    margin: 0;
+    font-weight: normal;
+  }
+}
+.filters {
+  border-collapse: collapse;
+
+  th {
+    padding: 0 0.5rem 0.25rem 0;
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-align: left;
+    opacity: 0.75;
+  }
+  td {
+    padding: 0 0.5rem 0.3rem 0;
+  }
+  input,
+  select {
+    box-sizing: border-box;
+    padding: 0.35rem 0.4rem;
+    font: inherit;
+  }
+  input[type='text'] {
+    width: 12rem;
+  }
+  input[type='number'] {
+    width: 6rem;
+  }
+  .remove {
+    padding: 0.2rem 0.3rem;
+  }
+}
+.add {
+  @include row(0.4rem);
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+.optional-tag {
+  margin-left: 0.4rem;
+  font-size: 0.8rem;
+  font-weight: normal;
+  opacity: 0.65;
+}
+.nav {
+  @include row;
+  justify-content: space-between;
+  margin-top: 2rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}

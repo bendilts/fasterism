@@ -1,0 +1,6 @@
+# LF everywhere, on Windows too: the generated tool module and the workflow files are compared byte for byte
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.fit binary

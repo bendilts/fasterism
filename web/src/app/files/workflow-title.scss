@@ -1,0 +1,78 @@
+@use 'mixins' as *;
+
+/*
+ * The title is what is centred: nothing is to its left, how the saving is going is to its right, and those
+ * two sides are as wide as each other.
+ */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+.sizer {
+  display: grid;
+  grid-column: 2;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  max-width: 28rem;
+
+  &::after {
+    content: attr(data-text);
+    visibility: hidden;
+    white-space: pre;
+  }
+}
+.workflow-title {
+  @include control;
+  width: 100%;
+  text-align: center;
+  text-overflow: ellipsis;
+
+  &:disabled {
+    opacity: 1;
+  }
+  &:hover:enabled,
+  &:focus {
+    border-color: var(--border);
+    background: var(--fill-faint);
+  }
+}
+/* The same box and the same letters for both, or the one is not as wide as the other. */
+.sizer::after,
+.workflow-title {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: 0.1rem 0.5rem;
+  overflow: hidden;
+  border: 1px solid transparent;
+  font: inherit;
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+.state {
+  @include row(0.25rem);
+  grid-column: 3;
+  min-width: 0;
+}
+/* How the saving is going, or why the name typed cannot be used. */
+.status {
+  @include ellipsis;
+  min-width: 0;
+  max-width: 18rem;
+  font-size: 0.8rem;
+  opacity: 0.6;
+
+  &.error {
+    color: var(--error-text);
+    opacity: 1;
+  }
+}
+button {
+  @include ghost-button(0.2rem 0.6rem);
+  flex: none;
+  white-space: nowrap;
+  font-size: 0.85rem;
+}

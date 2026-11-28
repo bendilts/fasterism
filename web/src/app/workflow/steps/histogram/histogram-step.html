@@ -1,0 +1,76 @@
+@if (!previewOnly()) {
+  <app-field name="channels" [field]="fields.channels" [value]="params()['channels']" (commit)="setParam('channels', $event)" />
+  <ng-container *ngTemplateOutlet="control" />
+  @let l = levels();
+  <app-field name="low" [field]="fields.low" [value]="l.low" (commit)="set('low', $event)" />
+  <app-field name="mid" [field]="fields.mid" [value]="l.mid" (commit)="set('mid', $event)" />
+  <app-field name="high" [field]="fields.high" [value]="l.high" (commit)="set('high', $event)" />
+  @if (starsArrive()) {
+    <app-field name="starsLuminance" [field]="fields.starsLuminance" [value]="params()['starsLuminance']" (commit)="setParam('starsLuminance', $event)" />
+  }
+}
+
+<!-- the control: among the settings of the step, or, on a composite that shows only the numbers, with the picture -->
+<ng-template #control>
+  <app-histogram-editor
+    [saved]="saved"
+    [arriving]="arrivingTraces()"
+    [result]="resultTraces()"
+    [waiting]="waiting()"
+    [clipped]="clipped()"
+    (sketch)="draft.set($event)"
+    (changed)="change($event)"
+  />
+  <div class="row">
+    <button
+      type="button"
+      class="text"
+      [title]="
+        noAutomatic() ??
+        'Auto stretch: the shadows and the midtones balance Siril’s autostretch (linked) would choose for the channels chosen of the image arriving'
+      "
+      [disabled]="!!noAutomatic()"
+      (click)="auto()"
+    >
+      Auto stretch
+    </button>
+    <label title="Target background: how bright the automatic stretch makes the median of the image, from 0 to 1">
+      to
+      <input type="number" #target min="0.01" max="0.99" step="0.01" [value]="targetBackground()" (change)="setNumber('target', target)" />
+    </label>
+    <label title="Shadows clipping: how many sigma from the median the automatic stretch puts the black point (below 0: under the median)">
+      clip
+      <input type="number" #clip max="0" step="0.1" [value]="shadowsClip()" (change)="setNumber('clip', clip)" />
+    </label>
+    <button
+      type="button"
+      class="text"
+      title="Reset: shadows 0, midtones 0.5, highlights 1, which changes nothing"
+      [disabled]="untouched()"
+      (click)="reset()"
+    >
+      Reset
+    </button>
+  </div>
+  @for (warning of warnings(); track warning) {
+    <p class="caution" role="status">{{ warning }}</p>
+  }
+</ng-template>
+
+@if (previewing()) {
+  <aside class="preview">
+    <app-live-follow [targets]="followers()" [(chosen)]="following" [chain]="followed()" [first]="ownName()" />
+    @if (previewOnly()) {
+      <div class="control"><ng-container *ngTemplateOutlet="control" /></div>
+    }
+    @if (followed()) {
+    } @else if (source(); as url) {
+      <app-stretch-preview [url]="url" [settings]="settings()" [masked]="masked()" />
+    } @else {
+      <p>
+        There is no picture of the image arriving here yet. Generate the step before this one (or connect one) to see the stretch as you
+        move the markers.
+      </p>
+    }
+  </aside>
+}

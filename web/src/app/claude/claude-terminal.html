@@ -1,0 +1,64 @@
+@let now = state();
+<div class="head">
+  <span data-icon="terminal" aria-hidden="true"></span>
+  <h2>Claude Code</h2>
+  <span class="state" [class.bad]="now.kind === 'problem'">
+    @switch (now.kind) {
+      @case ('connecting') {
+        connecting…
+      }
+      @case ('exited') {
+        ended
+      }
+      @case ('problem') {
+        not running
+      }
+    }
+  </span>
+  <button
+    type="button"
+    class="close"
+    aria-label="Close"
+    title="Hide the Claude panel. Claude goes on with what it is doing, and is as it was when the panel is opened again"
+    (click)="panel.set(false)"
+  >
+    <span data-icon="close" aria-hidden="true"></span>
+  </button>
+</div>
+@if (outdated()) {
+  <div class="outdated" role="status">
+    <p>The panel has been changed since this session started, and the session doesn’t have the changes yet.</p>
+    <button
+      type="button"
+      title="End this session and carry the conversation on in a new one: anything Claude is doing now is stopped"
+      (click)="update()"
+    >
+      <span data-icon="restart_alt" aria-hidden="true"></span> Restart
+    </button>
+  </div>
+}
+<div class="body">
+  <div class="screen" #screen></div>
+  @if (now.kind === 'exited' || now.kind === 'problem') {
+    <div class="note" role="status">
+      @if (now.kind === 'exited') {
+        <p>Claude Code has ended{{ now.code ? ' (exit code ' + now.code + ')' : '' }}.</p>
+      } @else {
+        <p>{{ now.message }}</p>
+      }
+      <button type="button" (click)="startAgain()"><span data-icon="restart_alt" aria-hidden="true"></span> Start again</button>
+    </div>
+  }
+</div>
+<div
+  class="edge"
+  role="separator"
+  aria-orientation="vertical"
+  aria-label="Width of the Claude panel"
+  [attr.aria-valuenow]="panel.width()"
+  tabindex="0"
+  title="Drag to make the panel wider or narrower"
+  [class.dragging]="dragging()"
+  (pointerdown)="drag($event)"
+  (keydown)="nudge($event)"
+></div>

@@ -1,0 +1,117 @@
+<header>
+  <h2>Workflow history</h2>
+  <button type="button" class="close" aria-label="Close the workflow history" title="Close" (click)="file.closeHistory()">
+    <span data-icon="close" aria-hidden="true"></span>
+  </button>
+</header>
+@if (file.historyError(); as error) {
+  <p class="note error" role="alert">{{ error }}</p>
+}
+<div class="list">
+  <button
+    type="button"
+    class="entry current"
+    [class.selected]="!file.viewing()"
+    [attr.aria-current]="!file.viewing()"
+    (click)="file.viewCurrent()"
+  >
+    <span class="when">Current version</span>
+    <span class="labels">{{ file.saveError() ? 'Not saved' : file.unsaved() ? 'Saving…' : 'Every change is saved' }}</span>
+  </button>
+  @for (group of groups(); track group.key) {
+    @if (group.day) {
+      <h3>{{ group.day }}</h3>
+    }
+    @let open = expanded().has(group.key);
+    <div class="group" [class.selected]="group.viewed">
+      <div class="head">
+        <button
+          type="button"
+          class="entry"
+          [title]="'Look at the workflow as it was at ' + dateAndTime(group.last.time)"
+          [attr.aria-current]="group.viewed && !open"
+          (click)="file.view(group.last)"
+        >
+          <span class="when">
+            @if (group.source; as source) {
+              <ng-container *ngTemplateOutlet="madeBy; context: { $implicit: source }" />
+            }
+            {{ group.when }}
+            <span class="count">{{ group.saves.length === 1 ? '1 save' : group.saves.length + ' saves' }}</span>
+          </span>
+          <span class="labels">{{ group.labels }}</span>
+        </button>
+        @if (group.saves.length > 1) {
+          <button
+            type="button"
+            class="expand"
+            [attr.aria-expanded]="open"
+            [attr.aria-label]="open ? 'Hide the saves of this entry' : 'Show each save of this entry'"
+            [title]="open ? 'Hide the saves' : 'Show each save'"
+            (click)="toggle(group.key)"
+          >
+            <span [attr.data-icon]="open ? 'keyboard_arrow_down' : 'chevron_right'" aria-hidden="true"></span>
+          </button>
+        }
+      </div>
+      @if (open) {
+        <ul>
+          @for (save of group.saves; track save.version) {
+            <li>
+              <button
+                type="button"
+                class="save"
+                [class.selected]="file.viewing()?.version === save.version"
+                [attr.aria-current]="file.viewing()?.version === save.version"
+                [title]="dateAndTime(save.time)"
+                (click)="file.view(save)"
+              >
+                <span class="when">
+                  @if (save.source; as source) {
+                    <ng-container *ngTemplateOutlet="madeBy; context: { $implicit: source }" />
+                  }
+                  {{ timeOf(save.time, true) }}
+                </span>
+                <span class="labels">{{ save.label }}</span>
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    </div>
+  } @empty {
+    @if (file.saves()) {
+      <p class="empty">Nothing has been saved yet.</p>
+    } @else if (!file.historyError()) {
+      <p class="empty">Reading the history…</p>
+    }
+  }
+</div>
+
+<!-- Who made a save, when it was not the user: the assistant's own logo where there is one, or else the icon for any AI. -->
+<ng-template #madeBy let-source>
+  @if (logoOf(source); as logo) {
+    @if (logo.tint; as tint) {
+      <span
+        class="source logo tinted"
+        role="img"
+        [style.background-color]="tint"
+        [style.mask-image]="'url(' + logo.file + ')'"
+        [attr.data-agent]="source.agent"
+        [attr.aria-label]="'Made by ' + sourceName(source)"
+        [title]="'Made by ' + sourceName(source)"
+      ></span>
+    } @else {
+      <img class="source logo" [src]="logo.file" [alt]="'Made by ' + sourceName(source)" [title]="'Made by ' + sourceName(source)" />
+    }
+  } @else {
+    <span
+      class="source"
+      data-icon="star_shine"
+      role="img"
+      [attr.data-agent]="source.agent"
+      [attr.aria-label]="'Made by ' + sourceName(source)"
+      [title]="'Made by ' + sourceName(source)"
+    ></span>
+  }
+</ng-template>

@@ -1,0 +1,22 @@
+{
+  "name": "@fasterism/shared",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Code shared by the fasterism server and the Angular editor: runtime validators and the workflow model",
+  "type": "module",
+  "exports": {
+    "./*": {
+      "compiled": "./dist/*.js",
+      "default": "./src/*.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.build.json --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~6.0.2"
+  }
+}

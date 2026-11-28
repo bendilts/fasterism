@@ -1,0 +1,286 @@
+<section class="wizard">
+  <h2>Set up Fasterism</h2>
+  @let current = page();
+  <ol class="steps" aria-label="Steps">
+    @for (step of steps; track step.id; let index = $index) {
+      <li [class.current]="current === step.id" [class.done]="done(step.id)" [attr.aria-current]="current === step.id ? 'step' : null">
+        @if (done(step.id)) {
+          <span data-icon="check_circle" aria-hidden="true"></span>
+        } @else {
+          <span class="number" aria-hidden="true">{{ index + 1 }}</span>
+        }
+        {{ step.label }}
+      </li>
+    }
+  </ol>
+
+  @switch (current) {
+    @case ('siril') {
+      <h3>Find Siril</h3>
+      <p class="why">
+        Fasterism does its work by running Siril in the background. The Siril you work in is left as it is: Fasterism runs it with a
+        configuration file of its own, which starts as a copy of yours.
+      </p>
+      <label for="setup-siril">Where Siril is</label>
+      <div class="row">
+        <input
+          #box
+          id="setup-siril"
+          type="text"
+          autocomplete="off"
+          spellcheck="false"
+          [disabled]="busy()"
+          [value]="path()"
+          [placeholder]="fallback() ?? ''"
+          (change)="setPath(box.value)"
+        />
+        <button type="button" [disabled]="busy()" (click)="browsingSiril.set(true)">Browse…</button>
+      </div>
+      <p class="hint">Leave it empty if Siril is where its installer put it. Otherwise choose its folder.</p>
+      @if (executable(); as found) {
+        @if (found.exists) {
+          <p class="hint found"><span data-icon="check" aria-hidden="true"></span> Found {{ found.executable }}</p>
+        } @else {
+          <p class="problem">
+            No Siril at {{ found.executable }}. Install it from
+            <a href="https://siril.org/download/" target="_blank" rel="noopener">siril.org</a>, or Browse to the folder it is in (on a Mac,
+            Applications › Siril).
+          </p>
+        }
+      }
+      <div class="act">
+        <button type="button" class="primary" [disabled]="busy()" (click)="checkSiril()">
+          {{ busy() ? 'Checking…' : sirilCheck() ? 'Check again' : 'Check Siril' }}
+        </button>
+        <span class="hint">
+          Runs Siril on a short script and sets up Fasterism's own Python environment. The first time, that takes a minute or two and needs
+          the internet.
+        </span>
+      </div>
+      @if (checkError(); as message) {
+        <p class="problem" role="alert">{{ message }}</p>
+      }
+      @if (sirilCheck(); as result) {
+        @if (result.ok) {
+          <p class="ok" role="status">
+            <span data-icon="check_circle" aria-hidden="true"></span>
+            {{ result.version ? 'Siril ' + result.version + ' works.' : 'Siril works.' }}
+          </p>
+        } @else {
+          <p class="problem" role="alert">
+            Fasterism cannot work yet: {{ lacking().length === 1 ? 'one thing it needs is' : 'some things it needs are' }} not there. See to
+            what is marked below, then check again.
+          </p>
+        }
+        <app-siril-findings [check]="result" />
+        @if (optionalAbsent()) {
+          <p class="how">
+            What is marked optional is needed by the steps that use it and by nothing else. You can add it later and check again in Settings
+            › Siril.
+          </p>
+        }
+      }
+      <div class="nav">
+        <span></span>
+        <button type="button" class="primary" [disabled]="!done('siril') || busy()" (click)="next()">Next</button>
+      </div>
+    }
+    @case ('home') {
+      <h3>Choose your home folder</h3>
+      <p class="why">
+        Where your astrophotography lives. Fasterism finds your frames here, keeps your workflows in its Workflows folder, and keeps a cache
+        of what it makes (up to {{ cacheLimit }} GB).
+      </p>
+      <div class="row">
+        <input type="text" readonly aria-label="Home folder" [value]="settings()?.homeDirectory ?? ''" placeholder="Not chosen yet" />
+        <button type="button" [class.primary]="!settings()?.homeDirectory" (click)="browsingHome.set(true)">Choose folder…</button>
+      </div>
+      <p class="hint">The folder that holds your frames, or one above it. Pick a disk with room to spare.</p>
+      @if (error(); as message) {
+        <div class="problem" role="alert">
+          <p>{{ message }}</p>
+          <p>Choose a folder that exists. To use a new one, create it first (in Finder or Explorer), then choose it.</p>
+        </div>
+      }
+      <div class="nav">
+        <button type="button" (click)="back()">Back</button>
+        <button type="button" class="primary" [disabled]="!settings()?.homeDirectory" (click)="next()">Next</button>
+      </div>
+    }
+    @case ('filters') {
+      <h3>Your filters</h3>
+      <p class="why">
+        Your camera software writes each frame's filter into the frame (its FILTER header). Fasterism sorts frames by that name, and uses
+        the kind of filter for colour calibration.
+      </p>
+      <p class="found-names" role="status">
+        @if (scanning()) {
+          Looking through your frames…
+        } @else if (scan(); as found) {
+          @if (found.filters.length > 0) {
+            Found in your frames:
+            @for (one of found.filters; track one.name; let last = $last) {
+              <b>{{ one.name }}</b> ({{ one.frames }}){{ last ? '.' : ',' }}
+            }
+          } @else if (found.files === 0) {
+            No frames in your home folder yet.
+          } @else {
+            None of the frames in your home folder name a filter.
+          }
+          @if (found.colourFrames > 0 && found.filters.length === 0) {
+            They look like a colour camera's.
+          }
+        }
+      </p>
+      <div class="choice" role="radiogroup" aria-label="Filters">
+        <label>
+          <input type="radio" name="uses-filters" [checked]="usesFilters() === true" (change)="usesFilters.set(true)" />
+          I use filters
+        </label>
+        <label>
+          <input type="radio" name="uses-filters" [checked]="usesFilters() === false" (change)="usesFilters.set(false)" />
+          I don't use filters yet (a colour camera, or no filter wheel)
+        </label>
+      </div>
+      @if (usesFilters()) {
+        <table class="filters">
+          <thead>
+            <tr>
+              <th>Name in your frames</th>
+              <th>Kind</th>
+              <th>Bandwidth (nm)</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track $index; let index = $index) {
+              <tr>
+                <td>
+                  <input
+                    #name
+                    type="text"
+                    autocomplete="off"
+                    spellcheck="false"
+                    aria-label="Name in your frames"
+                    [value]="row.name"
+                    (input)="setRow(index, { name: name.value })"
+                  />
+                </td>
+                <td>
+                  <select #kind aria-label="Kind" (change)="setRow(index, { kind: kindOfId(kind.value) })">
+                    @for (option of kinds; track option.id) {
+                      <option [value]="option.id" [selected]="row.kind === option.id">{{ option.label }}</option>
+                    }
+                  </select>
+                </td>
+                <td>
+                  @if (narrowband(row.kind)) {
+                    <input
+                      #width
+                      type="number"
+                      step="any"
+                      min="0"
+                      aria-label="Bandwidth (nm)"
+                      [value]="row.bandwidth"
+                      (change)="setBandwidth(index, width)"
+                    />
+                  }
+                </td>
+                <td>
+                  <button
+                    type="button"
+                    class="remove"
+                    [attr.aria-label]="'Remove ' + (row.name || 'this filter')"
+                    (click)="removeRow(index)"
+                  >
+                    <span data-icon="close" aria-hidden="true"></span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        <div class="add">
+          <button type="button" (click)="addRow()"><span data-icon="add" aria-hidden="true"></span> Add filter</button>
+          @for (one of unlisted(); track one.name) {
+            <button type="button" (click)="addRow(one.name)"><span data-icon="add" aria-hidden="true"></span> {{ one.name }}</button>
+          }
+        </div>
+        <p class="hint">
+          The name must be exactly what your frames say. Narrowband bandwidth is on the filter's box or its maker's page. What Siril calls
+          each filter, for spectrophotometric colour calibration, can be added later in Settings › Filters.
+        </p>
+      }
+      @if (filtersProblem(); as problem) {
+        <p class="problem">{{ problem }}</p>
+      }
+      @if (error(); as message) {
+        <p class="problem" role="alert">{{ message }}</p>
+      }
+      <div class="nav">
+        <button type="button" (click)="back()">Back</button>
+        <button
+          type="button"
+          class="primary"
+          [disabled]="usesFilters() === undefined || !!filtersProblem() || busy()"
+          (click)="saveFilters()"
+        >
+          Next
+        </button>
+      </div>
+    }
+    @case ('claude') {
+      <h3>Claude, your assistant <span class="optional-tag">optional</span></h3>
+      <p class="why">
+        Claude Code can build and adjust workflows for you from plain requests, in a panel beside your work. It needs Claude Code installed
+        and a Claude account, and what it does counts toward your Claude plan.
+      </p>
+      <div class="act">
+        <button type="button" class="primary" [disabled]="busy()" (click)="checkClaude()">
+          {{ busy() ? 'Checking…' : claudeCheck() ? 'Check again' : 'Check and turn on' }}
+        </button>
+        <button type="button" [disabled]="busy()" (click)="chooseClaude(false)">{{ claudeCheck() ? 'Not now' : 'No thanks' }}</button>
+      </div>
+      <p class="hint">The check sends Claude one short message. You can change this any time in Settings › Claude.</p>
+      @if (claudeCheck(); as result) {
+        @if (!result.ok) {
+          <div class="problem" role="alert">
+            @for (failed of failedChecks(result); track failed.label) {
+              <p>
+                <b>{{ failed.label }}:</b> {{ failed.detail }}
+              </p>
+              @if (claudeHelp[failed.label]; as help) {
+                <p>{{ help }}</p>
+              }
+            }
+          </div>
+        }
+      }
+      @if (error(); as message) {
+        <p class="problem" role="alert">{{ message }}</p>
+      }
+      <div class="nav">
+        <button type="button" (click)="back()">Back</button>
+        <span></span>
+      </div>
+    }
+    @case ('done') {
+      <h3>You're set up</h3>
+      <p class="why">
+        Start in the library: make a workflow, then add steps from the step search, or begin from one of the standard workflows that come
+        with Fasterism.
+      </p>
+      <p class="hint">Write-up defaults, cache limits and what Siril calls your filters are in Settings, whenever you want them.</p>
+      <div class="nav">
+        <button type="button" (click)="back()">Back</button>
+        <button type="button" class="primary" (click)="finish()">Open the library</button>
+      </div>
+    }
+  }
+</section>
+@if (browsingSiril()) {
+  <app-directory-browser unconfined (chosen)="chooseSirilFolder($event)" (cancelled)="browsingSiril.set(false)" />
+}
+@if (browsingHome()) {
+  <app-directory-browser unconfined (chosen)="chooseHome($event)" (cancelled)="browsingHome.set(false)" />
+}

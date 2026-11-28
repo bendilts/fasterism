@@ -1,0 +1,211 @@
+@if (!hosted()) {
+  <!-- inside a composite: the whole control can be shown on the composite step (the points stand for it there) -->
+  <app-hoist-row name="points" label="Curves" />
+}
+<div class="row">
+  <label class="zoom" title="Zoom of the graph along its x axis, from 1 to 100">
+    Zoom
+    <input
+      #zoomBox
+      type="number"
+      [min]="zoomRange.min"
+      [max]="zoomRange.max"
+      step="1"
+      [value]="zoom()"
+      (change)="setZoom(zoomBox.valueAsNumber); zoomBox.value = '' + zoom()"
+    />
+  </label>
+  <button type="button" aria-label="Zoom back to 1" title="Zoom back to 1" [disabled]="zoom() === 1" (click)="setZoom(1)">
+    <span data-icon="zoom_out_map" aria-hidden="true"></span>
+  </button>
+  <label class="check" title="Heights of the histogram by their logarithm, which shows the few levels beside the many">
+    <input #log type="checkbox" [checked]="logarithmic()" (change)="logarithmic.set(log.checked)" /> Logarithmic scale
+  </label>
+</div>
+
+<svg
+  #graph
+  class="graph"
+  data-drag="own"
+  viewBox="0 0 100 100"
+  preserveAspectRatio="none"
+  tabindex="0"
+  role="application"
+  aria-label="Curve over the histogram of the image arriving: arrow keys move the chosen point, Delete takes it out"
+  (pointerdown)="onDown($event)"
+  (pointermove)="onMove($event)"
+  (pointerup)="onUp(true)"
+  (pointercancel)="onUp(false)"
+  (contextmenu)="onContextMenu($event)"
+  (keydown)="onKey($event)"
+>
+  @for (trace of traces(); track $index) {
+    <path class="trace" [class.faint]="trace.faint" [attr.d]="trace.path" [style.--trace]="trace.color" />
+  }
+  @if (showGrid()) {
+    @for (g of grid(); track $index) {
+      @if (g.vertical) {
+        <line class="grid" [class.major]="g.major" [attr.x1]="g.at" [attr.x2]="g.at" y1="0" y2="100" />
+      } @else {
+        <line class="grid" [class.major]="g.major" x1="0" x2="100" [attr.y1]="g.at" [attr.y2]="g.at" />
+      }
+    }
+  }
+  <polyline class="curve" [attr.points]="line()" />
+  @for (h of handles(); track $index) {
+    <rect
+      class="point"
+      [class.current]="$index === index()"
+      [attr.x]="h.x - pointSize / 2"
+      [attr.y]="h.y - pointSize / 2"
+      [attr.width]="pointSize"
+      [attr.height]="pointSize"
+    />
+  }
+</svg>
+@if (waiting(); as said) {
+  <p class="note">{{ said }}</p>
+}
+<label class="position" title="Which part of the x axis is in sight, while the graph is zoomed">
+  Position
+  <input
+    #position
+    type="range"
+    min="0"
+    [max]="1 - 1 / zoom()"
+    step="0.0001"
+    [value]="view().from"
+    [disabled]="zoom() === 1"
+    (input)="setStart(position.valueAsNumber)"
+  />
+</label>
+
+<div class="row">
+  <div class="group" role="group" aria-label="Channels">
+    @for (c of channels; track c.id) {
+      <button
+        type="button"
+        class="channel"
+        [style.--channel]="c.color"
+        [class.on]="settings()[c.id]"
+        [attr.aria-pressed]="settings()[c.id]"
+        [attr.aria-label]="c.name + ': the curve is applied to it while this is pressed'"
+        [title]="greyscale() ? 'A greyscale image has one channel, to which the curve is applied' : c.name"
+        [disabled]="greyscale()"
+        (click)="toggle(c.id)"
+      >
+        {{ c.label }}
+      </button>
+    }
+  </div>
+  <button
+    type="button"
+    aria-label="Grid"
+    title="Grid"
+    [class.on]="showGrid()"
+    [attr.aria-pressed]="showGrid()"
+    (click)="showGrid.set(!showGrid())"
+  >
+    <span data-icon="grid_on" aria-hidden="true"></span>
+  </button>
+  <select #kind aria-label="Interpolation" title="Interpolation" (change)="setInterpolation(kind.value)">
+    @for (i of interpolations; track i.value) {
+      <option [value]="i.value" [selected]="i.value === settings().interpolation">{{ i.label }}</option>
+    }
+  </select>
+</div>
+@if (starsArrive()) {
+  <!-- (while stars arrive on the Stars port: shared/src/tool/stretchstars.ts) -->
+  <app-field name="starsLuminance" [field]="starsField" [value]="params()['starsLuminance']" (commit)="setParam('starsLuminance', $event)" />
+}
+
+@let count = points().length;
+@let p = point();
+<div class="row">
+  <span class="caption">Curve point ID</span>
+  <div class="group" role="group" aria-label="Point">
+    <button type="button" aria-label="Previous point" title="Previous point" [disabled]="index() === 0" (click)="go(index() - 1)">
+      <span data-icon="chevron_left" aria-hidden="true"></span>
+    </button>
+    <span class="count" title="The chosen point, of all the points of the curve">{{ index() + 1 }}/{{ count }}</span>
+    <button type="button" aria-label="Next point" title="Next point" [disabled]="index() === count - 1" (click)="go(index() + 1)">
+      <span data-icon="chevron_right" aria-hidden="true"></span>
+    </button>
+  </div>
+  <button
+    type="button"
+    aria-label="Remove point"
+    [title]="count <= 2 ? 'Remove point: a curve keeps two points at least' : 'Remove point'"
+    [disabled]="count <= 2"
+    (click)="remove(index())"
+  >
+    <span data-icon="delete" aria-hidden="true"></span>
+  </button>
+</div>
+<div class="row">
+  <label title="Curve point X: the level the chosen point is at">
+    X
+    <input
+      #x
+      type="number"
+      min="0"
+      max="1"
+      step="0.001"
+      [value]="p.x"
+      (change)="setPoint(x.valueAsNumber, point().y); x.value = '' + point().x"
+    />
+  </label>
+  <label title="Curve point Y: the level the curve takes it to">
+    Y
+    <input
+      #y
+      type="number"
+      min="0"
+      max="1"
+      step="0.001"
+      [value]="p.y"
+      (change)="setPoint(point().x, y.valueAsNumber); y.value = '' + point().y"
+    />
+  </label>
+</div>
+<div class="row clip" title="Clip (%): how much of the curved channels the curve takes to black and to white">
+  <span class="caption">Clip (%)</span>
+  <span class="readout low" title="Shadows: taken to black">{{ clipped()?.low ?? '–' }}</span>
+  <span class="readout high" title="Highlights: taken to white">{{ clipped()?.high ?? '–' }}</span>
+</div>
+<div class="row">
+  <label class="check" title="Preview: the picture beside the step shows the curve applied, or the image as it arrives">
+    <input #shown type="checkbox" [checked]="preview()" (change)="preview.set(shown.checked)" /> Preview
+  </label>
+  <button
+    type="button"
+    class="text reset"
+    title="Reset: the straight curve, cubic spline, every channel"
+    [disabled]="atDefaults()"
+    (click)="reset()"
+  >
+    Reset
+  </button>
+</div>
+
+@if (previewing()) {
+  <aside class="preview">
+    <app-live-follow [targets]="followers()" [(chosen)]="following" [chain]="followed()" [first]="ownName()" />
+    @if (followed()) {
+    } @else if (source(); as url) {
+      <app-curves-preview
+        [url]="url"
+        [settings]="settings()"
+        [applied]="preview()"
+        [mask]="mask()"
+        [masked]="masked()"
+        [inverted]="inverted()"
+      />
+    } @else {
+      <p>
+        There is no picture of the image arriving here yet. Generate the step before this one (or connect one) to see the curve applied as
+        you change it.
+      </p>
+    }
+  </aside>
+}

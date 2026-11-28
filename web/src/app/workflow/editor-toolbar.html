@@ -1,0 +1,141 @@
+@let undo = store.undoLabel();
+@let redo = store.redoLabel();
+<!-- two ends, each with the button of the panel at its side of the window at its far end, and each going with that panel as it slides (styles.scss) -->
+<div class="start">
+  <button
+    type="button"
+    class="panel claude"
+    aria-label="Claude"
+    [class.on]="claude.open()"
+    [attr.aria-pressed]="claude.open()"
+    [disabled]="claude.enabled() === false"
+    [title]="
+      claude.enabled() === false
+        ? 'The Claude panel is turned off: turn it on in Settings › Claude'
+        : claude.open()
+          ? 'Hide the Claude panel. Claude goes on with what it is doing'
+          : 'Show Claude Code in a panel at the left, running in this app’s folder'
+    "
+    (click)="claude.toggle()"
+  >
+    <!-- Claude's own mark, as the workflow history has it beside the saves Claude made (public/agents) -->
+    <img src="agents/claude.svg" alt="" />
+  </button>
+  <button type="button" [disabled]="!undo" [title]="undo ? 'Undo ' + undo : 'Nothing to undo'" (click)="store.undo()">
+    <span data-icon="undo" aria-hidden="true"></span> Undo
+  </button>
+  <button type="button" [disabled]="!redo" [title]="redo ? 'Redo ' + redo : 'Nothing to redo'" (click)="store.redo()">
+    <span data-icon="redo" aria-hidden="true"></span> Redo
+  </button>
+  <button
+    type="button"
+    class="tidy"
+    [disabled]="!canTidy()"
+    title="Lay the steps out anew: every line left to right, chains of steps along rows, few crossings, no empty rows or columns"
+    (click)="tidy()"
+  >
+    <span data-icon="cleaning_services" aria-hidden="true"></span> Clean up
+  </button>
+  @if (expandable(); as id) {
+    <button
+      type="button"
+      class="group ungroup"
+      title="Put the steps inside this composite in its place: the lines to its ports go to the steps they were for, and what is in the way moves aside"
+      (click)="ungroup(id)"
+    >
+      <span data-icon="deselect" aria-hidden="true"></span> Expand composite
+    </button>
+  } @else {
+    @let ungroupable = groupProblem();
+    <button
+      type="button"
+      class="group"
+      [disabled]="ungroupable !== undefined"
+      [title]="
+        ungroupable === undefined
+          ? 'Put the selected steps into one composite step: the lines to and from them become its ports'
+          : 'Not now: ' + ungroupable
+      "
+      (click)="group()"
+    >
+      <span data-icon="select_all" aria-hidden="true"></span> Make composite
+    </button>
+  }
+  @let unframable = frameProblem();
+  <button
+    type="button"
+    class="frame"
+    [disabled]="unframable !== undefined"
+    [title]="
+      unframable === undefined
+        ? 'Put a frame around the selected steps: a titled, shaded area that says what they are there for'
+        : 'Not now: ' + unframable
+    "
+    (click)="frame()"
+  >
+    <span data-icon="crop_free" aria-hidden="true"></span> Frame
+  </button>
+  <button
+    type="button"
+    class="help"
+    [class.on]="hoverHelp.on()"
+    [attr.aria-pressed]="hoverHelp.on()"
+    [title]="
+      hoverHelp.on()
+        ? 'Help is on: pointing at a setting’s name shows what it does. Click to turn it off'
+        : 'Help is off. Click to have a setting’s help shown when the pointer is on its name'
+    "
+    (click)="hoverHelp.toggle()"
+  >
+    <span data-icon="help" aria-hidden="true"></span> Help
+  </button>
+</div>
+<div class="end">
+  <div class="zoom">
+    <button type="button" aria-label="Zoom out" title="Zoom out" [disabled]="zoom() <= minZoom()" (click)="zoomStep.emit(-1)">
+      <span data-icon="remove" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="level" title="Actual size" [disabled]="zoom() === 1" (click)="zoomReset.emit()">
+      {{ zoomPercent() }}
+    </button>
+    <button type="button" aria-label="Zoom in" title="Zoom in" [disabled]="zoom() >= maxZoom" (click)="zoomStep.emit(1)">
+      <span data-icon="add" aria-hidden="true"></span>
+    </button>
+  </div>
+  <button
+    type="button"
+    class="panel saves"
+    aria-label="Workflow history"
+    [class.on]="file.historyOpen()"
+    [attr.aria-pressed]="file.historyOpen()"
+    [disabled]="file.path() === undefined"
+    [title]="
+      file.path() === undefined
+        ? 'This workflow is not a file yet: it has no history'
+        : file.historyOpen()
+          ? 'Hide the workflow history'
+          : 'Workflow history: every save of this workflow, to look at and to revert to'
+    "
+    (click)="toggleSaves()"
+  >
+    <span data-icon="history" aria-hidden="true"></span>
+  </button>
+  <button
+    type="button"
+    class="panel runs"
+    aria-label="Execution history"
+    [class.on]="generations.open()"
+    [attr.aria-pressed]="generations.open()"
+    [title]="
+      generations.open() ? 'Hide the execution history' : 'Execution history: what has been generated, and what is queued or running'
+    "
+    (click)="toggleRuns()"
+  >
+    <span data-icon="build" aria-hidden="true"></span>
+    @if (generations.active() > 0) {
+      <span class="badge" animate.leave="leaving" [attr.aria-label]="generations.active() + ' queued or running'">{{
+        generations.active()
+      }}</span>
+    }
+  </button>
+</div>

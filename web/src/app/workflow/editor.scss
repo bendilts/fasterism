@@ -1,0 +1,133 @@
+@use 'layers';
+@use 'mixins' as *;
+
+:host {
+  @include column;
+  height: 100%;
+}
+:host(.linking) {
+  cursor: crosshair;
+}
+:host(.moving) {
+  cursor: grabbing;
+}
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  background: var(--canvas);
+}
+/*
+ * Sized to the grid as drawn (see CanvasView.fit); what the grid takes up before its scale is cut off. Above
+ * and left of the grid it leaves room (CANVAS_MARGIN in canvas-view.ts, which must say the same) for what is
+ * drawn over the grid's edge: the titles of the frames in the first row, larger when zoomed out.
+ */
+.sizer {
+  box-sizing: content-box;
+  padding: 40px 0 0 40px;
+  overflow: clip;
+}
+.grid {
+  transform-origin: 0 0;
+  display: grid;
+  grid-auto-columns: minmax(var(--cell-width), max-content);
+  /* every row of one height: a step is as many rows tall as it spans (the rows the editor says the heights of are a little taller where many lines pass) */
+  grid-auto-rows: var(--cell-height);
+  width: max-content;
+  position: relative;
+  /* Dragging on the canvas moves steps and draws rectangles: it never selects text (text boxes keep their own). */
+  user-select: none;
+}
+/* What lies over what on the canvas: see layers. */
+app-lines {
+  z-index: layers.$lines;
+}
+app-node {
+  position: relative;
+  z-index: layers.$step;
+}
+/* Where dragged steps would be dropped, or how far a step being resized would reach: the cells, outlined (an arrow where a drop pushes a step aside). */
+.drop {
+  position: relative;
+  z-index: layers.$drop;
+  pointer-events: none;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 4px;
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--accent);
+    border-radius: 8px;
+    background: translucent(var(--accent), 14%);
+    color: var(--accent-text);
+    font-size: 2.5rem;
+    @include appear(fade-in, var(--motion-fast));
+  }
+  &.push::after {
+    content: 'arrow_forward';
+    @include icon-font;
+    background: translucent(var(--accent), 30%);
+  }
+}
+app-node.selected {
+  z-index: layers.$selected-step;
+}
+app-link-overlay {
+  z-index: layers.$link;
+}
+/* The rectangle drawn on the empty canvas to select what is in it. */
+.marquee {
+  position: absolute;
+  z-index: layers.$marquee;
+  box-sizing: border-box;
+  border: 1px solid var(--accent);
+  background: translucent(var(--accent), 15%);
+  pointer-events: none;
+}
+/* Why the line being dragged cannot be dropped here: next to the pointer. */
+.link-error {
+  position: fixed;
+  z-index: layers.$floating;
+  max-width: 22rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  background: var(--error);
+  color: var(--on-color);
+  font-size: 0.8rem;
+  box-shadow: var(--shadow-raised);
+  pointer-events: none;
+  @include appear(fade-in, var(--motion-fast));
+}
+/* A line that may be dropped where it is, with a warning: the same note, in the warning colour (dark text on it). */
+.link-warning {
+  background: var(--warning);
+  color: var(--on-warning);
+}
+/*
+ * An earlier version is on the canvas, to be looked at: the canvas is tinted and framed in the colour of the
+ * past (as the banner above it is), so that it cannot be taken for the workflow as it is now.
+ */
+.scroller.history {
+  --behind-lines: color-mix(in srgb, var(--canvas) 90%, var(--history));
+  background: var(--behind-lines);
+  box-shadow: inset 0 0 0 3px var(--history);
+}
+/* In place of the canvas while the workflow is being read, or when it could not be. */
+.notice {
+  @include column(0.5rem);
+  align-items: flex-start;
+  padding: 2rem;
+
+  p {
+    @include verbatim;
+    margin: 0;
+  }
+  a {
+    color: var(--accent-text);
+  }
+}
+.grid.hidden {
+  visibility: hidden;
+}

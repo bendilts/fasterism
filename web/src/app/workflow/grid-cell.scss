@@ -1,0 +1,155 @@
+@use 'layers';
+@use 'mixins' as *;
+
+/// Something shown on a cell while steps are dragged over it, which the pointer goes through.
+@mixin indicator {
+  content: '';
+  position: absolute;
+  z-index: layers.$drop;
+  pointer-events: none;
+}
+
+/// How a + shows itself.
+@mixin shown($color, $background) {
+  border-color: $color;
+  background: $background;
+  color: $color;
+}
+
+/* As tall as its rows, whatever is in it: a step fills it, and what of the step does not fit is the step's to deal with (NodeFrame). */
+:host {
+  @include column;
+  position: relative;
+  align-items: center;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 1rem 1.5rem;
+}
+:host(.empty) {
+  padding: 0;
+}
+/* Where dragged steps would get new rows of their own: the line between two rows. (The cells they would land in otherwise are the editor's to mark.) */
+:host(.drop-above)::before {
+  @include indicator;
+  left: 0;
+  right: 0;
+  top: -2px;
+  height: 4px;
+  background: var(--accent);
+}
+:host(.drop-below)::after {
+  @include indicator;
+  left: 0;
+  right: 0;
+  bottom: -2px;
+  height: 4px;
+  background: var(--accent);
+}
+/* A place to add a step: nothing to see until the pointer (or the keyboard focus) is on it. */
+.add {
+  flex: 1;
+  align-self: stretch;
+  margin: 0.25rem;
+  padding: 0;
+  border: 1px dashed transparent;
+  border-radius: 8px;
+  background: none;
+  color: transparent;
+  font-size: 2rem;
+  font-weight: 300;
+  line-height: 1;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast);
+
+  &:hover,
+  &:focus-visible,
+  &.picking {
+    @include shown(var(--border-strong), var(--fill));
+    color: var(--muted);
+    outline: none;
+  }
+}
+/*
+ * Between two steps with no empty cell between them: the gap where their cells meet. Pointing anywhere at it
+ * shows a small round + in its middle, and only that is the button. The gap itself lies under the lines and the
+ * + over them, so a line that runs through the gap can be clicked all along it, except right under the +.
+ */
+.gap {
+  position: absolute;
+  z-index: layers.$gap;
+
+  &.right {
+    top: 0.5rem;
+    bottom: 0.5rem;
+    right: -0.75rem;
+    width: 1.5rem;
+  }
+  &.below {
+    left: 1.5rem;
+    right: 1.5rem;
+    bottom: -0.7rem;
+    height: 1.4rem;
+  }
+}
+.between {
+  position: absolute;
+  z-index: layers.$step;
+  box-sizing: border-box;
+  width: 1.3rem;
+  height: 1.3rem;
+  margin: 0;
+  border-style: solid;
+  border-radius: 50%;
+  font-size: 1rem;
+  font-weight: 400;
+
+  &.right {
+    top: 50%;
+    right: -0.65rem;
+    transform: translateY(-50%);
+  }
+  &.below {
+    left: 50%;
+    bottom: -0.65rem;
+    transform: translateX(-50%);
+  }
+  /* At a frame's edge, which runs along the middle of the gap: one + on each side of it, a little smaller. */
+  &.near,
+  &.far {
+    width: 1rem;
+    height: 1rem;
+    font-size: 0.8rem;
+  }
+  &.right.near {
+    right: 0.2rem;
+  }
+  &.right.far {
+    right: -1.2rem;
+  }
+  &.below.near {
+    bottom: 0;
+  }
+  &.below.far {
+    bottom: -1rem;
+  }
+  &:hover,
+  &:focus-visible,
+  &.picking {
+    @include shown(var(--accent), var(--panel));
+  }
+}
+.gap.right:hover ~ .between.right,
+.gap.below:hover ~ .between.below {
+  @include shown(var(--border-strong), var(--panel));
+  color: var(--muted);
+}
+/* An earlier version is on the canvas, to be looked at (the editor's grid says so): nothing is added to it. */
+:host-context(.readonly) {
+  .add,
+  .gap {
+    visibility: hidden;
+  }
+}

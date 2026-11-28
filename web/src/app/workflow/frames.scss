@@ -1,0 +1,254 @@
+@use 'layers';
+@use 'mixins' as *;
+
+/* Its parts are items of the editor's grid, each at its frame's cells. */
+:host {
+  display: contents;
+}
+[data-colour='red'] {
+  --frame: var(--frame-red);
+}
+[data-colour='orange'] {
+  --frame: var(--frame-orange);
+}
+[data-colour='yellow'] {
+  --frame: var(--frame-yellow);
+}
+[data-colour='green'] {
+  --frame: var(--frame-green);
+}
+[data-colour='teal'] {
+  --frame: var(--frame-teal);
+}
+[data-colour='blue'] {
+  --frame: var(--frame-blue);
+}
+[data-colour='purple'] {
+  --frame: var(--frame-purple);
+}
+[data-colour='grey'] {
+  --frame: var(--frame-grey);
+}
+/* The frame itself: under everything (it has no place in the layers: the cells, the lines and the steps are all over it), and the pointer goes through it. */
+.shade {
+  margin: 5px;
+  border: 1.5px solid translucent(var(--frame), 70%);
+  border-radius: 12px;
+  background: translucent(var(--frame), 13%);
+  pointer-events: none;
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+
+  &.selected {
+    border: 2px solid var(--frame);
+    background: translucent(var(--frame), 20%);
+  }
+}
+/* Its title, in the room above the steps of its first row: what the frame is held by. (Over the steps, where it is drawn larger than its room.) */
+.label {
+  @include row;
+  position: relative;
+  z-index: layers.$selected-step;
+  align-self: start;
+  justify-self: start;
+  align-items: center;
+  gap: 0.35rem;
+  box-sizing: border-box;
+  max-width: calc((100% - 80px) / var(--title-scale, 1));
+  height: var(--title-height);
+  /* larger when the canvas is zoomed out (Frames.titleScale): upwards, over the frame's edge, not over its steps */
+  transform: scale(var(--title-scale, 1));
+  transform-origin: 0 100%;
+}
+.title {
+  min-width: 0;
+  height: var(--title-height);
+  padding: 0 0.7rem;
+  overflow: hidden;
+  border: 0;
+  border-radius: 8px;
+  background: var(--frame);
+  color: var(--on-color);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: var(--title-height);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+  transition:
+    background-color var(--motion-fast),
+    box-shadow var(--motion-fast);
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+}
+.label.selected .title {
+  box-shadow:
+    0 0 0 2px var(--panel),
+    0 0 0 4px var(--frame);
+}
+.naming {
+  width: 16rem;
+  height: var(--title-height);
+  box-sizing: border-box;
+  padding: 0 0.6rem;
+  border: 1px solid var(--frame);
+  border-radius: 8px;
+  background: var(--panel);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+.colours {
+  @include row;
+  gap: 2px;
+  padding: 2px 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel);
+  @include appear(pop-in, var(--motion-fast));
+}
+.swatch {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--frame);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border: 2px solid var(--text);
+  }
+}
+.remove {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 50%;
+  background: var(--panel);
+  color: var(--muted);
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: color var(--motion-fast);
+  @include appear(pop-in, var(--motion-fast));
+
+  &:hover {
+    color: var(--error-text);
+  }
+}
+/* The grips of the selected frame: its edges and corners, over the steps, so that they can be taken hold of wherever a step is near. */
+.grips {
+  position: relative;
+  z-index: layers.$link;
+  margin: 5px;
+  pointer-events: none;
+}
+.grip {
+  position: absolute;
+  pointer-events: auto;
+  touch-action: none;
+
+  &.n,
+  &.s {
+    left: 14px;
+    right: 14px;
+    height: 10px;
+    cursor: ns-resize;
+  }
+  &.e,
+  &.w {
+    top: 14px;
+    bottom: 14px;
+    width: 10px;
+    cursor: ew-resize;
+  }
+  &.n {
+    top: -5px;
+  }
+  &.s {
+    bottom: -5px;
+  }
+  &.e {
+    right: -5px;
+  }
+  &.w {
+    left: -5px;
+  }
+  &.ne,
+  &.se,
+  &.sw,
+  &.nw {
+    width: 12px;
+    height: 12px;
+    border: 2px solid var(--accent);
+    border-radius: 50%;
+    background: var(--panel);
+  }
+  &.ne {
+    top: -6px;
+    right: -6px;
+    cursor: nesw-resize;
+  }
+  &.sw {
+    bottom: -6px;
+    left: -6px;
+    cursor: nesw-resize;
+  }
+  &.se {
+    bottom: -6px;
+    right: -6px;
+    cursor: nwse-resize;
+  }
+  &.nw {
+    top: -6px;
+    left: -6px;
+    cursor: nwse-resize;
+  }
+}
+/* Where a frame that is being dragged would be: outlined, in the colour of a mistake where it cannot be there. */
+.preview {
+  position: relative;
+  z-index: layers.$drop;
+  margin: 3px;
+  border: 2px dashed var(--accent);
+  border-radius: 12px;
+  background: translucent(var(--accent), 10%);
+  pointer-events: none;
+
+  &.bad {
+    border-color: var(--error);
+    background: translucent(var(--error), 10%);
+  }
+  &.bad::after {
+    content: attr(data-problem);
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    max-width: 22rem;
+    padding: 0.2rem 0.5rem;
+    border-radius: 6px;
+    background: var(--error);
+    color: var(--on-color);
+    font-size: 0.75rem;
+  }
+}
+/* While something is dragged, nothing of a frame is in the way of what the pointer is over; and an earlier version is only looked at. */
+:host(.passive) {
+  .label,
+  .grip {
+    pointer-events: none;
+  }
+}
+:host(.readonly) .title {
+  cursor: default;
+}

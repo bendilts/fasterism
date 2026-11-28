@@ -1,0 +1,129 @@
+@use 'mixins' as *;
+@use '../step' as *;
+@use '../curves/controls' as *;
+
+@include curve-controls;
+
+// the drawing and the rows under it stand among the rows of the step, with its spacing
+:host {
+  display: contents;
+}
+.plots {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+.plot {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  background: var(--fill-faint);
+
+  * {
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+}
+.result {
+  height: 3.5rem;
+  border-bottom: 0;
+}
+.arriving {
+  height: 9rem;
+  touch-action: none;
+
+  &.pannable {
+    cursor: grab;
+  }
+}
+.trace {
+  fill: translucent(var(--trace), 40%);
+  stroke: var(--trace);
+  stroke-width: 1;
+}
+.mark {
+  stroke: var(--muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+
+  &.current {
+    stroke: var(--accent);
+  }
+}
+.transfer {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.25;
+  opacity: 0.75;
+}
+.waiting {
+  @include step-note;
+  position: absolute;
+  top: 4.5rem;
+  right: 0.5rem;
+  left: 0.5rem;
+  text-align: center;
+  pointer-events: none;
+}
+// The axis itself, from black to white, with the three markers on it. It is exactly as wide as the drawing
+// above it, so a marker stands under the level it is at.
+.track {
+  position: relative;
+  box-sizing: border-box;
+  height: 1.1rem;
+  border: 1px solid var(--border);
+  border-top: 0;
+  cursor: ew-resize;
+  touch-action: none;
+
+  &.locked {
+    cursor: default;
+  }
+}
+.marker {
+  position: absolute;
+  top: -1px;
+  box-sizing: border-box;
+  width: 0.6rem;
+  height: 1.1rem;
+  // (a light edge inside a dark one: it shows on the black end of the axis and on the white)
+  border: 1px solid #fff;
+  border-radius: 0 0 3px 3px;
+  box-shadow: 0 0 0 1px #000;
+  transform: translateX(-50%);
+  // shadows black, midtones grey, highlights white
+  &.shadows {
+    background: #000;
+  }
+  &.midtones {
+    background: #808080;
+  }
+  &.highlights {
+    background: #fff;
+  }
+  &.current {
+    box-shadow: 0 0 0 2px var(--accent);
+  }
+  // out of sight: its handle waits at the edge it went past
+  &.off {
+    opacity: 0.55;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+}
+.readout {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.clipped {
+  @include step-note;
+  font-variant-numeric: tabular-nums;
+}
+.caution {
+  color: var(--history);
+}

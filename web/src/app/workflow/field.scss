@@ -1,0 +1,114 @@
+@use 'mixins' as *;
+
+:host {
+  display: block;
+}
+.row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.5rem;
+}
+/*
+ * A slider, or a folder and its Browse button, wants the room: its label takes only what it needs, on the same
+ * line, and where the two do not fit it is the label that is cut short (it says the whole of itself to the
+ * pointer), not the control: a slider keeps its least width (field-input.scss, `.track`).
+ */
+.wide {
+  grid-template-columns: minmax(0, max-content) minmax(min-content, 1fr);
+}
+.name {
+  @include ellipsis;
+  opacity: 0.8;
+}
+/* A setting with something to say about it (LabelHelp): its label is underlined faintly, and says so to the pointer. */
+.name.has-help {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+  /* (the ellipsis clips what is outside the box: the underline needs room under the text) */
+  padding-bottom: 0.2em;
+  margin-bottom: -0.2em;
+}
+.stacked {
+  @include column(0.2rem);
+  align-items: stretch;
+}
+/*
+ * Inside a composite: before the label, the toggle that shows the setting on the composite step too. While it
+ * is on, the label is a box with the name the setting has there.
+ */
+:host(.hoistable) {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.25rem;
+
+  &[hidden] {
+    display: none;
+  }
+
+  .row {
+    flex: 1;
+    min-width: 0;
+  }
+}
+.hoist {
+  @include ghost-button(0 0.05rem);
+  flex: none;
+  font-size: 1.25em;
+  line-height: 1.2;
+  opacity: 0.45;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 0.9;
+  }
+  &.on {
+    color: var(--accent-text);
+    opacity: 1;
+  }
+}
+.hoisted {
+  @include text-field(0.05rem 0.25rem);
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+}
+/* the box stands for the label and brings up the setting's help just the same; it is still a box to type in */
+.hoisted.has-help {
+  cursor: text;
+}
+/* What a setting shown on the composite takes from the filter chosen there: a line of its own under the setting. */
+.takes {
+  box-sizing: border-box;
+  grid-column: 1 / -1;
+  width: 100%;
+  min-width: 0;
+  font: inherit;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+/* The ends of the slider a number shown on the composite is there: a line of its own under the setting too. */
+.ends {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.check {
+  flex-wrap: wrap;
+
+  .takes {
+    flex: none;
+    order: 1;
+  }
+}
+.check .hoisted {
+  flex: 1;
+  width: auto;
+}
+/* A checkbox comes before its label, which then has the whole row. */
+.check {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: flex-end;
+}

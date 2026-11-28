@@ -1,0 +1,443 @@
+<div class="page">
+  <app-tabs label="Library" [tabs]="tabs" [selected]="tab()" (chosen)="selectTab($event)" />
+  <div class="panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+    @switch (tab()) {
+      @case ('workflows') {
+        <header>
+          <div class="heading">
+            @if (library(); as lib) {
+              <p class="where" title="The folder the workflows are kept in">{{ lib.directory }}</p>
+            }
+          </div>
+          <button type="button" class="primary" [disabled]="!library()" (click)="start({ type: 'create', kind: 'workflow', parent: '' })">
+            <span data-icon="add" aria-hidden="true"></span> New workflow
+          </button>
+          <button type="button" [disabled]="!library()" (click)="start({ type: 'create', kind: 'folder', parent: '' })">
+            <span data-icon="create_new_folder" aria-hidden="true"></span> New folder
+          </button>
+        </header>
+
+        @if (error(); as message) {
+          <div class="problem" role="alert">
+            <p>{{ message }}</p>
+            <a routerLink="/settings">Open the settings</a>
+            <button type="button" (click)="refresh()">Try again</button>
+          </div>
+        } @else if (library()) {
+          @if (recent().length > 0) {
+            <section aria-labelledby="recent-heading">
+              <h3 id="recent-heading">Recently edited</h3>
+              <app-recent-workflows [workflows]="recent()" [pictures]="pictures()" [now]="now()" />
+            </section>
+          }
+
+          <section aria-labelledby="all-heading">
+            <h3
+              id="all-heading"
+              class="top"
+              [class.drop]="dropFolder() === ''"
+              (dragover)="dragOver('', $event)"
+              (dragleave)="dragLeave('')"
+              (drop)="drop('', $event)"
+            >
+              All workflows
+              @if (dragged()) {
+                <span class="hint">drop here to move to the top</span>
+              }
+            </h3>
+            @if (actionError() && !action()) {
+              <p class="error" role="alert">{{ actionError() }}</p>
+            }
+            @if (trashed(); as gone) {
+              <p class="notice" role="status">
+                <span data-icon="delete" aria-hidden="true"></span>
+                Moved “{{ gone.name }}” to the trash.
+                <button type="button" [disabled]="busy()" (click)="restore(gone.path)">Undo</button>
+              </p>
+            }
+            <!-- what is not a folder, or the workflows of one, is the top -->
+            <ul
+              class="tree"
+              [class.drop]="dropFolder() === ''"
+              (dragover)="dragOver('', $event)"
+              (dragleave)="dragLeave('')"
+              (drop)="drop('', $event)"
+            >
+              @if (empty()) {
+                <li class="empty">
+                  No workflows yet.
+                  <button type="button" (click)="start({ type: 'create', kind: 'workflow', parent: '' })">Create the first one</button>
+                </li>
+              }
+              @for (row of rows(); track row.key) {
+                @switch (row.type) {
+                  @case ('trash') {
+                    <li
+                      class="row folder trash"
+                      [style.--depth]="row.depth"
+                      [class.drop]="dropFolder() === trashFolder"
+                      (dragover)="dragOver(trashFolder, $event)"
+                      (dragleave)="dragLeave(trashFolder)"
+                      (drop)="drop(trashFolder, $event)"
+                    >
+                      @if (action()?.type === 'empty-trash') {
+                        <span class="icon" data-icon="delete" aria-hidden="true"></span>
+                        <span class="ask">
+                          Delete {{ row.count === 1 ? 'the workflow' : 'all ' + row.count + ' workflows' }} in the trash, with their
+                          histories, for good? This cannot be undone.
+                        </span>
+                        @if (actionError(); as problem) {
+                          <span class="error" role="alert">{{ problem }}</span>
+                        }
+                        <button type="button" class="danger" [disabled]="busy()" (click)="confirmEmptyTrash()">Empty trash</button>
+                        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                      } @else {
+                        <button type="button" class="name" [attr.aria-expanded]="row.open" (click)="toggleTrash()">
+                          <span class="icon" data-icon="delete" aria-hidden="true"></span>
+                          <span class="label">Trash</span>
+                          <span class="count">{{
+                            row.count === 0 ? 'empty' : row.count === 1 ? '1 workflow' : row.count + ' workflows'
+                          }}</span>
+                        </button>
+                        <span class="actions">
+                          <button
+                            type="button"
+                            [disabled]="row.count === 0"
+                            [title]="row.count === 0 ? 'The trash is empty' : 'Delete everything in the trash for good'"
+                            (click)="start({ type: 'empty-trash' })"
+                          >
+                            Empty trash
+                          </button>
+                        </span>
+                      }
+                    </li>
+                  }
+                  @case ('create') {
+                    <li class="row typing" [style.--depth]="row.depth">
+                      <span class="icon" [attr.data-icon]="row.kind === 'folder' ? 'folder' : 'add'" aria-hidden="true"></span>
+                      <input
+                        #box
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        [attr.aria-label]="row.kind === 'folder' ? 'Name of the new folder' : 'Name of the new workflow'"
+                        [placeholder]="row.kind === 'folder' ? 'Name of the new folder' : 'Name of the new workflow'"
+                        (keydown.enter)="commit(box.value)"
+                        (keydown.escape)="cancel()"
+                        (blur)="leave(box.value)"
+                      />
+                      @if (actionError(); as problem) {
+                        <span class="error" role="alert">{{ problem }}</span>
+                      } @else {
+                        <span class="hint">Enter to create, Esc to cancel</span>
+                      }
+                    </li>
+                  }
+                  @case ('folder') {
+                    @let folder = row.folder;
+                    @let doing = acting('folder', folder.path);
+                    @if (row.trashed) {
+                      <li class="row folder trashed" [style.--depth]="row.depth">
+                        <button type="button" class="name" [attr.aria-expanded]="row.open" (click)="toggle(folder.path)">
+                          <span class="icon" [attr.data-icon]="row.open ? 'folder_open' : 'folder'" aria-hidden="true"></span>
+                          <span class="label">{{ folder.name }}</span>
+                          <span class="count">{{ row.count === 1 ? '1 workflow' : row.count + ' workflows' }}</span>
+                        </button>
+                      </li>
+                    } @else {
+                      <li
+                        class="row folder"
+                        [style.--depth]="row.depth"
+                        [class.drop]="dropFolder() === folder.path"
+                        [attr.draggable]="doing ? null : 'true'"
+                        (dragstart)="dragStart({ kind: 'folder', path: folder.path }, $event)"
+                        (dragend)="dragEnd()"
+                        (dragover)="dragOver(folder.path, $event)"
+                        (dragleave)="dragLeave(folder.path)"
+                        (drop)="drop(folder.path, $event)"
+                      >
+                        @if (doing === 'rename') {
+                          <span class="icon" data-icon="folder" aria-hidden="true"></span>
+                          <input
+                            #box
+                            type="text"
+                            aria-label="Folder name"
+                            autocomplete="off"
+                            spellcheck="false"
+                            [value]="folder.name"
+                            (keydown.enter)="commit(box.value)"
+                            (keydown.escape)="cancel()"
+                            (blur)="leave(box.value, folder.name)"
+                          />
+                          @if (actionError(); as problem) {
+                            <span class="error" role="alert">{{ problem }}</span>
+                          }
+                        } @else if (doing === 'delete') {
+                          <span class="icon" data-icon="folder" aria-hidden="true"></span>
+                          <span class="ask">Delete the folder “{{ folder.name }}”?</span>
+                          @if (actionError(); as problem) {
+                            <span class="error" role="alert">{{ problem }}</span>
+                          }
+                          <button type="button" class="danger" [disabled]="busy()" (click)="confirmDelete()">Delete</button>
+                          <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                        } @else {
+                          <button type="button" class="name" [attr.aria-expanded]="row.open" (click)="toggle(folder.path)">
+                            <span class="icon" [attr.data-icon]="row.open ? 'folder_open' : 'folder'" aria-hidden="true"></span>
+                            <span class="label">{{ folder.name }}</span>
+                            <span class="count">{{ row.count === 1 ? '1 workflow' : row.count + ' workflows' }}</span>
+                          </button>
+                          <span class="actions">
+                            <!-- each says which folder it is for: there is one of each on every line -->
+                            <button
+                              type="button"
+                              title="A new workflow in this folder"
+                              [attr.aria-label]="'+ Workflow in the folder ' + folder.name"
+                              (click)="start({ type: 'create', kind: 'workflow', parent: folder.path })"
+                            >
+                              <span data-icon="add" aria-hidden="true"></span> Workflow
+                            </button>
+                            <button
+                              type="button"
+                              title="A new folder in this folder"
+                              [attr.aria-label]="'+ Folder in the folder ' + folder.name"
+                              (click)="start({ type: 'create', kind: 'folder', parent: folder.path })"
+                            >
+                              <span data-icon="add" aria-hidden="true"></span> Folder
+                            </button>
+                            <button
+                              type="button"
+                              [attr.aria-label]="'Rename the folder ' + folder.name"
+                              (click)="start({ type: 'rename', kind: 'folder', path: folder.path })"
+                            >
+                              Rename
+                            </button>
+                            <button
+                              type="button"
+                              title="Move this folder into another one"
+                              [attr.aria-label]="'Move to another folder: the folder ' + folder.name"
+                              (click)="start({ type: 'move', kind: 'folder', path: folder.path })"
+                            >
+                              Move to…
+                            </button>
+                            <button
+                              type="button"
+                              [attr.aria-label]="'Delete the folder ' + folder.name"
+                              [disabled]="row.count + folder.folders.length > 0"
+                              [title]="row.count + folder.folders.length > 0 ? 'Only an empty folder can be deleted' : 'Delete this folder'"
+                              (click)="start({ type: 'delete', kind: 'folder', path: folder.path })"
+                            >
+                              Delete
+                            </button>
+                          </span>
+                        }
+                      </li>
+                    }
+                  }
+                  @case ('tiles') {
+                    @if (row.trashed) {
+                      <li class="tiles trashed" [style.--depth]="row.depth">
+                        @for (workflow of row.workflows; track workflow.path) {
+                          @let doing = acting('workflow', workflow.path);
+                          @let picture = pictureOf(workflow.path);
+                          <div class="tile">
+                            <span class="picture">
+                              @if (picture) {
+                                <img [src]="picture" alt="" loading="lazy" draggable="false" />
+                              } @else {
+                                <span data-icon="account_tree" aria-hidden="true"></span>
+                              }
+                            </span>
+                            <div class="caption">
+                              @if (doing === 'delete') {
+                                <span class="ask">Delete “{{ workflow.name }}” and its whole history for good? This cannot be undone.</span>
+                              } @else {
+                                <span class="label">{{ workflow.name }}</span>
+                                <span class="when" [title]="dateAndTime(workflow.modified)">{{ ago(workflow.modified) }}</span>
+                              }
+                              @if (doing && actionError(); as problem) {
+                                <span class="error" role="alert">{{ problem }}</span>
+                              }
+                              @if (doing === 'delete') {
+                                <span class="buttons">
+                                  <button type="button" class="danger" [disabled]="busy()" (click)="confirmDelete()">Delete forever</button>
+                                  <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+                                </span>
+                              }
+                            </div>
+                            @if (!doing) {
+                              <span class="actions">
+                                <button
+                                  type="button"
+                                  title="Put this workflow back where it was"
+                                  [attr.aria-label]="'Restore ' + workflow.name"
+                                  [disabled]="busy()"
+                                  (click)="restore(workflow.path)"
+                                >
+                                  <span data-icon="restore_from_trash" aria-hidden="true"></span> Restore
+                                </button>
+                                <button
+                                  type="button"
+                                  [attr.aria-label]="'Delete forever ' + workflow.name"
+                                  (click)="start({ type: 'delete', kind: 'workflow', path: workflow.path })"
+                                >
+                                  Delete forever
+                                </button>
+                              </span>
+                            }
+                          </div>
+                        }
+                      </li>
+                    } @else {
+                      <!-- anywhere among the workflows of a folder is that folder, to drop into -->
+                      <li
+                        class="tiles"
+                        [style.--depth]="row.depth"
+                        [class.drop]="row.folder !== '' && dropFolder() === row.folder"
+                        (dragover)="dragOver(row.folder, $event)"
+                        (dragleave)="dragLeave(row.folder)"
+                        (drop)="drop(row.folder, $event)"
+                      >
+                        @for (workflow of row.workflows; track workflow.path) {
+                          @let doing = acting('workflow', workflow.path);
+                          @let picture = pictureOf(workflow.path);
+                          <div
+                            class="tile"
+                            [attr.draggable]="doing ? null : 'true'"
+                            (dragstart)="dragStart({ kind: 'workflow', path: workflow.path }, $event)"
+                            (dragend)="dragEnd()"
+                          >
+                            @if (doing === 'rename') {
+                              <span class="picture">
+                                @if (picture) {
+                                  <img [src]="picture" alt="" draggable="false" />
+                                } @else {
+                                  <span data-icon="account_tree" aria-hidden="true"></span>
+                                }
+                              </span>
+                              <div class="caption">
+                                @if (doing === 'rename') {
+                                  <input
+                                    #box
+                                    type="text"
+                                    aria-label="Workflow name"
+                                    autocomplete="off"
+                                    spellcheck="false"
+                                    [value]="workflow.name"
+                                    (keydown.enter)="commit(box.value)"
+                                    (keydown.escape)="cancel()"
+                                    (blur)="leave(box.value, workflow.name)"
+                                  />
+                                }
+                                @if (actionError(); as problem) {
+                                  <span class="error" role="alert">{{ problem }}</span>
+                                }
+                              </div>
+                            } @else {
+                              <a class="open" draggable="false" [routerLink]="editor" [queryParams]="{ path: workflow.path }">
+                                <span class="picture">
+                                  @if (picture) {
+                                    <img [src]="picture" alt="" loading="lazy" draggable="false" />
+                                  } @else {
+                                    <span data-icon="account_tree" aria-hidden="true"></span>
+                                  }
+                                </span>
+                                <span class="caption">
+                                  <span class="label">{{ workflow.name }}</span>
+                                  <span class="when" [title]="dateAndTime(workflow.modified)">{{ ago(workflow.modified) }}</span>
+                                </span>
+                              </a>
+                              <span class="actions">
+                                <button
+                                  type="button"
+                                  [attr.aria-label]="'Rename ' + workflow.name"
+                                  (click)="start({ type: 'rename', kind: 'workflow', path: workflow.path })"
+                                >
+                                  Rename
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Move this workflow into another folder"
+                                  [attr.aria-label]="'Move to another folder: ' + workflow.name"
+                                  (click)="start({ type: 'move', kind: 'workflow', path: workflow.path })"
+                                >
+                                  Move to…
+                                </button>
+                                <button
+                                  type="button"
+                                  title="Move this workflow to the trash"
+                                  [attr.aria-label]="'Delete ' + workflow.name"
+                                  [disabled]="busy()"
+                                  (click)="trash(workflow.path)"
+                                >
+                                  Delete
+                                </button>
+                              </span>
+                            }
+                          </div>
+                        }
+                      </li>
+                    }
+                  }
+                }
+              }
+            </ul>
+            @if (!empty()) {
+              <p class="hint tip">
+                Drag a workflow or a folder onto a folder, or among its workflows, to move it there, or choose the folder with “Move to…”.
+              </p>
+            }
+          </section>
+        } @else {
+          <p class="empty">Reading the workflows…</p>
+        }
+      }
+      @case ('composites') {
+        <app-composite-library />
+      }
+    }
+  </div>
+</div>
+@if (moving(); as item) {
+  @let title = 'Move “' + nameOf(item.path) + '” to…';
+  <app-modal [label]="title" (dismissed)="cancel()">
+    <div class="move">
+      <h2 id="move-heading">{{ title }}</h2>
+      <!-- one stop for Tab: the arrows go through the folders, Enter moves to the one chosen -->
+      <ul
+        class="destinations"
+        role="listbox"
+        tabindex="0"
+        autofocus
+        aria-labelledby="move-heading"
+        [attr.aria-activedescendant]="chosenId()"
+        (keydown)="destinationKey($event)"
+      >
+        @for (folder of destinations(); track folder.path) {
+          <li
+            role="option"
+            [id]="'move-to-' + $index"
+            [style.--depth]="folder.depth"
+            [class.chosen]="destination() === folder.path"
+            [attr.aria-selected]="destination() === folder.path"
+            [attr.aria-disabled]="folder.current ? 'true' : null"
+            (click)="folder.current || destination.set(folder.path)"
+            (dblclick)="folder.current || confirmMove()"
+          >
+            <span class="icon" data-icon="folder" aria-hidden="true"></span>
+            <span class="label">{{ folder.name }}</span>
+            @if (folder.current) {
+              <span class="hint">where it is now</span>
+            }
+          </li>
+        }
+      </ul>
+      @if (actionError(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      <div class="buttons">
+        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button type="button" class="primary" [disabled]="busy() || destination() === undefined" (click)="confirmMove()">Move here</button>
+      </div>
+    </div>
+  </app-modal>
+}

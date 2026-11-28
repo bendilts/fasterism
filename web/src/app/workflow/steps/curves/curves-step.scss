@@ -1,0 +1,101 @@
+@use 'mixins' as *;
+@use '../step' as *;
+@use 'controls' as *;
+
+@include curve-controls;
+
+:host {
+  @include column(0.35rem);
+}
+.zoom {
+  flex: 0 1 6rem;
+}
+.graph {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  overflow: hidden;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  background: var(--fill-faint);
+  cursor: crosshair;
+  touch-action: none;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+  }
+  * {
+    vector-effect: non-scaling-stroke;
+    pointer-events: none;
+  }
+}
+.trace {
+  fill: translucent(var(--trace), 25%);
+  stroke: var(--trace);
+  stroke-width: 1;
+
+  // a channel the curve is not applied to
+  &.faint {
+    fill: none;
+    stroke: translucent(var(--trace), 60%);
+    stroke-dasharray: 3 2;
+  }
+}
+.grid {
+  stroke: var(--divider);
+  stroke-width: 1;
+
+  &.major {
+    stroke: var(--border);
+  }
+}
+.curve {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.point {
+  fill: var(--panel);
+  stroke: var(--text);
+  stroke-width: 1;
+
+  &.current {
+    fill: var(--accent);
+    stroke: var(--accent);
+  }
+}
+.position input {
+  flex: 1;
+  min-width: 0;
+}
+.channel {
+  color: var(--channel);
+  font-weight: 600;
+}
+.caption {
+  flex: none;
+}
+.count,
+.readout {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
+.count {
+  min-width: 2.6rem;
+  text-align: center;
+}
+.clip .readout {
+  flex: 1;
+  text-align: right;
+}
+.reset {
+  margin-left: auto;
+}
+.note {
+  margin: 0;
+  font-size: 0.85em;
+  opacity: 0.8;
+}
+.preview {
+  @include step-preview;
+}

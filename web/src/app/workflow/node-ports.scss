@@ -1,0 +1,181 @@
+@use 'mixins' as *;
+
+/// How a port's dot shows what a dragged line could do there: grown, with a glow around it.
+@mixin emphasis($scale, $glow: null, $color: var(--accent)) {
+  transform: scale($scale);
+  @if $glow {
+    @include halo($color, $glow...);
+  }
+}
+
+:host {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.35rem 0;
+}
+ul {
+  @include plain-list;
+  @include column(4px);
+}
+/* Port rows are 20px apart, for inputs and outputs alike: the lines' router counts on it (routing/draw.ts, PORT_PITCH). */
+li {
+  @include row(0.35rem);
+  height: 16px;
+  line-height: 16px;
+  white-space: nowrap;
+}
+/* A port's dot sits on the node's edge. One file: a plain dot. A set of files: a dot with a ring. */
+.dot {
+  @include dot(var(--accent));
+  flex: none;
+  position: relative;
+  background: var(--accent);
+  transition:
+    transform var(--motion-fast),
+    box-shadow var(--motion-fast),
+    background-color var(--motion-fast),
+    border-color var(--motion-fast);
+}
+.inputs .dot {
+  margin-left: -0.4rem;
+}
+/*
+ * A port that carries what was taken through one of the user's filters: its dot is as long as the filter's name,
+ * which is written in it. The round end on the node's edge is where the dot was, and the name runs inwards from
+ * there: the lines end in the middle of that end (canvas-lines.ts), wherever the name ends.
+ */
+.dot.named {
+  $height: 13px;
+  width: auto;
+  min-width: $height;
+  max-width: 5em;
+  height: $height;
+  overflow: hidden;
+  padding: 0 3px;
+  border-width: 1px;
+  border-radius: $height * 0.5;
+  color: var(--on-color);
+  background: var(--accent-strong);
+  border-color: var(--accent-strong);
+  font: inherit;
+  font-size: 10px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: $height - 2px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inputs .dot.named {
+  margin-left: calc(-0.05rem - 6.5px);
+  transform-origin: 6.5px 50%;
+}
+.outputs {
+  margin-left: auto;
+  text-align: right;
+
+  li {
+    justify-content: flex-end;
+  }
+  /* An output's dot is where a line starts: press and drag to an input, or click to add the next step. */
+  /* A button, for the keyboard: with nothing of a button's look. */
+  .dot {
+    margin: 0 -0.4rem 0 0;
+    padding: 0;
+    appearance: none;
+    cursor: crosshair;
+    touch-action: none;
+
+    &.named {
+      padding: 0 3px; /* (as an input's: not the nothing of a plain dot) */
+      margin-right: calc(-0.05rem - 6.5px);
+      transform-origin: calc(100% - 6.5px) 50%;
+    }
+
+    /* the keyboard is on it: grown and glowing, as the port a dragged line would end on */
+    &:focus-visible {
+      @include emphasis(1.7, 5px 55%);
+    }
+
+    /* easier to hit than it is to see */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -8px;
+    }
+  }
+  /* (the outline is the ring of a port for a set of files, and stays that) */
+  li:not(.fileset) .dot:focus-visible {
+    outline: none;
+  }
+  li:not(.blocked) .dot:hover {
+    @include emphasis(1.5);
+  }
+}
+.dot.linking {
+  @include emphasis(1.5);
+}
+/* While a line is being dragged, the inputs it may end on grow and glow; the one under the pointer most. */
+.eligible {
+  font-weight: 600;
+
+  .dot {
+    @include emphasis(1.4, 3px 40%);
+  }
+}
+.target .dot {
+  @include emphasis(1.7, 5px 55%);
+}
+/* Over a port the line may end on, but is not advised to (the editor says why, next to the pointer). */
+.target.warned {
+  color: var(--warning-text);
+
+  .dot.named {
+    color: var(--on-warning);
+  }
+  .dot {
+    border-color: var(--warning);
+    background: var(--warning);
+  }
+}
+/* Over a port the line may not end on (the editor says why, next to the pointer). */
+.blocked {
+  color: var(--error-text);
+  font-weight: 600;
+
+  .dot {
+    @include emphasis(1.5, 4px 40%, var(--error));
+    border-color: var(--error);
+    background: var(--error);
+  }
+}
+/* the label makes way for the grown dot */
+.eligible,
+.blocked,
+li:has(.dot:focus-visible) {
+  gap: 0.6rem;
+}
+.fileset .dot {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+/* (the rings of two named ports, one under the other, do not touch) */
+.mappable:not(.fileset) .dot.named {
+  outline-offset: 1px;
+}
+/* An input that takes one file or a set (run on each), on any number of lines: a dashed ring while one file arrives, or nothing. */
+.mappable:not(.fileset) .dot {
+  outline: 1px dashed var(--accent);
+  outline-offset: 2px;
+}
+.optional {
+  font-style: italic;
+
+  .dot {
+    background: var(--panel);
+  }
+  .dot.named {
+    color: var(--accent-text);
+  }
+}

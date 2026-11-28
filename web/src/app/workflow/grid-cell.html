@@ -1,0 +1,49 @@
+@let c = cell();
+<ng-content />
+@if (c.node === undefined) {
+  <button
+    type="button"
+    class="add"
+    #add
+    aria-label="Add a step here"
+    [class.picking]="picking() === c.key + ':in'"
+    (click)="pick.emit({ where: 'in', target: add })"
+  >
+    <span data-icon="add" aria-hidden="true"></span>
+  </button>
+}
+<!-- the gap to a neighbouring step, or to a frame's edge: pointing at it shows the small + in it, and only that is the button -->
+@if (c.right.length > 0) {
+  <div class="gap right"></div>
+  @for (place of c.right; track place.side) {
+    <button
+      type="button"
+      class="add between right"
+      #right
+      [class]="place.side"
+      [attr.aria-label]="place.title"
+      [title]="place.title"
+      [class.picking]="picking() === c.key + ':' + gapKey('right', place)"
+      (click)="pick.emit({ where: 'right', target: right, add: place })"
+    >
+      <span data-icon="add" aria-hidden="true"></span>
+    </button>
+  }
+}
+@if (c.below.length > 0) {
+  <div class="gap below"></div>
+  @for (place of c.below; track place.side) {
+    <button
+      type="button"
+      class="add between below"
+      #below
+      [class]="place.side"
+      [attr.aria-label]="place.title"
+      [title]="place.title"
+      [class.picking]="picking() === c.key + ':' + gapKey('below', place)"
+      (click)="pick.emit({ where: 'below', target: below, add: place })"
+    >
+      <span data-icon="add" aria-hidden="true"></span>
+    </button>
+  }
+}

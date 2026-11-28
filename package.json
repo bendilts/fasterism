@@ -1,0 +1,34 @@
+{
+  "name": "fasterism",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Standalone node-graph workflow builder for astrophotography on Siril: a local Node service that runs the workflows and serves the Angular editor",
+  "license": "MIT",
+  "type": "module",
+  "workspaces": [
+    "shared",
+    "server",
+    "web"
+  ],
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "build": "npm run build -w web && npm run build -w server",
+    "start": "node --conditions=compiled server/dist/main.js",
+    "test": "npm test -w shared && npm test -w server && npm test -w web -- --watch=false",
+    "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w web",
+    "workflow": "node server/src/assistant/main.ts",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test:gpu": "npm run test:gpu -w web"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.14.0",
+    "prettier": "^3.9.10",
+    "typescript-eslint": "^8.72.2"
+  }
+}

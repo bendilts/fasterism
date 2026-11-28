@@ -1,0 +1,25 @@
+{
+  "name": "@fasterism/server",
+  "private": true,
+  "version": "0.0.1",
+  "description": "The fasterism service: JSON API under /api, the built Angular app everywhere else",
+  "type": "module",
+  "bin": {
+    "fasterism": "dist/main.js"
+  },
+  "scripts": {
+    "build": "tsc -b tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/**/*.test.ts\""
+  },
+  "dependencies": {
+    "@fasterism/shared": "*"
+  },
+  "optionalDependencies": {
+    "node-pty": "^1.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.18.0",
+    "typescript": "~6.0.2"
+  }
+}

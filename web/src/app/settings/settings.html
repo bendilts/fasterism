@@ -1,0 +1,469 @@
+<section>
+  <h2>Settings</h2>
+  @let current = settings();
+  <app-tabs label="Settings" [tabs]="tabs()" [selected]="tab()" (chosen)="selectTab($event)" />
+  <div class="panel" role="tabpanel" [id]="'panel-' + tab()" [attr.aria-labelledby]="'tab-' + tab()">
+    @switch (tab()) {
+      @case ('general') {
+        <div class="field">
+          <label for="home-directory">Home directory</label>
+          <div class="row">
+            <input
+              id="home-directory"
+              type="text"
+              readonly
+              [value]="current?.homeDirectory ?? ''"
+              [placeholder]="current ? 'Not set' : ''"
+            />
+            <button type="button" [disabled]="!current || saving()" (click)="browsing.set(true)">Browse…</button>
+          </div>
+          <p class="hint">The folder that holds your raw input files. Fasterism also keeps its workflows and its cache here.</p>
+        </div>
+      }
+      @case ('writeup') {
+        <div class="field">
+          <span class="label">Write-up defaults</span>
+          <p class="hint">What a Write-up step says for a line it leaves empty. A step with its own line keeps that.</p>
+          @for (line of writeupDefaults; track line.id) {
+            <label class="sub" [for]="'writeup-' + line.id">{{ line.label }}</label>
+            <input
+              #text
+              class="text"
+              type="text"
+              [id]="'writeup-' + line.id"
+              [disabled]="!current"
+              [value]="current?.writeup?.[line.id] ?? ''"
+              (input)="setWriteupDefault(line.id, text.value)"
+            />
+          }
+        </div>
+      }
+      @case ('filters') {
+        <div class="field">
+          <span class="label">Filters</span>
+          <p class="hint">
+            The filters you image through. A composite that shows a filter choice offers these, and choosing one there sets the steps inside
+            for it: which frames are picked, and what colour calibration needs of the filter (its wavelength and bandwidth, and what Siril
+            calls it). A change made here reaches a workflow when the filter is chosen there again.
+          </p>
+          <div class="sensor">
+            <label class="sub" for="sensor-name">Sensor: name in Siril's sensor database</label>
+            <input
+              #sensor
+              id="sensor-name"
+              class="text"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [disabled]="!current"
+              [value]="current?.sensor?.spccName ?? ''"
+              (input)="setSensor({ spccName: sensor.value })"
+            />
+            <label class="toggle">
+              <input
+                #colour
+                type="checkbox"
+                [disabled]="!current"
+                [checked]="current?.sensor?.colour ?? false"
+                (change)="setSensor({ colour: colour.checked })"
+              />
+              Colour sensor
+            </label>
+          </div>
+          <p class="hint">
+            What your camera's sensor and each filter are called in Siril's database of sensors and filters, which spectrophotometric colour
+            calibration reads their curves from: the names as Siril lists them in that tool. Leave a name empty until you know it.
+          </p>
+          @if (current && current.filters.length > 0) {
+            <table class="filters">
+              <thead>
+                <tr>
+                  <th title="What your frames say in their FILTER header: how the lights and flats of the filter are found">
+                    FILTER header
+                  </th>
+                  <th title="A narrowband filter is colour-calibrated by its wavelength and bandwidth">Narrowband</th>
+                  <th>Wavelength (nm)</th>
+                  <th>Bandwidth (nm)</th>
+                  <th title="What the filter is called in Siril's database of sensors and filters: where its transmission is read from">
+                    Name in Siril's filter database
+                  </th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (filter of current.filters; track $index; let index = $index) {
+                  <tr>
+                    <td>
+                      <input
+                        #name
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="Name in the FILTER header"
+                        [value]="filter.name"
+                        (input)="setFilter(index, { name: name.value })"
+                      />
+                    </td>
+                    <td class="check">
+                      <input
+                        #narrowband
+                        type="checkbox"
+                        aria-label="Narrowband"
+                        [checked]="filter.narrowband"
+                        (change)="setFilter(index, { narrowband: narrowband.checked })"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        #wavelength
+                        type="number"
+                        step="any"
+                        min="0"
+                        aria-label="Wavelength (nm)"
+                        [value]="filter.wavelength"
+                        (change)="setFilterNumber(index, 'wavelength', wavelength)"
+                      />
+                    </td>
+                    <td>
+                      <input
+                        #bandwidth
+                        type="number"
+                        step="any"
+                        min="0"
+                        aria-label="Bandwidth (nm)"
+                        [value]="filter.bandwidth"
+                        (change)="setFilterNumber(index, 'bandwidth', bandwidth)"
+                      />
+                    </td>
+                    <td class="database">
+                      <input
+                        #spcc
+                        type="text"
+                        autocomplete="off"
+                        spellcheck="false"
+                        aria-label="Name in Siril's filter database"
+                        [value]="filter.spccName"
+                        (input)="setFilter(index, { spccName: spcc.value })"
+                      />
+                    </td>
+                    <td>
+                      <button type="button" class="remove" [attr.aria-label]="'Remove filter ' + filter.name" (click)="removeFilter(index)">
+                        <span data-icon="close" aria-hidden="true"></span>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+          <button type="button" class="add" [disabled]="!current" (click)="addFilter()">
+            <span data-icon="add" aria-hidden="true"></span> Add filter
+          </button>
+          @if (filtersProblem(); as problem) {
+            <p class="error" role="alert">{{ problem }}</p>
+          }
+        </div>
+      }
+      @case ('cache') {
+        <div class="field">
+          <span class="label">Size</span>
+          <p class="summary" role="status">
+            @if (cacheSize(); as size) {
+              @if (size.entries === 0) {
+                The cache is empty.
+              } @else {
+                The cache holds what {{ size.entries }} {{ size.entries === 1 ? 'step' : 'steps' }} gave: {{ formatBytes(size.bytes) }}.
+                @if (size.withoutFiles > 0) {
+                  Of {{ size.withoutFiles }} of them only a record is kept: their files were let go, and are made again when they are
+                  needed.
+                }
+                @if (current?.cache?.imageFiles === 'compact' && size.uncompressedFiles > 0) {
+                  {{ size.uncompressedFiles }} {{ size.uncompressedFiles === 1 ? 'image' : 'images' }} ({{
+                    formatBytes(size.uncompressedBytes)
+                  }}) {{ size.uncompressedFiles === 1 ? 'is' : 'are' }} not compressed yet: that is done while nothing is being generated.
+                }
+              }
+              @if (size.freeBytes !== null && size.diskBytes !== null) {
+                <span class="disk">{{ formatBytes(size.freeBytes) }} free on the disk, of {{ formatBytes(size.diskBytes) }}.</span>
+              }
+            } @else if (cacheError(); as message) {
+              <span class="error">{{ message }}</span>
+            } @else {
+              Measuring…
+            }
+          </p>
+        </div>
+        <div class="field">
+          <span class="label">Limits</span>
+          <p class="hint">
+            What every step gave is kept, so that it is not generated again. What has not been used for longer than the maximum age is
+            removed. While the cache is bigger than the maximum size, the files of what was used longest ago go first, those that a later
+            step has read before the rest, and what each step gave is still known without them: the steps after it stay cached, and it is
+            done again only when its files are needed. Checked every hour and after each generation; nothing is removed while a generation
+            runs.
+          </p>
+          <div class="limits">
+            <label class="sub" for="cache-size">Maximum size (GB)</label>
+            <input
+              #size
+              id="cache-size"
+              type="number"
+              step="any"
+              min="0"
+              [disabled]="!current"
+              [value]="current?.cache?.maxSizeGB ?? ''"
+              (change)="setCacheLimit('maxSizeGB', size)"
+            />
+            <label class="sub" for="cache-age">Maximum age (days)</label>
+            <input
+              #age
+              id="cache-age"
+              type="number"
+              step="any"
+              min="0"
+              [disabled]="!current"
+              [value]="current?.cache?.maxAgeDays ?? ''"
+              (change)="setCacheLimit('maxAgeDays', age)"
+            />
+          </div>
+        </div>
+        <div class="field">
+          <span class="label" id="image-files-label">Image files</span>
+          <p class="hint">
+            How the images that steps give are stored in the cache. Steps always write them original, so generating is as fast either way;
+            Compact compresses them afterwards, in the background, while nothing is being generated or previewed, leaving alone what was
+            used in the last ten minutes. Changing it leaves what is cached cached: an image kept compact and the same image kept original
+            are one result to every step after it, and going back to Original leaves the images compressed so far as they are.
+          </p>
+          <div class="choices" role="radiogroup" aria-labelledby="image-files-label">
+            @for (choice of imageFileChoices; track choice.value) {
+              <label class="toggle">
+                <input
+                  type="radio"
+                  name="image-files"
+                  [value]="choice.value"
+                  [disabled]="!current"
+                  [checked]="current?.cache?.imageFiles === choice.value"
+                  (change)="setImageFiles(choice.value)"
+                />
+                {{ choice.label }}
+              </label>
+              <p class="hint choice-hint">{{ choice.hint }}</p>
+            }
+          </div>
+        </div>
+        <div class="field">
+          <span class="label">Clean up now</span>
+          <div class="row">
+            <button
+              type="button"
+              [disabled]="!cacheSize() || !!cacheWorking() || limitsUnsaved()"
+              [title]="limitsUnsaved() ? 'Save the new limits first: the saved ones are applied' : ''"
+              (click)="applyLimits()"
+            >
+              {{ cacheWorking() === 'apply' ? 'Applying…' : 'Apply limits now' }}
+            </button>
+            <button type="button" [disabled]="!cacheSize()?.entries || !!cacheWorking()" (click)="confirmingClear.set(true)">
+              {{ cacheWorking() === 'clear' ? 'Clearing…' : 'Clear cache' }}
+            </button>
+          </div>
+          @if (limitsUnsaved()) {
+            <p class="hint">The limits have changed: save them to apply them.</p>
+          }
+          @if (confirmingClear()) {
+            <div class="confirm" role="group" aria-label="Clear the cache">
+              <p>
+                Remove everything in the cache ({{ formatBytes(cacheSize()?.bytes ?? 0) }})? Every step is generated again the next time it
+                is needed.
+              </p>
+              <div class="row">
+                <button type="button" (click)="confirmingClear.set(false)">Keep it</button>
+                <button type="button" class="primary" (click)="clearCache()">Remove everything</button>
+              </div>
+            </div>
+          }
+          @if (cacheDone(); as message) {
+            <p class="done" role="status">{{ message }}</p>
+          }
+          @if (cacheFailed(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+        </div>
+      }
+      @case ('siril') {
+        <div class="field">
+          <label for="siril-path">Siril</label>
+          <div class="row">
+            <input
+              #sirilPath
+              id="siril-path"
+              type="text"
+              autocomplete="off"
+              spellcheck="false"
+              [disabled]="!current || checkingSiril()"
+              [value]="current?.siril?.path ?? ''"
+              [placeholder]="fallbackExecutable() ?? ''"
+              (change)="setSirilPath(sirilPath.value)"
+            />
+            <button type="button" [disabled]="!current || checkingSiril()" (click)="browsingSiril.set(true)">Browse…</button>
+          </div>
+          <p class="hint">
+            The Siril that Fasterism runs: its command line program (siril-cli), the application, or the folder it is installed in (on a
+            Mac, Siril.app or the folder that holds it). Leave it empty for where Siril's installer puts it.
+          </p>
+          @if (executable(); as found) {
+            @if (found.exists) {
+              <p class="hint found" role="status"><span data-icon="check" aria-hidden="true"></span> Runs {{ found.executable }}</p>
+            } @else {
+              <p class="error" role="status">There is no Siril at {{ found.executable }}.</p>
+            }
+          }
+        </div>
+        <div class="field">
+          <label class="label" for="siril-parallel">Steps at once</label>
+          <div class="parallel">
+            <input
+              #parallel
+              id="siril-parallel"
+              type="number"
+              step="1"
+              min="1"
+              [max]="maxParallel"
+              [disabled]="!current"
+              [value]="current?.siril?.parallel ?? ''"
+              (change)="setParallel(parallel)"
+            />
+          </div>
+          <p class="hint">
+            How many steps are generated at the same time, each with a Siril of its own: steps of one generation that do not wait for each
+            other (the channels of an image), and steps of several generations. 1 does one step at a time. More is faster while the machine
+            has the cores and the memory for it: each Siril uses as much of both as it would alone. Whatever this says, the tools that take
+            the graphics processor for themselves (StarNet, Separate stars and RC Astro's tools) run one at a time. From 1 to
+            {{ maxParallel }}.
+          </p>
+        </div>
+        <div class="field">
+          <span class="label">Check</span>
+          <div class="row">
+            <p class="summary" role="status">
+              @if (sirilCheck(); as result) {
+                {{ result.ok ? 'Everything Fasterism needs is there.' : 'Fasterism cannot work yet.' }}
+                @if (result.ok && sirilUnsaved()) {
+                  Save the settings to keep using this Siril.
+                }
+              } @else {
+                Not checked yet
+              }
+            </p>
+            <button type="button" [disabled]="!current || checkingSiril()" (click)="checkSiril()">
+              {{ checkingSiril() ? 'Checking…' : sirilCheck() ? 'Check again' : 'Check' }}
+            </button>
+          </div>
+          <p class="hint">
+            Tries each thing Fasterism works with: that this Siril is there, new enough and runs a script of commands, the Python
+            environment Fasterism makes for its own arithmetic (the first check sets it up, which takes a minute or two and needs the
+            internet), and the two it can do without, StarNet and RC Astro's tools. Your own Siril is left as it is: Fasterism runs it in
+            the background with a configuration file of its own, which starts as a copy of yours.
+          </p>
+          @if (sirilCheck(); as result) {
+            <app-siril-findings [check]="result" />
+          }
+          @if (sirilCheckError(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+        </div>
+      }
+      @case ('claude') {
+        <div class="field">
+          <label class="toggle">
+            <input
+              #claudeOn
+              type="checkbox"
+              [disabled]="!current"
+              [checked]="current?.claude?.enabled ?? false"
+              (change)="setClaudeEnabled(claudeOn.checked)"
+            />
+            Show the Claude panel
+          </label>
+          <p class="hint">“Show Claude” in the menu opens it, at the left of every page. Saved with the other settings.</p>
+        </div>
+        <div class="field prose">
+          <span class="label">What it is for</span>
+          <p>
+            The panel is Claude Code, Anthropic's AI assistant, working beside you on the workflow you have open. Ask it in plain words to
+            put together a processing chain from your frames and your saved composites, to add or change steps and their settings, to
+            generate steps and look at what they gave, or why a result disappoints. Its changes appear on the canvas as it makes them, each
+            one an entry in the workflow's history marked “Made by Claude”, which you can undo like any other. It knows what you are looking
+            at: “this workflow”, “these steps” mean what is open and selected.
+          </p>
+          <span class="label">How it runs</span>
+          <p>
+            Claude Code runs on this computer, as you, in a terminal inside the panel, in Fasterism's own folder. It changes workflows
+            through Fasterism, the way a second window would, and it can read your files and run commands there, asking first as Claude Code
+            does. The session stays open while you move between pages, and ends ten minutes after the last panel is closed. The panel is
+            only there while Fasterism answers to this computer alone.
+          </p>
+          <span class="label">What it needs</span>
+          <ul>
+            <li>
+              Claude Code installed (<a href="https://claude.com/claude-code" target="_blank" rel="noopener">claude.com/claude-code</a>).
+            </li>
+            <li>
+              Signed in to it with your Claude account: run <code>claude</code> in a terminal once. What it does counts toward your Claude
+              usage.
+            </li>
+            <li>Terminal support, which is installed with Fasterism where it can be (node-pty).</li>
+          </ul>
+        </div>
+        <div class="field">
+          <span class="label">Check</span>
+          <div class="row">
+            <p class="summary">
+              @if (claudeCheck(); as result) {
+                {{ result.ok ? 'Everything the panel needs is there.' : 'The panel cannot work yet.' }}
+              } @else {
+                Not checked yet
+              }
+            </p>
+            <button type="button" [disabled]="checkingClaude()" (click)="checkClaude()">
+              {{ checkingClaude() ? 'Checking…' : 'Check' }}
+            </button>
+          </div>
+          <p class="hint">
+            Tries each thing the panel needs, in turn. To tell whether you are signed in it sends Claude one short message.
+          </p>
+          @if (claudeCheck(); as result) {
+            <ul class="checks">
+              @for (check of result.checks; track check.label) {
+                <li [class.failed]="!check.ok">
+                  <span [attr.data-icon]="check.ok ? 'check_circle' : 'error'" aria-hidden="true"></span>
+                  <span class="check-label">{{ check.label }}</span>
+                  <span class="check-detail">{{ check.detail }}</span>
+                </li>
+              }
+            </ul>
+          }
+          @if (claudeCheckError(); as message) {
+            <p class="error" role="alert">{{ message }}</p>
+          }
+        </div>
+      }
+    }
+  </div>
+  @if (error(); as message) {
+    <p class="error" role="alert">{{ message }}</p>
+  }
+  @if (filtersProblem() && tab() !== 'filters') {
+    <p class="error" role="alert">The filters need fixing before the settings can be saved: see the Filters tab.</p>
+  }
+  <div class="actions">
+    <button type="button" (click)="cancel()">Cancel</button>
+    <button type="button" class="primary" [disabled]="!current || saving() || !!filtersProblem()" (click)="save()">Save</button>
+  </div>
+</section>
+@if (browsing()) {
+  <app-directory-browser unconfined (chosen)="chooseHomeDirectory($event)" (cancelled)="browsing.set(false)" />
+}
+@if (browsingSiril()) {
+  <app-directory-browser unconfined (chosen)="chooseSirilFolder($event)" (cancelled)="browsingSiril.set(false)" />
+}

@@ -1,0 +1,97 @@
+@let alone = only();
+@for (frame of frames(); track frame.id) {
+  @let selected = selection.frames().has(frame.id);
+  <div
+    class="shade"
+    [attr.data-frame-shade]="frame.id"
+    [attr.data-colour]="frame.colour"
+    [class.selected]="selected"
+    [style.grid-column]="columns(frame)"
+    [style.grid-row]="rows(frame)"
+  ></div>
+  <div
+    class="label"
+    [attr.data-frame-label]="frame.id"
+    [attr.data-colour]="frame.colour"
+    [class.selected]="selected"
+    [style.grid-column]="columns(frame)"
+    [style.grid-row]="frame.top + 1"
+    [style.margin-top.px]="titleTop(frame)"
+    [style.margin-left.px]="titleLeft"
+    [style.--title-height.px]="titleHeight"
+    [style.--title-scale]="titleScale()"
+  >
+    @if (selection.renaming() === frame.id) {
+      <input
+        #box
+        type="text"
+        class="naming"
+        aria-label="The frame’s title"
+        [maxLength]="maxTitle"
+        [value]="frame.title"
+        (keydown.enter)="named(frame.id, box, true)"
+        (keydown.escape)="$event.stopPropagation(); named(frame.id, box, false)"
+        (blur)="named(frame.id, box, true)"
+      />
+      {{ typing(box) }}
+    } @else {
+      <button
+        type="button"
+        class="title"
+        [attr.data-frame]="frame.id"
+        [attr.aria-pressed]="selected"
+        [attr.aria-label]="'Frame ' + frame.title"
+        title="Click to select the frame, drag to move it with what is in it, double click to name it"
+        (pointerdown)="pointer.holdFrame(frame.id, '', $event)"
+        (dblclick)="rename(frame.id)"
+        (keydown)="key(frame, $event)"
+      >
+        {{ name(frame) }}
+      </button>
+    }
+    @if (alone === frame.id) {
+      <span class="colours" role="group" aria-label="The frame’s colour">
+        @for (colour of colours; track colour) {
+          <button
+            type="button"
+            class="swatch"
+            [attr.data-colour]="colour"
+            [attr.aria-label]="colour"
+            [attr.aria-pressed]="colour === frame.colour"
+            [title]="'Make the frame ' + colour"
+            (click)="recolour(frame.id, colour)"
+          ></button>
+        }
+      </span>
+      <button
+        type="button"
+        class="remove"
+        aria-label="Remove the frame"
+        title="Remove the frame: the steps in it stay where they are"
+        (click)="remove(frame.id)"
+      >
+        <span data-icon="close" aria-hidden="true"></span>
+      </button>
+    }
+  </div>
+  @if (alone === frame.id) {
+    <div class="grips" [style.grid-column]="columns(frame)" [style.grid-row]="rows(frame)">
+      @for (grip of grips; track grip) {
+        <div class="grip" [class]="grip" (pointerdown)="pointer.holdFrame(frame.id, grip, $event)"></div>
+      }
+    </div>
+  }
+}
+<!-- where a frame that is being dragged, or whose edges are, would be -->
+@if (pointer.framing(); as framing) {
+  <div
+    class="preview"
+    [class.bad]="framing.problem !== undefined"
+    [attr.data-problem]="framing.problem"
+    [style.grid-column]="columns(framing.box)"
+    [style.grid-row]="rows(framing.box)"
+  ></div>
+  @for (other of framing.others; track other[0]) {
+    <div class="preview" [style.grid-column]="columns(other[1])" [style.grid-row]="rows(other[1])"></div>
+  }
+}

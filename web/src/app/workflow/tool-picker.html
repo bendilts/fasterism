@@ -1,0 +1,64 @@
+<div class="backdrop" (click)="cancelled.emit()"></div>
+<div
+  class="picker"
+  role="dialog"
+  aria-label="Add a step"
+  [style.left.px]="position().left"
+  [style.top.px]="position().top"
+  [style.width.px]="width"
+  [style.max-height.px]="height"
+  #popup
+  (keydown)="keepInside($event, popup)"
+>
+  <input
+    type="search"
+    #search
+    placeholder="Search tools…"
+    role="combobox"
+    aria-label="Search tools"
+    aria-autocomplete="list"
+    aria-expanded="true"
+    aria-haspopup="listbox"
+    [attr.aria-controls]="id + '-list'"
+    [attr.aria-activedescendant]="results().length > 0 ? id + '-' + active() : null"
+    autocomplete="off"
+    spellcheck="false"
+    (input)="type(search.value)"
+    (keydown)="onKey($event)"
+  />
+  <ul #list role="listbox" aria-label="Tools" [id]="id + '-list'">
+    @for (choice of results(); track choice.id) {
+      @if (titles().get($index); as title) {
+        @if (title.rule) {
+          <li class="rule" role="separator"><hr /></li>
+        }
+        <li class="heading" role="presentation">{{ title.text }}</li>
+      }
+      <li
+        role="option"
+        [id]="id + '-' + $index"
+        [class.active]="$index === active()"
+        [attr.aria-selected]="$index === active()"
+        [attr.aria-disabled]="choice.unavailable !== undefined ? 'true' : null"
+        [attr.title]="choice.description"
+        (mousemove)="hover($index, $event)"
+        (click)="pick(choice)"
+      >
+        <span class="name">{{ choice.name }}</span>
+        @if (choice.unavailable !== undefined) {
+          <span class="categories unavailable">{{ choice.unavailable }}</span>
+        } @else if (titles().size === 0 || choice.section === 'common') {
+          <!-- (under the title of its category, a tool need not say it again) -->
+          <span class="categories">{{ choice.categories }}</span>
+        } @else if (choice.folder) {
+          <span class="categories">{{ choice.folder }}</span>
+        }
+      </li>
+    } @empty {
+      <li class="none">No tool matches.</li>
+    }
+  </ul>
+  @if (connectable()) {
+    <button type="button" class="existing" (click)="connectExisting.emit()">Connect to an existing step…</button>
+  }
+</div>

@@ -1,0 +1,22 @@
+<header>
+  <h2>Execution history</h2>
+  <button type="button" title="Remove the finished generations from the history" [disabled]="!clearable()" (click)="generations.clear()">
+    Clear
+  </button>
+  <button type="button" class="close" aria-label="Close the execution history" title="Close" (click)="generations.open.set(false)">
+    <span data-icon="close" aria-hidden="true"></span>
+  </button>
+</header>
+@if (!generations.connected()) {
+  <p class="note">Not connected to the backend: this may be out of date.</p>
+}
+@if (generations.error(); as error) {
+  <p class="note error" role="alert">{{ error }}</p>
+}
+<div class="list">
+  @for (generation of generations.generations(); track generation.id) {
+    <app-generation [generation]="generation" />
+  } @empty {
+    <p class="empty">Nothing has been generated yet. Select one or more steps and press Generate.</p>
+  }
+</div>

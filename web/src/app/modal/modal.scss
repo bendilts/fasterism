@@ -1,0 +1,48 @@
+@use 'mixins' as *;
+
+dialog {
+  @include raised(var(--shadow-popup));
+  box-sizing: border-box;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  padding: 0; /* so that a click on the dialog element itself is a click outside the panel */
+  color: var(--text);
+  overflow: hidden;
+  overscroll-behavior: contain; /* scrolling in it, or over the backdrop, never goes on to the page behind */
+
+  &[open] {
+    display: flex;
+    @include appear(pop-in);
+  }
+  &:focus {
+    outline: none;
+  }
+  &::backdrop {
+    background: var(--backdrop);
+    @include appear(fade-in);
+  }
+}
+/*
+ * Going (Modal's `leave`): the dialog is closed already, and the app behind it in use again; what is seen for a
+ * moment more is the panel as it was, no longer in the top layer, so placed as the browser placed it there, and
+ * with what dimmed the page behind it as a shadow of its own, which goes with it.
+ */
+:host(.leaving) dialog {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-shadow:
+    var(--shadow-popup),
+    0 0 0 100vmax var(--backdrop);
+  animation: none;
+  pointer-events: none;
+}
+.panel {
+  @include column;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  padding: 1rem;
+  overflow: auto;
+  overscroll-behavior: contain;
+}

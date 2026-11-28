@@ -1,0 +1,282 @@
+// The styles that several components share. `@use 'mixins' as *;` in a component's stylesheet.
+// Colours come from the custom properties in _tokens.scss.
+
+// ---- Colour ----
+
+/// A see-through version of a colour: `translucent(var(--accent), 35%)`.
+@function translucent($color, $amount) {
+  @return color-mix(in srgb, #{$color} #{$amount}, transparent);
+}
+
+/// A glow around an element, in a see-through version of a colour.
+@mixin halo($color, $spread, $amount) {
+  box-shadow: 0 0 0 $spread translucent($color, $amount);
+}
+
+// ---- Layout ----
+
+/// Children side by side, centred on each other.
+@mixin row($gap: null, $align: center) {
+  display: flex;
+  align-items: $align;
+  gap: $gap;
+}
+
+/// Children one under the other.
+@mixin column($gap: null) {
+  display: flex;
+  flex-direction: column;
+  gap: $gap;
+}
+
+/// A page that is not the canvas (the workflow list, the settings): on the canvas colour, filling the main area.
+/// On the component's :host.
+@mixin page-host {
+  display: block;
+  min-height: 100%;
+  background: var(--canvas);
+}
+
+/// The content of such a page: one width for all of them, centred.
+@mixin page {
+  box-sizing: border-box;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1.5rem 3rem;
+}
+
+/// The child of a column that takes the room left over, and scrolls what does not fit in it.
+@mixin scroll-rest {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/// As large as the positioned ancestor, on top of it.
+@mixin cover {
+  position: absolute;
+  inset: 0;
+}
+
+/// The buttons that end a form or a dialog: at the right, the main one last.
+@mixin button-row {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+/// The line between two regions, on one side of this one.
+@mixin divider($side: bottom) {
+  border-#{$side}: 1px solid var(--divider);
+}
+
+/// The frame of a picture that is zoomed and moved in it (the PanZoom directive, `modal/pan-zoom.ts`): fitted, the
+/// sheet that holds the picture fills the frame; with `zoomed` on the frame, the sheet has a size of its own and
+/// the frame scrolls it. The pictures on the sheet fill it.
+@mixin pan-zoom($sheet: '.sheet') {
+  overflow: hidden;
+
+  #{$sheet} {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  &.zoomed {
+    display: flex;
+    overflow: auto;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+
+    #{$sheet} {
+      flex: none;
+      margin: auto;
+    }
+  }
+  &.dragging {
+    cursor: grabbing;
+  }
+}
+
+// ---- Text ----
+
+/// One line, cut short with an ellipsis.
+@mixin ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/// Text from elsewhere (an error message, a path): its line breaks kept, and broken wherever it must be to fit.
+@mixin verbatim {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/// Paths and other text that is read character by character.
+@mixin mono {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+}
+
+/// A list that is one only in the markup.
+@mixin plain-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+// ---- Motion ----
+// (docs/editor.md, "Motion"; the times and the easings are in _tokens.scss, the keyframes in styles.scss)
+
+/// The colours of a control change over a moment, not at once: under the pointer, pressed, switched on, disabled.
+@mixin eased-colours {
+  transition:
+    background-color var(--motion-fast),
+    border-color var(--motion-fast),
+    color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    opacity var(--motion-fast);
+}
+
+/// Something that appears does so over a moment: `fade-in`, `pop-in` (grown a little, as a popup is), `drop-in`
+/// (from just above, as a menu is), `rise-in` (from just below), `slide-in-right`, `slide-in-left` (from the
+/// window's edge, as a panel is). Only what the compositor does alone (opacity, and the transforms).
+@mixin appear($how: fade-in, $time: var(--motion)) {
+  animation: motion-#{$how} $time var(--ease-out) backwards;
+}
+
+/// For what goes with `leave` and is large (a panel): on a layer of its own from when it is there, so that going
+/// starts with no frame spent on making one. Not for small things, of which there are many: a layer is memory.
+@mixin layer($of: translate) {
+  will-change: $of;
+}
+
+/// The same for what goes, on the class that Angular's `animate.leave` gives the element until it is gone:
+/// `fade-out`, `pop-out`, `drop-out`, `slide-out-right`.
+@mixin leave($how: fade-out, $time: var(--motion-fast)) {
+  animation: motion-#{$how} $time var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+/// A panel at one end of a row (`$from`: right, or left), `$width` wide with its line, that slides in from the
+/// window's edge OVER what is beside it, and out again (`slide-over-out`, on the class the panel has while it
+/// goes: `leaving`, of Angular's `animate.leave` or the component's own). The row is laid out twice in all, never
+/// on the way: while the panel comes in it takes no room (a margin as wide as itself, the other way), so what
+/// is beside it stays as wide as it was, under the panel, and gets narrower once, when the panel has arrived
+/// and covers the part that goes; going, it gives the room back first and slides out over what is there then.
+/// The animation runs when the element is made, and whenever it is shown again after `display: none`.
+@mixin slide-over($width, $from: right) {
+  --slide-over-width: #{$width};
+  position: relative;
+  z-index: 1;
+  will-change: translate;
+  animation:
+    motion-slide-in-#{$from} var(--motion-slow) var(--ease-out) backwards,
+    motion-take-no-room-#{$from} var(--motion-slow) backwards;
+}
+
+/// The same panel going.
+@mixin slide-over-out($from: right) {
+  @if $from == right {
+    margin-left: calc(-1 * var(--slide-over-width));
+  } @else {
+    margin-right: calc(-1 * var(--slide-over-width));
+  }
+  animation: motion-slide-out-#{$from} var(--motion) var(--ease-in) forwards;
+  pointer-events: none;
+}
+
+// ---- Controls ----
+
+/// What every control of our own starts from: the look of the text around it, and our corners.
+@mixin control {
+  border-radius: 4px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  @include eased-colours;
+}
+
+/// A button with nothing to it but its label, until the pointer is on it.
+@mixin ghost-button($padding: null) {
+  @include control;
+  padding: $padding;
+  border: 0;
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: var(--fill-hover);
+  }
+}
+
+/// A button with a border.
+@mixin outline-button($padding: null) {
+  @include control;
+  padding: $padding;
+  border: 1px solid var(--border);
+  cursor: pointer;
+
+  &:hover:enabled {
+    background: var(--fill-hover);
+  }
+}
+
+/// A button that cannot be pressed now is faint.
+@mixin dim-when-disabled($opacity: 0.4) {
+  &:disabled {
+    cursor: default;
+    opacity: $opacity;
+  }
+}
+
+/// A box to type or choose in.
+@mixin text-field($padding: null) {
+  @include control;
+  padding: $padding;
+  border: 1px solid var(--border);
+  background: var(--fill-faint);
+}
+
+/// A name that can be typed over where it stands: no box around it until it is one.
+@mixin inline-field($padding: null) {
+  @include control;
+  padding: $padding;
+  border: 1px solid transparent;
+}
+
+// ---- Surfaces ----
+
+/// Something raised above what is around it: a step on the canvas, a popup over the page.
+@mixin raised($shadow) {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: $shadow;
+}
+
+/// A small round mark: the status of a step, a port. `color` is its ring; fill it with `background`.
+@mixin dot($color: null) {
+  box-sizing: border-box;
+  width: 0.7rem;
+  height: 0.7rem;
+  border: 2px solid $color;
+  border-radius: 50%;
+}
+
+// ---- Icons ----
+
+/// Text set in the Material Symbols font, where the name of an icon ('arrow_forward') is drawn as that icon.
+/// For the `content` of a pseudo-element; in a template, `<span data-icon="name" aria-hidden="true"></span>`.
+@mixin icon-font {
+  font-family: 'Material Symbols Outlined';
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'liga';
+}

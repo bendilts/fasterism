@@ -1,0 +1,100 @@
+import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import { isFinished, type Generation, type GenerationStep, type StepStatus } from '@fasterism/shared/generation';
+import { EDITOR_ROUTE } from '../files/workflow-file';
+import { formatDuration } from './duration';
+import { Generations } from './generations';
+import { StatusDot } from './status-dot';
+import { StepLog } from './step-log';
+
+const STEP_STATUS: Readonly<Record<StepStatus, string>> = {
+  pending: 'Not started',
+  working: 'Working',
+  cached: 'Completed from cache',
+  completed: 'Completed',
+  skipped: 'Skipped: nothing to work on',
+  error: 'Error',
+};
+
+const STATUS: Readonly<Record<Generation['status'], string>> = {
+  queued: 'Queued',
+  running: 'Running',
+  completed: 'Completed',
+  error: 'Failed',
+  cancelled: 'Cancelled',
+};
+
+interface StepRow {
+  readonly step: GenerationStep;
+  readonly status: string;
+  /** How long it took, or has been taking; empty for a step that did not run. */
+  readonly time: string;
+}
+
+/**
+ * One generation request in the history: the step that was asked for, how it went, and every step done on the
+ * way to it, in order, each with a dot for its status (StatusDot) and the time it took. Only while it runs is it
+ * open of itself: queued, and once it has finished, it is folded to a summary (what, of which workflow, how it
+ * went, how long), which opens on a click. The workflow's name, under the step's across the whole card, is a
+ * link to it, when the request said where it is (Generation.file). A step that was
+ * done by Siril or another program opens what that printed meanwhile, the step's log (StepLog), on a click.
+ */
+@Component({
+  selector: 'app-generation',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [RouterLink, StatusDot, StepLog],
+  styleUrl: './generation-card.scss',
+  templateUrl: './generation-card.html',
+  host: { '[class]': 'generation().status' },
+})
+export class GenerationCard {
+  private readonly generations = inject(Generations);
+  readonly generation = input.required<Generation>();
+
+  protected readonly editor = EDITOR_ROUTE;
+  protected readonly status = computed(() => STATUS[this.generation().status]);
+  protected readonly finished = computed(() => isFinished(this.generation()));
+
+  /** What the user chose by clicking the summary; null until then, when it is open only while it is running. */
+  private readonly chosen = signal<boolean | null>(null);
+  protected readonly expanded = computed(() => this.chosen() ?? this.generation().status === 'running');
+
+  /** How long the whole generation took, or has been taking. */
+  protected readonly time = computed(() => {
+    const { startedAt, finishedAt } = this.generation();
+    if (startedAt === null) return '';
+    return formatDuration((finishedAt ?? this.generations.now()) - startedAt);
+  });
+
+  /** "7 steps · 4 from cache". */
+  protected readonly summary = computed(() => {
+    const { steps } = this.generation();
+    const count = (status: StepStatus) => steps.filter((step) => step.status === status).length;
+    const parts = [`${steps.length} ${steps.length === 1 ? 'step' : 'steps'}`];
+    if (count('cached') > 0) parts.push(`${count('cached')} from cache`);
+    if (count('skipped') > 0) parts.push(`${count('skipped')} skipped`);
+    return parts.join(' · ');
+  });
+
+  protected readonly rows = computed((): StepRow[] =>
+    this.generation().steps.map((step) => {
+      let time = '';
+      if (step.status === 'cached') time = 'cached';
+      else if (step.startedAt !== null && step.status !== 'skipped' && step.status !== 'pending') {
+        time = formatDuration((step.finishedAt ?? this.generations.now()) - step.startedAt);
+      }
+      return { step, status: STEP_STATUS[step.status], time };
+    }),
+  );
+
+  /** The step whose log is being looked at. */
+  protected readonly showing = signal<GenerationStep | null>(null);
+
+  protected toggle(): void {
+    this.chosen.set(!this.expanded());
+  }
+
+  protected cancel(): void {
+    void this.generations.cancel(this.generation().id);
+  }
+}

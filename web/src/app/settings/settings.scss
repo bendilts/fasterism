@@ -1,0 +1,212 @@
+@use 'mixins' as *;
+
+:host {
+  @include page-host;
+}
+section {
+  @include page;
+}
+h2 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+}
+app-tabs {
+  display: block;
+  margin-bottom: 1.25rem;
+}
+.panel {
+  min-height: 12rem;
+}
+.disk {
+  display: block;
+  margin-top: 0.25rem;
+  opacity: 0.75;
+}
+.confirm {
+  margin-top: 0.75rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+
+  p {
+    margin: 0 0 0.5rem;
+  }
+  .row {
+    justify-content: flex-end;
+  }
+}
+.field + .field {
+  margin-top: 1.5rem;
+}
+label,
+.label {
+  display: block;
+  margin-bottom: 0.35rem;
+  font-weight: 600;
+}
+.row {
+  display: flex;
+  gap: 0.5rem;
+}
+input {
+  @include mono;
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.5rem;
+}
+label.sub {
+  margin: 0.6rem 0 0.25rem;
+  font-weight: normal;
+}
+input.text {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  font: inherit;
+}
+.limits {
+  display: grid;
+  grid-template-columns: auto 8rem;
+  gap: 0.4rem 0.75rem;
+  align-items: center;
+
+  label.sub {
+    margin: 0;
+  }
+}
+.parallel input {
+  width: 8rem;
+}
+.filters {
+  margin-top: 0.6rem;
+  border-collapse: collapse;
+
+  th {
+    padding: 0 0.5rem 0.25rem 0;
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-align: left;
+    white-space: nowrap;
+    opacity: 0.75;
+  }
+  td {
+    padding: 0 0.5rem 0.3rem 0;
+  }
+  input:not([type='checkbox']) {
+    box-sizing: border-box;
+    width: 7rem;
+  }
+  select {
+    padding: 0.4rem 0.3rem;
+    font: inherit;
+  }
+  .check {
+    text-align: center;
+  }
+  .remove {
+    padding: 0.2rem 0.3rem;
+  }
+  .database input {
+    width: 16rem;
+  }
+}
+// What Siril calls the sensor, and whether it is a colour one.
+.sensor {
+  max-width: 24rem;
+  margin-top: 0.6rem;
+
+  label.toggle {
+    margin: 0.5rem 0 0;
+    font-weight: normal;
+  }
+}
+.add {
+  margin-top: 0.4rem;
+}
+.summary {
+  flex: 1;
+  margin: 0;
+  align-self: center;
+}
+.hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.error {
+  color: var(--error-text);
+  white-space: pre-wrap;
+}
+.done {
+  color: var(--done-text);
+}
+.actions {
+  @include button-row;
+  margin-top: 1.5rem;
+}
+.found {
+  display: flex;
+  gap: 0.3rem;
+  align-items: center;
+  @include mono;
+}
+.choices {
+  margin-top: 0.4rem;
+
+  label.toggle {
+    margin: 0.4rem 0 0;
+  }
+  .choice-hint {
+    margin: 0.1rem 0 0 1.6rem;
+  }
+}
+label.toggle {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+
+  input {
+    flex: none;
+  }
+}
+.prose {
+  max-width: 44rem;
+
+  p,
+  ul {
+    margin: 0 0 1rem;
+    line-height: 1.45;
+  }
+  ul {
+    padding-left: 1.2rem;
+  }
+}
+.checks {
+  margin: 0.6rem 0 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: grid;
+    grid-template-columns: auto 12rem 1fr;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.2rem 0;
+    color: var(--done-text);
+  }
+  li.failed {
+    color: var(--error-text);
+  }
+  .check-label {
+    font-weight: 600;
+  }
+  .check-detail {
+    color: var(--text, inherit);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+  }
+}
+/* What a tab shows appears over a moment, as does what comes into it later. */
+.panel > * {
+  @include appear(fade-in);
+}

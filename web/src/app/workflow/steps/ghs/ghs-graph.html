@@ -1,0 +1,119 @@
+@let traces = arrivingPaths();
+<div class="plots" data-drag="own">
+  <svg class="plot result" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Histogram of the result">
+    @for (trace of resultPaths(); track trace.id) {
+      <path class="trace" [class.faint]="trace.faint" [attr.d]="trace.d" [style.--trace]="trace.color" />
+    }
+  </svg>
+  @if (resultPaths().length === 0 && noResult()) {
+    <p class="no-result">{{ noResult() }}</p>
+  }
+  <svg
+    #plot
+    class="plot arriving"
+    [class.pannable]="zoom() > 1"
+    [class.clickable]="clickable()"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
+    role="img"
+    aria-label="Histogram of the image arriving, with the stretch curve. Click to put the symmetry point there"
+    (pointerdown)="onPlotDown($event)"
+    (pointermove)="onPlotMove($event)"
+    (pointerup)="onPlotUp($event)"
+    (pointercancel)="onPlotUp($event)"
+    (pointerleave)="cursor.set(undefined)"
+  >
+    @for (trace of traces; track trace.id) {
+      <path class="trace" [class.faint]="trace.faint" [attr.d]="trace.d" [style.--trace]="trace.color" />
+    }
+    @for (line of lines(); track line.id) {
+      <line class="mark" [class]="line.kind" [class.current]="line.current" [attr.x1]="line.x" [attr.x2]="line.x" y1="0" y2="100" />
+    }
+    <polyline class="transfer" [attr.points]="curveLine()" />
+  </svg>
+  @if (traces.length === 0 && waiting()) {
+    <p class="waiting">{{ waiting() }}</p>
+  }
+  <div
+    #track
+    class="track"
+    [style.background-image]="gradient()"
+    (pointerdown)="grab($event)"
+    (pointermove)="onTrackMove($event)"
+    (pointerup)="release(true)"
+    (pointercancel)="release(false)"
+  >
+    @for (marker of placed(); track marker.id) {
+      <span
+        class="marker"
+        role="slider"
+        tabindex="0"
+        aria-orientation="horizontal"
+        [class]="marker.kind"
+        [class.current]="marker.current"
+        [class.off]="marker.off !== undefined"
+        [attr.data-marker]="marker.id"
+        [attr.aria-label]="marker.label"
+        [attr.aria-valuemin]="marker.min"
+        [attr.aria-valuemax]="marker.max"
+        [attr.aria-valuenow]="marker.value"
+        [attr.aria-valuetext]="marker.text"
+        [title]="marker.text + (marker.off ? ' (out of sight to the ' + marker.off + ')' : '')"
+        [style.left.%]="marker.at * 100"
+        (focus)="active.set(marker.id)"
+        (keydown)="onKey($event, marker.id)"
+      ></span>
+    }
+  </div>
+</div>
+
+<div class="row">
+  <div class="group" role="group" aria-label="Zoom of the arriving histogram">
+    <button type="button" aria-label="Zoom out" title="Zoom out" [disabled]="zoom() === 1" (click)="zoomBy(0.5)">
+      <span data-icon="zoom_out" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      aria-label="Zoom in"
+      title="Zoom in, about the marker used last"
+      [disabled]="zoom() >= maxZoom"
+      (click)="zoomBy(2)"
+    >
+      <span data-icon="zoom_in" aria-hidden="true"></span>
+    </button>
+    <button type="button" aria-label="Show what is to the left" title="Left" [disabled]="view().from <= 0" (click)="pan(-0.5)">
+      <span data-icon="chevron_left" aria-hidden="true"></span>
+    </button>
+    <button type="button" aria-label="Show what is to the right" title="Right" [disabled]="view().to >= 1" (click)="pan(0.5)">
+      <span data-icon="chevron_right" aria-hidden="true"></span>
+    </button>
+  </div>
+  <button
+    type="button"
+    class="text"
+    title="Dark end: enlarge the part of the histogram that holds the image. On a linear image that is the first few hundredths, where the symmetry point goes"
+    [disabled]="traces.length === 0"
+    (click)="toDarkEnd()"
+  >
+    Dark end
+  </button>
+  <button
+    type="button"
+    class="text"
+    aria-label="Zoom of the arriving histogram: back to the whole of it"
+    title="Show the whole histogram"
+    [disabled]="zoom() === 1"
+    (click)="resetZoom()"
+  >
+    {{ zoom() }}×
+  </button>
+  <label class="check" title="Logarithmic heights: shows the few bright pixels beside the many of the sky">
+    <input type="checkbox" #log [checked]="logarithmic()" (change)="logarithmic.set(log.checked)" /> Log
+  </label>
+  <ng-content />
+  <span class="readout" title="The level under the pointer, and what the curve makes of it">
+    @if (readout(); as text) {
+      {{ text }}
+    }
+  </span>
+</div>

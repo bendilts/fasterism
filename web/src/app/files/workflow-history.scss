@@ -1,0 +1,154 @@
+@use 'mixins' as *;
+
+:host {
+  @include column;
+  @include divider(left);
+  /* (the app's shell slides it in and out, by this width: app.scss) */
+  width: var(--saves-panel-width);
+  min-width: 0;
+  height: 100%;
+  background: var(--canvas);
+}
+header {
+  @include row(0.25rem);
+  @include divider;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+}
+h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+.close {
+  @include ghost-button(0.2rem 0.6rem);
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.note {
+  @include divider;
+  @include verbatim;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+
+  &.error {
+    color: var(--error-text);
+  }
+}
+.list {
+  @include column(0.35rem);
+  @include scroll-rest;
+  padding: 0.5rem;
+}
+h3 {
+  margin: 0.6rem 0.25rem 0;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.65;
+}
+.empty {
+  margin: 1rem 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.65;
+}
+/* One entry: the saves of one sitting. The one on the canvas is outlined in the colour of the past. */
+.group,
+.current {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+}
+.group.selected {
+  border-color: var(--history);
+  box-shadow: 0 0 0 1px var(--history);
+}
+.current.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.head {
+  @include row(0);
+}
+.entry,
+.save {
+  @include control;
+  @include column(0.1rem);
+  flex: 1;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+  border: 0;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fill-hover);
+  }
+}
+.when {
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* (who made the saves, when it was not the user: before the time, in the colour that says "not yours") */
+.source {
+  margin-right: 0.15rem;
+  color: var(--accent);
+  font-size: 1.05em;
+  vertical-align: -0.15em;
+}
+/* (a vendor's logo: as it was drawn, in its own colour and proportions, only sized to the line) */
+.source.logo {
+  width: 1.05em;
+  height: 1.05em;
+  vertical-align: -0.18em;
+}
+/* (a logo that is a plain shape: drawn in the colour its entry of AGENT_LOGOS gives, through the shape as a mask) */
+.source.logo.tinted {
+  display: inline-block;
+  mask: center / contain no-repeat;
+}
+.count {
+  margin-left: 0.4rem;
+  font-weight: 400;
+  opacity: 0.65;
+}
+.labels {
+  @include ellipsis;
+  max-width: 100%;
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+.expand {
+  @include ghost-button(0);
+  flex: none;
+  align-self: stretch;
+  width: 2rem;
+  font-size: 0.9rem;
+}
+ul {
+  @include plain-list;
+  @include divider(top);
+}
+.save {
+  @include row(0.6rem, baseline);
+  flex-direction: row;
+  box-sizing: border-box;
+  width: 100%;
+  padding: 0.25rem 0.6rem 0.25rem 1rem;
+  border-radius: 0;
+
+  .when {
+    flex: none;
+    font-size: 0.78rem;
+    font-weight: 400;
+  }
+  &.selected {
+    background: translucent(var(--history), 25%);
+  }
+}
+/* (an entry fills its line in a group; the current version is a line of the list itself) */
+.entry.current {
+  flex: none;
+}

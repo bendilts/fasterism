@@ -1,0 +1,95 @@
+@use 'mixins' as *;
+
+/* As large as a modal gets: the window, less the modal's margin, padding and border. */
+.view {
+  @include column(0.75rem);
+  width: calc(100vw - 4rem - 2px);
+  height: calc(100vh - 4rem - 2px);
+}
+header {
+  @include row(0.75rem, baseline);
+  flex: none;
+}
+h2 {
+  @include ellipsis;
+  flex: 1;
+  margin: 0;
+  font-size: 1rem;
+}
+/* The picture is of a linear image, stretched for the screen: a tag after the heading. */
+.linear {
+  flex: none;
+  margin: 0;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.75rem;
+  cursor: help;
+}
+/* The health of the image in numbers (image-health.ts): after the tags, as wide as it is. */
+.health {
+  flex: none;
+}
+.close,
+.step,
+.resolution {
+  @include ghost-button(0 0.4rem);
+  flex: none;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+.resolution[aria-checked='true'] {
+  color: var(--accent-text);
+}
+.view:focus {
+  outline: none;
+}
+.picture {
+  @include pan-zoom;
+  flex: 1;
+  min-height: 0;
+  border-radius: 4px;
+  background: var(--picture) center / contain no-repeat;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+  /* the image arriving at the step, over the picture and hidden until the picture is held */
+  .before {
+    position: absolute;
+    inset: 0;
+    visibility: hidden;
+    background: var(--picture);
+
+    &.held {
+      visibility: visible;
+    }
+    img {
+      position: absolute;
+      inset: 0;
+    }
+  }
+  /* the picture at full size, until it has come: the bigger picture behind it stands in */
+  img.waiting {
+    opacity: 0;
+  }
+  &.zoomable:not(.zoomed) {
+    cursor: zoom-in;
+    user-select: none;
+  }
+}
+.state {
+  @include ellipsis;
+  flex: none;
+  max-width: 50%;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+
+  &.failed {
+    color: var(--error-text);
+  }
+}

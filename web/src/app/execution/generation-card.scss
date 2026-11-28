@@ -1,0 +1,173 @@
+@use 'mixins' as *;
+
+/// Smaller and fainter than what it belongs to.
+@mixin detail {
+  font-size: 0.78rem;
+  opacity: 0.7;
+}
+
+:host {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--divider);
+  border-left: 3px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  font-size: 0.85rem;
+  transition: border-color var(--motion);
+  @include appear(rise-in);
+}
+/* what a card shows once it is opened */
+.state,
+ol {
+  @include appear(fade-in);
+}
+:host(.running) {
+  border-left-color: var(--accent);
+}
+:host(.completed) {
+  border-left-color: var(--done);
+}
+:host(.error) {
+  border-left-color: var(--error);
+}
+header {
+  @include row(0.5rem, flex-start);
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.what {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 0.35rem;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.chevron {
+  opacity: 0.6;
+  transition: transform var(--motion-fast);
+
+  [aria-expanded='true'] > & {
+    transform: rotate(90deg);
+  }
+}
+.label {
+  @include ellipsis;
+  font-weight: 600;
+}
+// on a line of its own, the whole width of the card, under the step's name (past the chevron)
+.workflow {
+  flex: 1 0 100%;
+  min-width: 0;
+  padding-left: calc(1.2 * 0.85rem + 0.35rem); // (the chevron, 1.2em of the card's text, and its gap)
+  font-size: 0.75rem;
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+}
+a.workflow {
+  color: inherit;
+  text-decoration: none;
+
+  &:hover,
+  &:focus-visible {
+    text-decoration: underline;
+    opacity: 0.9;
+  }
+}
+.cancel {
+  @include outline-button(0.1rem 0.5rem);
+  flex: none;
+  font-size: 0.75rem;
+}
+.state {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.6rem;
+  margin: 0.35rem 0 0;
+}
+.status {
+  font-weight: 600;
+}
+:host(.error) .status,
+.error {
+  color: var(--error-text);
+}
+.summary {
+  opacity: 0.65;
+}
+.time {
+  font-variant-numeric: tabular-nums;
+}
+.error {
+  @include verbatim;
+  margin: 0.25rem 0 0;
+}
+ol {
+  @include plain-list;
+  margin-top: 0.5rem;
+}
+li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 0 0.45rem;
+  padding: 0.12rem 0;
+
+  .time {
+    @include detail;
+  }
+  &.pending .name,
+  &.skipped .name {
+    opacity: 0.6;
+  }
+  &.error .message {
+    color: var(--error-text);
+    opacity: 1;
+  }
+}
+.name {
+  @include ellipsis;
+  min-width: 0;
+}
+// a step with a log to show: the whole row is the button
+button.name {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 4px;
+  }
+  &:hover::after,
+  &:focus-visible::after {
+    background: var(--fill-hover);
+  }
+}
+.message {
+  @include detail;
+  @include verbatim;
+  grid-column: 2 / -1;
+}
+.nothing {
+  display: block;
+  opacity: 0.6;
+}
+header > .status,
+header > .time {
+  flex: none;
+}

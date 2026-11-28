@@ -1,0 +1,63 @@
+@let g = generation();
+<header>
+  <button type="button" class="what" [attr.aria-expanded]="expanded()" (click)="toggle()">
+    <span class="chevron" data-icon="chevron_right" aria-hidden="true"></span>
+    <span class="label" [title]="g.label">{{ g.label }}</span>
+  </button>
+  @if (!expanded()) {
+    <span class="status">{{ status() }}</span>
+    @if (time()) {
+      <span class="time">{{ time() }}</span>
+    }
+  }
+  @if (!finished()) {
+    <button type="button" class="cancel" title="Stop this generation" (click)="cancel()">Cancel</button>
+  }
+  @if (g.file) {
+    <a class="workflow" [routerLink]="editor" [queryParams]="{ path: g.file }" [title]="'Open ' + g.file">{{
+      g.workflow || 'Untitled workflow'
+    }}</a>
+  } @else {
+    <span class="workflow">{{ g.workflow || 'Untitled workflow' }}</span>
+  }
+</header>
+@if (expanded()) {
+  <p class="state">
+    <span class="status">{{ status() }}</span>
+    @if (time()) {
+      <span class="time">{{ time() }}</span>
+    }
+    <span class="summary">{{ summary() }}</span>
+  </p>
+  @if (g.error) {
+    <p class="error">{{ g.error }}</p>
+  }
+  <ol>
+    @for (row of rows(); track row.step.id) {
+      <li [class]="row.step.status">
+        <app-status-dot [status]="row.step.status" [label]="row.status" />
+        @if (row.step.log) {
+          <button
+            type="button"
+            class="name"
+            [title]="row.step.label + ' (' + row.step.tool + '): show its log, what Siril printed'"
+            (click)="showing.set(row.step)"
+          >
+            {{ row.step.label }}
+          </button>
+        } @else {
+          <span class="name" [title]="row.step.label + ' (' + row.step.tool + ')'">{{ row.step.label }}</span>
+        }
+        <span class="time">{{ row.time }}</span>
+        @if (row.step.message) {
+          <span class="message">{{ row.step.message }}</span>
+        }
+      </li>
+    } @empty {
+      <li class="nothing">Nothing to do.</li>
+    }
+  </ol>
+}
+@if (showing(); as step) {
+  <app-step-log [step]="step" (closed)="showing.set(null)" />
+}

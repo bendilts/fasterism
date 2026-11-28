@@ -1,0 +1,49 @@
+@use 'mixins' as *;
+
+.log {
+  @include column(0.75rem);
+  width: min(64rem, calc(100vw - 4rem - 2px));
+  height: 80vh;
+}
+header {
+  @include row(0.75rem, baseline);
+}
+h2 {
+  @include ellipsis;
+  margin: 0;
+  font-size: 1rem;
+}
+.tool {
+  flex: 1;
+  font-size: 0.8rem;
+  opacity: 0.65;
+  white-space: nowrap;
+}
+.close {
+  @include ghost-button(0 0.4rem);
+  flex: none;
+  font-size: 1.2rem;
+  line-height: 1.2;
+}
+pre {
+  @include scroll-rest;
+  @include mono;
+  @include verbatim;
+  margin: 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+  background: var(--fill-faint);
+  font-size: 0.8rem;
+  user-select: text;
+}
+.note,
+.error {
+  margin: 0;
+}
+.note {
+  opacity: 0.7;
+}
+.error {
+  color: var(--error-text);
+}

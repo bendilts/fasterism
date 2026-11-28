@@ -1,0 +1,55 @@
+@use 'layers';
+@use 'mixins' as *;
+
+:host {
+  position: relative;
+}
+.menu-button {
+  @include ghost-button(0.1rem 0.5rem);
+  font-size: 1.2rem;
+  line-height: 1;
+
+  &[aria-expanded='true'] {
+    background: var(--fill-hover);
+  }
+}
+.menu-items {
+  position: absolute;
+  top: calc(100% + 0.4rem);
+  right: 0;
+  z-index: layers.$floating;
+  min-width: 10rem;
+  padding: 0.25rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--page);
+  box-shadow: var(--shadow-menu);
+  transform-origin: 100% 0;
+  @include appear(drop-in, var(--motion-fast));
+
+  &.leaving {
+    @include leave(drop-out);
+  }
+
+  a,
+  button {
+    @include control;
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    padding: 0.4rem 0.6rem;
+    border: 0;
+    text-align: left;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover:not(:disabled) {
+      background: var(--fill-hover);
+    }
+    &:disabled {
+      opacity: 0.4;
+      cursor: default;
+    }
+  }
+}

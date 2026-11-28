@@ -1,0 +1,52 @@
+<app-modal label="Choose a folder" (dismissed)="cancelled.emit()">
+  <div class="browser">
+    @let dir = listing();
+    <div class="location">
+      <button type="button" class="up" [disabled]="loading() || dir?.parent == null" (click)="up()">
+        <span data-icon="arrow_upward" aria-hidden="true"></span> Up
+      </button>
+      <input
+        #box
+        type="text"
+        class="path"
+        aria-label="Folder path"
+        title="The folder shown. Type or paste a path and press Enter to go there."
+        [placeholder]="dir ? 'Type or paste a folder path' : 'Loading…'"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        [value]="typed()"
+        (input)="typed.set(box.value)"
+        (keydown.enter)="go($event)"
+      />
+      <button type="button" class="go" [disabled]="loading() || typed().trim() === ''" (click)="go($event)">Go</button>
+    </div>
+    @if (error(); as message) {
+      <p class="error" role="alert">{{ message }}</p>
+    }
+    <ul class="folders">
+      @for (folder of dir?.directories; track folder.path) {
+        <li>
+          <button type="button" [disabled]="loading()" (click)="open(folder.path)">
+            <span data-icon="folder" aria-hidden="true"></span> {{ folder.name }}
+          </button>
+        </li>
+      }
+      @for (file of shownFiles(); track file) {
+        <li class="file"><span data-icon="description" aria-hidden="true"></span> {{ file }}</li>
+      }
+      @if (hiddenFiles(); as more) {
+        <li class="more">…and {{ more }} more {{ more === 1 ? 'file' : 'files' }}</li>
+      }
+      @if (dir && dir.directories.length === 0 && dir.files.length === 0) {
+        <li class="empty">Nothing in here.</li>
+      }
+    </ul>
+    <div class="actions">
+      <button type="button" (click)="cancelled.emit()">Cancel</button>
+      <button type="button" class="primary" [disabled]="!dir || dir.path === ''" (click)="dir && chosen.emit(dir.path)">
+        Choose this folder
+      </button>
+    </div>
+  </div>
+</app-modal>

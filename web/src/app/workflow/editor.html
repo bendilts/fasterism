@@ -1,0 +1,125 @@
+<app-editor-toolbar [zoom]="view.zoom()" [minZoom]="view.minZoom()" (zoomStep)="view.zoomStep($event)" (zoomReset)="view.glideTo(1)" />
+@if (file.viewing()) {
+  <app-history-banner />
+}
+@let inside = store.path().length > 0;
+@if (inside) {
+  <app-breadcrumb />
+}
+<div
+  class="scroller"
+  #scroller
+  [class.history]="store.readOnly()"
+  (pointerdown)="pointer.down($event)"
+  (focusin)="keys.focused($event.target)"
+>
+  @if (file.loadError(); as problem) {
+    <div class="notice" role="alert">
+      <p>{{ problem }}</p>
+      <a routerLink="/">Back to the workflows</a>
+    </div>
+  } @else if (file.loading()) {
+    <div class="notice" role="status"><p>Opening the workflow…</p></div>
+  }
+  <!-- as large as the grid is drawn: a transform does not change the size the scroller makes room for -->
+  <div class="sizer" #sizer>
+    <div
+      class="grid"
+      #grid
+      [class.readonly]="store.readOnly()"
+      [class.hidden]="file.loading() || file.loadError() !== undefined"
+      [style.transform]="'scale(' + view.zoom() + ')'"
+      [style.--cell-width.px]="cellWidth"
+      [style.--cell-height.px]="cellHeight"
+      [style.grid-template-rows]="rowTemplate()"
+    >
+      @let drag = linking.drag();
+      @let drawn = lines.lines();
+      <app-frames />
+      <app-lines
+        [lines]="drawn.paths"
+        [dots]="drawn.dots"
+        [labels]="drawn.labels"
+        [selected]="selection.edges()"
+        [detached]="drag?.dragging ? drag?.edge : undefined"
+        [passive]="pointer.dragging()"
+      />
+      @for (cell of cells(); track cell.key) {
+        <app-cell
+          [cell]="cell"
+          [style.padding]="cell.padding"
+          [dropAbove]="drop().row === cell.row"
+          [dropBelow]="cell.node !== undefined && cell.span > 1 && drop().row === cell.row + cell.span"
+          [picking]="pickingKey()"
+          (pick)="pick(cell, $event.where, $event.target, $event.add)"
+        >
+          <!-- tracked by the step, so that another step coming into this cell gets a frame of its own, not this one's state -->
+          @for (id of cell.node ? [cell.node] : []; track id) {
+            <app-node
+              [nodeId]="id"
+              [class.selected]="selection.nodes().has(id)"
+              [class.moving]="pointer.moving()?.ids?.has(id)"
+              [class.resizing]="pointer.resizing()?.id === id"
+              [tabStop]="id === keys.tabStop()"
+              (port)="activate({ node: id, port: $event.port }, $event.handle)"
+            />
+          }
+        </app-cell>
+      }
+      <!-- where dragged steps would land (an arrow where that pushes a step aside), and the rows a step being resized would span -->
+      @for (mark of drop().marks; track mark.key) {
+        <div
+          class="drop"
+          [class.push]="mark.push"
+          [attr.data-drop]="mark.column + ':' + mark.row"
+          [style.grid-column]="mark.column + 1"
+          [style.grid-row]="mark.row + 1 + ' / span ' + mark.span"
+        ></div>
+      }
+      <app-link-overlay
+        [preview]="lines.preview()"
+        [handles]="lines.handles()"
+        [passive]="pointer.dragging()"
+        (reconnect)="pointer.reconnect($event.id, $event.end, $event.event)"
+      />
+      @if (pointer.marquee(); as m) {
+        <div
+          class="marquee"
+          [style.left.px]="m.left"
+          [style.top.px]="m.top"
+          [style.width.px]="m.right - m.left"
+          [style.height.px]="m.bottom - m.top"
+        ></div>
+      }
+    </div>
+  </div>
+</div>
+@if (lines.linkError(); as error) {
+  <div class="link-error" role="alert" [style.left.px]="error.left" [style.top.px]="error.top">{{ error.text }}</div>
+} @else if (lines.linkWarning(); as warning) {
+  <div class="link-error link-warning" role="status" [style.left.px]="warning.left" [style.top.px]="warning.top">
+    <span data-icon="warning" aria-hidden="true"></span> {{ warning.text }}
+  </div>
+}
+@if (picking(); as p) {
+  <app-tool-picker
+    animate.leave="leaving"
+    [anchor]="p.anchor"
+    [inside]="inside"
+    [connectable]="p.from !== undefined"
+    (picked)="add(p, $event)"
+    (connectExisting)="p.from && connectFrom(p.from, p.opener)"
+    (cancelled)="close(p)"
+  />
+}
+@if (connecting(); as c) {
+  <app-connect-picker
+    animate.leave="leaving"
+    [anchor]="c.anchor"
+    [label]="c.label"
+    [choices]="c.choices"
+    (picked)="connectTo(c, $event)"
+    (cancelled)="close(c)"
+  />
+}
+<app-workflow-conflict />

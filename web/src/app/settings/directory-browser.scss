@@ -1,0 +1,51 @@
+@use 'mixins' as *;
+
+.browser {
+  @include column(0.75rem);
+  width: min(40rem, calc(100vw - 4rem - 2px));
+  height: 70vh;
+}
+.location {
+  @include row(0.5rem);
+}
+.up,
+.go {
+  flex: none;
+}
+.path {
+  @include text-field(0.3rem 0.5rem);
+  @include mono;
+  flex: 1;
+  min-width: 0;
+}
+.folders {
+  @include plain-list;
+  @include scroll-rest;
+  padding: 0.25rem;
+  border: 1px solid var(--divider);
+  border-radius: 4px;
+
+  button {
+    @include ghost-button(0.35rem 0.5rem);
+    display: block;
+    width: 100%;
+    text-align: left;
+  }
+}
+.file,
+.more,
+.empty {
+  padding: 0.35rem 0.5rem;
+  opacity: 0.6;
+  overflow-wrap: anywhere;
+}
+.empty {
+  opacity: 0.7;
+}
+.error {
+  margin: 0;
+  color: var(--error-text);
+}
+.actions {
+  @include button-row;
+}

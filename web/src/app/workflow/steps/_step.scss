@@ -1,0 +1,47 @@
+// What the step bodies share: `@use 'step' as *;` in the styles of a component in this folder.
+@use 'mixins' as *;
+
+/// The inside of a step: a column of settings.
+@mixin step-body {
+  @include column(0.3rem);
+
+  // A body shown on a composite for its live preview alone (PreviewedStep): the preview, with no room of its
+  // own among the composite's settings, and nothing else of it.
+  @at-root :host(.preview-only) {
+    display: contents;
+
+    > :not(.preview) {
+      display: none !important;
+    }
+  }
+}
+
+/// A remark among the settings.
+@mixin step-note {
+  margin: 0;
+  opacity: 0.7;
+}
+
+/// A button among the settings, as wide as its label.
+@mixin step-button {
+  @include outline-button(0.1rem 0.4rem);
+  align-self: flex-start;
+}
+
+/// The live preview of a step (PreviewedStep): beside the step and over what is there, so that opening it
+/// moves nothing on the canvas.
+@mixin step-preview {
+  @include raised(var(--shadow-popup));
+  position: absolute;
+  top: 0;
+  left: calc(100% + 0.75rem);
+  box-sizing: border-box;
+  width: 42rem;
+  padding: 0.5rem;
+  cursor: default;
+
+  p {
+    margin: 0;
+    opacity: 0.7;
+  }
+}

@@ -1,0 +1,87 @@
+@let said = problems();
+<app-field
+  name="singleExpression"
+  [field]="singleField"
+  [value]="settings().singleExpression"
+  (commit)="setParam('singleExpression', $event)"
+/>
+@for (box of channelBoxes(); track box.id) {
+  <!-- inside a composite: the toggle that shows this expression on the composite step -->
+  <app-hoist-row [name]="box.id" [label]="'Expression ' + box.label" />
+  <app-expression-box
+    [name]="box.id"
+    [label]="box.label"
+    [title]="box.title"
+    [rows]="3"
+    [placeholder]="'I1'"
+    [value]="kept(box.id)"
+    [problems]="said[box.id]"
+    (draft)="draft(box.id, $event)"
+    (commit)="commit(box.id, $event)"
+    (focused)="focusBox(box.id)"
+  />
+}
+<app-hoist-row name="parameters" label="Parameters" />
+<app-expression-box
+  name="parameters"
+  label="Parameters"
+  title="Parameters: name=value, separated by commas, each name put into the expressions as its value"
+  placeholder="k=0.5, f=0.8"
+  [rows]="1"
+  [value]="kept('parameters')"
+  [problems]="said.parameters"
+  (draft)="draft('parameters', $event)"
+  (commit)="commit('parameters', $event)"
+  (focused)="focusBox('parameters')"
+/>
+<!-- inside a composite: each parameter that is a number can be a number of the composite, set there by itself -->
+@for (constant of constants(); track constant.name) {
+  <div class="constant">
+    <app-hoist-row name="parameters" [parameter]="constant.name" [label]="constant.name" />
+    <app-hoist-range name="parameters" [parameter]="constant.name" />
+  </div>
+}
+
+<button
+  type="button"
+  class="more"
+  [attr.aria-expanded]="listing()"
+  title="The images, functions, statistics and operators of Siril's PixelMath: choose one to put it at the caret"
+  (click)="listing.set(!listing())"
+>
+  <span [attr.data-icon]="listing() ? 'expand_more' : 'chevron_right'" aria-hidden="true"></span>
+  Functions
+</button>
+@if (listing()) {
+  <app-pixelmath-functions [images]="images()" (insert)="insert($event)" />
+}
+
+<app-field name="rescale" [field]="rescaleField" [value]="values()['rescale']" (commit)="setParam('rescale', $event)" />
+@if (settings().rescale) {
+  <div class="under" role="group" [attr.aria-label]="rescaleField.label">
+    @for (end of ends; track end.id) {
+      <app-field [name]="end.id" [field]="end.field" [value]="values()[end.id]" (commit)="setParam(end.id, $event)" />
+    }
+  </div>
+}
+
+@if (previewing()) {
+  <aside class="preview">
+    <app-live-follow [targets]="followers()" [(chosen)]="following" [chain]="followed()" [first]="ownName()" />
+    @if (followed()) {
+    } @else if (source()) {
+      <app-pixelmath-preview
+        [images]="previewImages()"
+        [mask]="mask()"
+        [masked]="masked()"
+        [inverted]="inverted()"
+        [settings]="settings()"
+      />
+    } @else {
+      <p>
+        There is no picture of the image arriving on I1 yet. Generate the step before this one (or connect one) to see the expressions
+        worked out as you type them.
+      </p>
+    }
+  </aside>
+}

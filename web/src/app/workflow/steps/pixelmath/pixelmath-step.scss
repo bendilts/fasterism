@@ -1,0 +1,31 @@
+@use '../step' as *;
+
+:host {
+  @include step-body;
+  min-width: 20rem;
+}
+.more {
+  @include step-button;
+}
+.changed {
+  opacity: 0.7;
+}
+/* what belongs to a switch, under it while it is on */
+.under {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding-left: 0.6rem;
+  margin-left: 0.45rem;
+  border-left: 1px solid var(--border);
+}
+.preview {
+  @include step-preview;
+}
+/* a parameter that is a number, inside a composite: whether the composite shows it, and the ends of its slider there */
+.constant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding-left: 0.6rem;
+}

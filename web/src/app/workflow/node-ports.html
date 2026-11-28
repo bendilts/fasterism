@@ -1,0 +1,45 @@
+<ul class="inputs">
+  @for (port of ports().inputs; track port.id) {
+    <li
+      [class.fileset]="port.kind === 'fileset'"
+      [class.mappable]="port.mappable"
+      [class.optional]="port.optional"
+      [class.eligible]="link()?.eligible(port.id)"
+      [class.target]="link()?.target(port.id)"
+      [class.warned]="link()?.warned(port.id)"
+      [class.blocked]="link()?.blocked(port.id)"
+      [attr.data-port]="port.id"
+      [title]="inputTitle(port)"
+    >
+      <span class="dot" [class.named]="written(carried()?.inputs?.[port.id])" [class.linking]="link()?.anchor === port.id">{{
+        written(carried()?.inputs?.[port.id])
+      }}</span
+      >{{ port.label }}
+    </li>
+  }
+</ul>
+<ul class="outputs">
+  @for (port of ports().outputs; track port.id) {
+    <li
+      [class.fileset]="port.kind === 'fileset'"
+      [class.eligible]="link()?.eligible(port.id)"
+      [class.target]="link()?.target(port.id)"
+      [class.blocked]="link()?.blocked(port.id)"
+      [attr.data-port]="port.id"
+      [title]="outputTitle(port)"
+    >
+      {{ port.label
+      }}<button
+        type="button"
+        class="dot"
+        [class.named]="written(carried()?.outputs?.[port.id])"
+        [class.linking]="link()?.anchor === port.id"
+        [attr.aria-label]="'Output ' + port.label + ' of ' + name() + ': connect'"
+        (pointerdown)="startLink(port.id, $event)"
+        (click)="clicked(port.id, $event)"
+      >
+        {{ written(carried()?.outputs?.[port.id]) }}
+      </button>
+    </li>
+  }
+</ul>

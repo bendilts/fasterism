@@ -1,0 +1,119 @@
+// Every colour of the app, as custom properties on the root: components name these, never a colour of their
+// own. A new colour gets a name here first.
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  --font-mono: ui-monospace, monospace;
+
+  /*
+   * What is active, selected or the thing to press; what went wrong; what went right. As they stand, these are
+   * for marks: a border, an outline, a dot, a line (which need 3:1 against what is around them). Text needs
+   * 4.5:1, which these do not have either way round, so:
+   *   - a fill with text on it (--on-color) is --accent-strong, --history-strong or --error (darker still
+   *     under the pointer, never lighter);
+   *   - text in one of these colours, on a surface, is --accent-text, --error-text or --done-text: darker
+   *     than the mark where the surfaces are light, lighter where they are dark.
+   */
+  --accent: #3d8bd9;
+  --accent-strong: color-mix(in srgb, var(--accent) 85%, #000);
+  /* A fill of --accent-strong under the pointer. */
+  --accent-stronger: color-mix(in srgb, var(--accent) 70%, #000);
+  --accent-text: light-dark(color-mix(in srgb, var(--accent) 75%, #000), color-mix(in srgb, var(--accent) 85%, #fff));
+  --error: #cd4558;
+  --error-text: light-dark(color-mix(in srgb, var(--error) 85%, #000), color-mix(in srgb, var(--error) 70%, #fff));
+  /* What is allowed but not advised: a line that brings a step the kind of image it is not meant for by convention. */
+  --warning: #d98a1c;
+  /* the gold of the f/ in the name mark (docs/brand) */
+  --brand-gold: light-dark(#a87418, #d9a43c);
+  --warning-text: light-dark(color-mix(in srgb, var(--warning) 70%, #000), color-mix(in srgb, var(--warning) 85%, #fff));
+  /* Text on a fill of --warning, which is too light for --on-color. */
+  --on-warning: #000;
+  --done: #2a9d5c;
+  --done-text: light-dark(color-mix(in srgb, var(--done) 75%, #000), color-mix(in srgb, var(--done) 85%, #fff));
+  /* The past: an earlier version of the workflow on the canvas, and what goes with looking at one. */
+  --history: #b7791f;
+  --history-strong: color-mix(in srgb, var(--history) 80%, #000);
+  /* A fill of --history-strong under the pointer. */
+  --history-stronger: color-mix(in srgb, var(--history) 65%, #000);
+  /* Text and symbols on a fill: of --accent-strong, --history-strong or --error. */
+  --on-color: #fff;
+
+  /* Surfaces: the page, a raised surface on it (a step, a popup), and the canvas the steps lie on. */
+  --page: Canvas;
+  --text: CanvasText;
+  --panel: light-dark(#fff, #25272b);
+  --canvas: light-dark(#f1f2f4, #18191b);
+
+  /* Greys, translucent so that they work on any surface in either scheme. Fills, from faintest... */
+  --fill-faint: #8881; /* a text box */
+  --fill: #8882; /* a title bar */
+  --fill-hover: #8883; /* a quiet button under the pointer, or pressed */
+  /* ...and lines. */
+  --divider: #8884; /* between regions */
+  --border: #8886; /* around a control or a raised surface */
+  --border-strong: #8888; /* around something empty: a dot not filled yet, a place to add to */
+  --muted: #888; /* a symbol that should not stand out */
+
+  /* Behind a picture of an image, where it does not fill its frame: the sky is black. */
+  --picture: #000;
+
+  /* The curves of a curves step, by what each works on: the colour channels, then CIE a*, b*, c*, hue and saturation. */
+  --channel-red: #e5484d;
+  --channel-green: #3fae5a;
+  --channel-blue: #4a8fe8;
+  --channel-a: #c2569a;
+  --channel-b: #c9a227;
+  --channel-chroma: #8a63d2;
+  --channel-hue: #e07b39;
+  --channel-saturation: #2aa9a0;
+
+  /* The colours a frame on the canvas can be (shared/src/workflow/layout.ts, FRAME_COLOURS): its title in full, its shade a tint. */
+  --frame-red: #cf4a4f;
+  --frame-orange: #cf7a2c;
+  --frame-yellow: #a98a14;
+  --frame-green: #35975a;
+  --frame-teal: #1f978f;
+  --frame-blue: #3f81d6;
+  --frame-purple: #8460c9;
+  --frame-grey: #74797f;
+
+  /* On the picture of a crop step: what darkens the part that is cut away, and the frame and grips of what is kept. */
+  --crop-shade: #000a;
+  --crop-frame: #fff;
+  --crop-frame-edge: #0009;
+
+  /* The lines between the ports of the steps. */
+  --line: light-dark(#5b6472, #9aa3b2);
+
+  /* Shadows, by how far above the page the thing is. */
+  --shadow-step: 0 1px 4px #0003;
+  --shadow-raised: 0 2px 8px #0004;
+  --shadow-menu: 0 4px 16px #0004;
+  --shadow-popup: 0 8px 32px #0006;
+  /* What dims the page behind a modal dialog. */
+  --backdrop: #0008;
+
+  /*
+   * Motion (docs/editor.md, "Motion"): how long a change of state takes on screen, and how it eases. Every
+   * transition and animation takes its time from these, so that turning them to nothing (below) is all it takes
+   * to do without. Fast: what answers the pointer (a colour under it). The middle one: what appears, goes or
+   * moves. Slow: what moves far (a panel from the window's edge).
+   */
+  --motion-fast: 110ms;
+  --motion: 170ms;
+  --motion-slow: 230ms;
+  /* How wide the panels on the right are: theirs to be, and the app shell's to slide them by (app.scss). */
+  --saves-panel-width: 20rem;
+  --runs-panel-width: 22rem;
+  /* Arriving: quick at first, settling in. Leaving: the other way round. */
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --ease-in: cubic-bezier(0.5, 0, 0.9, 0.4);
+}
+/* Who asked their system for less motion gets every state at once (motion.ts does the same for what a script moves). */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion: 0ms;
+    --motion-slow: 0ms;
+  }
+}

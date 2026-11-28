@@ -1,0 +1,107 @@
+<header>
+  <div class="brand">
+    <h1>
+      <a routerLink="/" aria-label="Fasterism" title="Fasterism"
+        ><img src="icon.svg" alt="" width="24" height="24" /><span class="wordmark" aria-hidden="true"
+          ><span class="aperture">f/</span>asterism</span
+        ></a
+      >
+    </h1>
+    @let up = backend();
+    @if (up) {
+      <span class="status ok">{{ up }}</span>
+    } @else if (up === null) {
+      <span class="status down">backend not answering</span>
+    }
+  </div>
+  <!-- the middle of the header is the open workflow's; it is kept when there is none, so that the rest stays where it is -->
+  <div class="middle">
+    @if (editing()) {
+      <app-workflow-title />
+    }
+  </div>
+  <div class="actions">
+    <!-- one control of two parts: the left generates the selected steps, the right everything -->
+    <div class="split" role="group" aria-label="Generate">
+      <button
+        type="button"
+        class="generate"
+        [disabled]="selected() === 0"
+        [title]="
+          selected() === 0
+            ? 'Select the steps to generate'
+            : selected() === 1
+              ? 'Generate the selected step'
+              : queued() === selected()
+                ? 'Generate the ' + selected() + ' selected steps, one after another'
+                : queued() === 1
+                  ? 'Generate the ' + selected() + ' selected steps at once: the last of them, which reads the others'
+                  : 'Generate the ' +
+                    selected() +
+                    ' selected steps as ' +
+                    queued() +
+                    ' generations: a step that another one reads is generated with it'
+        "
+        (click)="generations.generate()"
+      >
+        <span data-icon="play_arrow" aria-hidden="true"></span> Generate{{ selected() > 1 ? ' (' + selected() + ')' : '' }}
+      </button>
+      <button
+        type="button"
+        class="all"
+        [disabled]="sinks() === 0"
+        [title]="
+          sinks() === 0
+            ? 'There is nothing to generate'
+            : sinks() === 1
+              ? 'Generate everything: the last step of the workflow and all that leads to it, from wherever you are in it'
+              : 'Generate everything: the ' + sinks() + ' steps of the workflow that nothing else reads, and all that leads to them'
+        "
+        (click)="generations.generateAll()"
+      >
+        <span data-icon="playlist_play" aria-hidden="true"></span> All
+      </button>
+    </div>
+    <app-main-menu
+      [workflowOpen]="editing() && file.path() !== undefined"
+      [compositeSelected]="editing() && saver.candidate() !== undefined"
+      (saveComposite)="saver.save()"
+    />
+  </div>
+</header>
+<div class="body" [style.--claude-panel-width.px]="claude.width()">
+  @if (claude.shown() && claude.enabled() !== false && setup.complete()) {
+    <!-- hidden, not taken away, when it is closed: Claude goes on, and is as it was when it is opened again -->
+    <app-claude-terminal />
+  }
+  <main>
+    <router-outlet />
+  </main>
+  @if (side(); as which) {
+    <!-- the one panel on the right: it slides in and out as a whole, and what is in it is changed where it is -->
+    <div class="side" [class.saves]="which === 'saves'" [class.runs]="which === 'runs'" animate.enter="arriving" animate.leave="leaving">
+      @if (which === 'saves') {
+        <app-workflow-history />
+      } @else {
+        <app-execution-history />
+      }
+    </div>
+  }
+</div>
+@if (file.unsavedQuestion(); as problem) {
+  <!-- asked before the editor is left with changes that could not be saved; Escape, or a click outside, is to stay -->
+  <app-modal label="This workflow is not saved" (dismissed)="file.stay()">
+    <div class="unsaved">
+      <h2>This workflow is not saved</h2>
+      <p>
+        The last changes to “{{ store.document().title }}” could not be saved, and are lost if you leave now. Saving is still being tried.
+      </p>
+      <p class="why">{{ problem }}</p>
+      <div class="buttons">
+        <button type="button" class="danger" (click)="file.abandon()">Leave and lose the changes</button>
+        <button type="button" class="primary" autofocus (click)="file.stay()">Stay</button>
+      </div>
+    </div>
+  </app-modal>
+}
+<app-save-composite />

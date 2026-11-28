@@ -1,0 +1,49 @@
+@use 'mixins' as *;
+
+@mixin filled($color) {
+  border-color: $color;
+  background: $color;
+}
+
+:host {
+  @include dot(var(--border-strong));
+  display: block;
+  /* from one state to the next (queued, working, done) over a moment */
+  transition:
+    background-color var(--motion),
+    border-color var(--motion);
+}
+:host([data-status='working']) {
+  @include filled(var(--accent));
+  animation: pulse 1.1s ease-in-out infinite;
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+}
+:host([data-status='stale']) {
+  @include filled(var(--muted));
+}
+:host([data-status='queued']) {
+  border-color: var(--accent);
+}
+:host([data-status='cached']) {
+  border-color: var(--done);
+}
+:host([data-status='completed']) {
+  @include filled(var(--done));
+}
+:host([data-status='skipped']) {
+  height: 2px;
+  border-width: 1px;
+  border-radius: 1px;
+}
+:host([data-status='error']) {
+  @include filled(var(--error));
+}
+@keyframes pulse {
+  50% {
+    opacity: 0.35;
+    transform: scale(0.8);
+  }
+}

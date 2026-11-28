@@ -1,0 +1,20 @@
+// The z-index of everything that has one.
+//
+// The canvas, bottom to top: the cells; the gaps between neighbouring steps; the lines (drawn over the empty
+// cells, so that a line can be clicked, and under the steps); the steps and the + of a gap; where dragged steps
+// (a selected one over the others, so that what it shows beside itself, the preview of a curves step, is not
+// under its neighbours); where dragged steps would land; the line being dragged and the handles of the selected
+// one; the selection rectangle.
+$gap: 1;
+$lines: 2;
+$step: 3;
+$selected-step: 4;
+$drop: 5;
+$link: 6;
+$marquee: 7;
+
+// Above the canvas: what floats over the page (a menu, a message next to the pointer), then the tool picker
+// over what catches the clicks outside it. A modal dialog needs none: the browser draws it in its top layer.
+$floating: 10;
+$picker-backdrop: 20;
+$picker: 21;

@@ -1,0 +1,25 @@
+@use 'mixins' as *;
+
+:host {
+  @include row(0.15rem);
+  @include divider;
+  padding: 0.25rem 1rem;
+  font-size: 0.85rem;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+button {
+  @include ghost-button(0.15rem 0.4rem);
+  color: var(--accent-text);
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.separator {
+  opacity: 0.5;
+}
+.current {
+  padding: 0.15rem 0.4rem;
+  font-weight: 600;
+}

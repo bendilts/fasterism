@@ -1,0 +1,7 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": { "outDir": "dist", "rootDir": "src", "sourceMap": true, "tsBuildInfoFile": "dist/.tsbuildinfo" },
+  "include": ["src/**/*.ts"],
+  // Built with `tsc -b`: shared/ is compiled first (to shared/dist), then this project against its declarations.
+  "references": [{ "path": "../shared/tsconfig.build.json" }]
+}

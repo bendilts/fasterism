@@ -1,0 +1,28 @@
+@use 'mixins' as *;
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  @include divider;
+}
+[role='tab'] {
+  @include ghost-button(0.45rem 0.75rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  border-radius: 4px 4px 0 0;
+  opacity: 0.75;
+
+  &[aria-selected='true'] {
+    border-bottom-color: var(--accent);
+    color: var(--accent-text);
+    font-weight: 600;
+    opacity: 1;
+  }
+}
+.problem {
+  color: var(--error-text);
+}

@@ -1,0 +1,193 @@
+@let f = field();
+@switch (f.type) {
+  @case ('boolean') {
+    <input type="checkbox" #box [checked]="value() === true" (change)="commit.emit(box.checked)" />
+  }
+  @case ('number') {
+    @if (scaled(); as by) {
+      <!-- a scale of the step's own (FieldInput.scaled): the slider between the label and the box, as any slider is -->
+      <div class="slider">
+        <span class="track">
+          <app-scaled-slider
+            [label]="by.label ?? f.label"
+            [hint]="by.hint"
+            [value]="numberOf(f)"
+            [at]="by.scale.at"
+            [place]="by.scale.place"
+            (draft)="scaledExact.value = '' + $event; draft.emit($event)"
+            (commit)="commit.emit($event)"
+          />
+        </span>
+        <input
+          type="number"
+          #scaledExact
+          [class.long]="long(f)"
+          [value]="value()"
+          [attr.min]="f.min"
+          [attr.max]="f.max"
+          [attr.step]="stepOf(f)"
+          (change)="commitNumber(f, scaledExact)"
+        />
+      </div>
+    } @else if (f.slider?.scale === 'log') {
+      <!-- a value over orders of magnitude: written as a coefficient and a power of ten, beside a slider on which every tenfold is as long -->
+      @let written = scientificOf(f);
+      @let powers = exponentsOf(f);
+      <div class="slider log">
+        <span class="track">
+          <input
+            type="range"
+            #logRange
+            min="0"
+            [max]="logSteps"
+            step="1"
+            [attr.aria-label]="f.label + ', on a logarithmic scale'"
+            [attr.aria-valuetext]="value()"
+            [value]="logThumb(f)"
+            (input)="slideLog(f, logRange, coefficient, exponent)"
+            (change)="commitLog(f, logRange, coefficient, exponent)"
+          />
+        </span>
+        <span class="scientific">
+          <input
+            type="number"
+            #coefficient
+            class="coefficient"
+            min="1"
+            max="9.99"
+            step="0.01"
+            [attr.aria-label]="f.label + ', coefficient'"
+            [value]="written.coefficient"
+            (change)="commitScientific(f, coefficient, exponent)"
+          />
+          <span class="times" aria-hidden="true">× 10</span>
+          <input
+            type="number"
+            #exponent
+            class="exponent"
+            step="1"
+            [attr.min]="powers.low"
+            [attr.max]="powers.high"
+            [attr.aria-label]="f.label + ', power of ten'"
+            [value]="written.exponent"
+            (change)="commitScientific(f, coefficient, exponent)"
+          />
+        </span>
+      </div>
+    } @else if (f.slider) {
+      @let detent = detentAt(f);
+      @let ends = endsOf(f);
+      <div class="slider">
+        <span class="track" [class.marked]="detent !== undefined" [style.--detent]="detent">
+          <!-- the range before the value (properties, set in this order): a value is fitted to the range there is when it is set -->
+          <input
+            type="range"
+            #range
+            [attr.aria-label]="f.label"
+            [min]="ends.min"
+            [max]="ends.max"
+            [step]="sliderStep(f)"
+            [value]="value()"
+            (pointerdown)="grab()"
+            (input)="slide(f, range, exact)"
+            (change)="commitSlider(f, range)"
+          />
+        </span>
+        <input
+          type="number"
+          #exact
+          [class.long]="long(f)"
+          [value]="value()"
+          [attr.min]="f.min"
+          [attr.max]="f.max"
+          [attr.step]="stepOf(f)"
+          (change)="commitNumber(f, exact)"
+        />
+      </div>
+    } @else {
+      <input
+        type="number"
+        #number
+        [value]="value()"
+        [attr.min]="f.min"
+        [attr.max]="f.max"
+        [attr.step]="stepOf(f)"
+        (change)="commitNumber(f, number)"
+      />
+    }
+  }
+  @case ('string') {
+    @if (f.chooser === 'directory') {
+      <div class="with-button">
+        <input type="text" #text [value]="value()" (change)="commit.emit(text.value)" />
+        <button type="button" class="browse" (click)="browsing.set(true)">Browse…</button>
+      </div>
+      @if (browsing()) {
+        <app-directory-browser (chosen)="choose($event)" (cancelled)="browsing.set(false)" />
+      }
+    } @else {
+      <input type="text" #text [value]="value()" (change)="commit.emit(text.value)" />
+    }
+  }
+  @case ('enum') {
+    <select #select (change)="commit.emit(select.value)">
+      @if (!offers(f)) {
+        <!-- what it holds is none of the options: nothing is shown as chosen, and any of them can be -->
+        <option value="" selected disabled hidden></option>
+      }
+      @for (option of f.options; track option.value) {
+        <option [value]="option.value" [selected]="option.value === value()">
+          {{ option.label }}
+        </option>
+      }
+    </select>
+  }
+  @case ('numbers') {
+    <input type="text" #list placeholder="numbers, separated by commas" [value]="numbersText()" (change)="commitNumbers(list)" />
+  }
+  @case ('table') {
+    @let columns = columnsOf(f);
+    @if (rows().length > 0) {
+      <div class="table" data-drag="own">
+        <table>
+          <thead>
+            <tr>
+              @for (column of columns; track column.id) {
+                <th>{{ column.field.label }}</th>
+              }
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track $index; let index = $index) {
+              <tr>
+                @for (column of columns; track column.id) {
+                  <td>
+                    <app-field-input [field]="column.field" [value]="row[column.id]" (commit)="setCell(index, column.id, $event)" />
+                  </td>
+                }
+                <td>
+                  <button type="button" class="remove" aria-label="Remove row" (click)="removeRow(index)">
+                    <span data-icon="close" aria-hidden="true"></span>
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <button type="button" class="add-row" (click)="addRow(f)"><span data-icon="add" aria-hidden="true"></span> Add row</button>
+  }
+  @case ('json') {
+    <textarea
+      #json
+      rows="3"
+      spellcheck="false"
+      [class.bad]="badJson()"
+      [attr.aria-invalid]="badJson()"
+      [value]="jsonText()"
+      (change)="commitJson(json.value)"
+    ></textarea>
+  }
+}

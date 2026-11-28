@@ -1,0 +1,6 @@
+dist/
+.angular/
+node_modules/
+package-lock.json
+# prose and its wide tables are laid out by hand
+*.md

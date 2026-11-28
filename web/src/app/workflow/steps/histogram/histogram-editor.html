@@ -1,0 +1,123 @@
+@let traces = arrivingPaths();
+<div class="plots" data-drag="own">
+  <svg class="plot result" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Histogram of the result">
+    @for (trace of resultPaths(); track trace.id) {
+      <path class="trace" [attr.d]="trace.d" [style.--trace]="trace.color" />
+    }
+  </svg>
+  <svg
+    #plot
+    class="plot arriving"
+    [class.pannable]="zoom() > 1"
+    viewBox="0 0 100 100"
+    preserveAspectRatio="none"
+    role="img"
+    aria-label="Histogram of the image arriving, with the transfer curve"
+    (pointerdown)="onPlotDown($event)"
+    (pointermove)="onPlotMove($event)"
+    (pointerup)="onPlotUp()"
+    (pointercancel)="onPlotUp()"
+    (pointerleave)="cursor.set(undefined)"
+  >
+    @for (trace of traces; track trace.id) {
+      <path class="trace" [attr.d]="trace.d" [style.--trace]="trace.color" />
+    }
+    @for (line of lines(); track line.id) {
+      <line class="mark" [class.current]="line.id === active()" [attr.x1]="line.x" [attr.x2]="line.x" y1="0" y2="100" />
+    }
+    <polyline class="transfer" [attr.points]="transferLine()" />
+  </svg>
+  @if (traces.length === 0 && waiting()) {
+    <p class="waiting">{{ waiting() }}</p>
+  }
+  <div
+    #track
+    class="track"
+    [class.locked]="locked()"
+    [style.background-image]="gradient()"
+    (pointerdown)="grab($event)"
+    (pointermove)="onTrackMove($event)"
+    (pointerup)="release(true)"
+    (pointercancel)="release(false)"
+  >
+    @for (marker of markers(); track marker.id) {
+      <span
+        class="marker"
+        role="slider"
+        tabindex="0"
+        aria-orientation="horizontal"
+        aria-valuemin="0"
+        aria-valuemax="1"
+        [class]="marker.id"
+        [class.current]="marker.id === active()"
+        [class.off]="marker.off !== undefined"
+        [attr.data-marker]="marker.id"
+        [attr.aria-label]="marker.label"
+        [attr.aria-valuenow]="marker.value"
+        [attr.aria-valuetext]="marker.text"
+        [attr.aria-disabled]="locked()"
+        [title]="marker.text + (marker.off ? ' (out of sight to the ' + marker.off + ')' : '')"
+        [style.left.%]="marker.at * 100"
+        (focus)="active.set(marker.id)"
+        (keydown)="onKey($event, marker.id)"
+      ></span>
+    }
+  </div>
+</div>
+
+<div class="row">
+  <div class="group" role="group" aria-label="Zoom of the arriving histogram">
+    <button type="button" aria-label="Zoom out" title="Zoom out" [disabled]="zoom() === 1" (click)="zoomBy(0.5)">
+      <span data-icon="zoom_out" aria-hidden="true"></span>
+    </button>
+    <button
+      type="button"
+      aria-label="Zoom in"
+      title="Zoom in, about the marker used last"
+      [disabled]="zoom() >= maxZoom"
+      (click)="zoomBy(2)"
+    >
+      <span data-icon="zoom_in" aria-hidden="true"></span>
+    </button>
+    <button type="button" aria-label="Show what is to the left" title="Left" [disabled]="view().from <= 0" (click)="pan(-0.5)">
+      <span data-icon="chevron_left" aria-hidden="true"></span>
+    </button>
+    <button type="button" aria-label="Show what is to the right" title="Right" [disabled]="view().to >= 1" (click)="pan(0.5)">
+      <span data-icon="chevron_right" aria-hidden="true"></span>
+    </button>
+  </div>
+  <button
+    type="button"
+    class="text"
+    title="Dark end: enlarge the part of the histogram that holds the image. On a linear image that is the first few hundredths, where the markers have to go"
+    [disabled]="traces.length === 0"
+    (click)="toDarkEnd()"
+  >
+    Dark end
+  </button>
+  <button
+    type="button"
+    class="text"
+    aria-label="Zoom of the arriving histogram: back to the whole of it"
+    title="Show the whole histogram"
+    [disabled]="zoom() === 1"
+    (click)="resetZoom()"
+  >
+    {{ zoom() }}×
+  </button>
+  <label class="check" title="Logarithmic heights: shows the few bright pixels beside the many of the sky">
+    <input type="checkbox" #log [checked]="logarithmic()" (change)="logarithmic.set(log.checked)" /> Log
+  </label>
+  <ng-content />
+  <span class="readout">
+    @if (cursor(); as at) {
+      {{ at.toFixed(5) }}
+    }
+  </span>
+</div>
+
+@if (clipping(); as c) {
+  <p class="clipped" role="status">
+    Clipped to black: {{ c.shadows }}, to white: <span [class.caution]="c.any">{{ c.highlights }}</span> of the {{ c.what }}.
+  </p>
+}

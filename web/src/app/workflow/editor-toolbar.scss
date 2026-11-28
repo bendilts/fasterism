@@ -1,0 +1,79 @@
+@use 'mixins' as *;
+
+:host {
+  @include divider;
+  display: flex;
+  gap: 0.25rem;
+  padding: 0.3rem 1rem;
+}
+/* The two ends: what is laid out from the left, and what is at the right (each goes with the panel at its side). */
+.start,
+.end {
+  display: flex;
+  gap: 0.25rem;
+}
+.end {
+  margin-left: auto;
+}
+button {
+  @include ghost-button(0.2rem 0.6rem);
+  flex: none;
+  white-space: nowrap;
+  @include dim-when-disabled;
+  font-size: 0.85rem;
+}
+/*
+ * The buttons of the panels, at the two ends: not things done to the workflow, as the rest are, so each is
+ * a little box of its own (a line around it, an icon and no words), set off from its neighbours.
+ */
+.panel {
+  @include row(0.25rem);
+  /* (as tall as the buttons without a line) */
+  padding: calc(0.2rem - 1px) 0.45rem;
+  border: 1px solid var(--border);
+
+  img {
+    display: block;
+    width: 1.05em;
+    height: 1.05em;
+  }
+}
+.start .panel {
+  margin-right: 0.5rem;
+}
+// switches: pressed while their panel is open, while the help is on
+.panel.on,
+.help.on {
+  border-color: var(--accent);
+  background: translucent(var(--accent), 20%);
+}
+/* How many generations are queued or running, on the button that shows them. */
+.badge {
+  display: inline-block;
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 0.6rem;
+  background: var(--accent-strong);
+  color: var(--on-color);
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-align: center;
+  @include appear(pop-in);
+
+  &.leaving {
+    @include leave(pop-out);
+  }
+}
+.zoom {
+  display: flex;
+  margin-right: 0.5rem;
+
+  .level {
+    min-width: 3.2rem;
+    font-variant-numeric: tabular-nums;
+
+    &:disabled {
+      opacity: 1;
+    }
+  }
+}

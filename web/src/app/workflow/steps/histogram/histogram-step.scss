@@ -1,0 +1,29 @@
+@use 'mixins' as *;
+@use '../step' as *;
+@use '../curves/controls' as *;
+
+@include curve-controls;
+
+:host {
+  @include step-body;
+  gap: 0.35rem;
+}
+.notice {
+  @include step-note;
+}
+.caution {
+  margin: 0;
+  color: var(--history);
+}
+.preview {
+  @include step-preview;
+
+  /* the control, where the step itself is not shown (on a composite): the column the step's body is */
+  .control {
+    @include column(0.35rem);
+    margin-bottom: 0.5rem;
+  }
+  .caution {
+    opacity: 1;
+  }
+}

@@ -1,0 +1,78 @@
+---
+tool: tool_app_reducestars
+title: Separate stars
+summary: Separates the stars from the image, starless image and stars, and can make every star narrower and put it back. Needs StarNet.
+tier: full
+stage: either
+distribution: app
+reviewed: false
+sources:
+  - server/worker/ops_stars.py
+  - shared/src/tool/custom.ts
+  - shared/src/execution/linearity.ts
+  - https://siril.readthedocs.io/en/stable/processing/stars/starnet.html
+---
+
+## What it does
+
+Splits the image into a starless one and its stars with StarNet, narrows each star's profile about its own
+peak, and screens the narrowed stars back. The peak of every star is kept, so faint stars get smaller without
+vanishing. Besides the result it gives the starless image and the stars as they came out of the split.
+
+## Use it when
+
+- A stretch left the stars too big and they crowd the subject.
+- A dense star field should recede behind a nebula.
+- Starless and stars are wanted anyway and the stars should come back smaller: one step in place of three.
+
+## Don't use it when
+
+- Stars are misshapen, not large: that is an optical fault for BlurXTerminator's `correct_only`, on linear
+  data.
+- StarNet is not installed: the step fails, saying so.
+
+## Where it goes
+
+Usually after the stretch, on the finished or nearly finished image, since star size is judged by eye there.
+On linear data with `linear` on, when the split is also what feeds separate stretches.
+
+## Settings that matter
+
+- `factor` (Star size factor): the width of each star against what it was. 0.5, the default, halves it; 1
+  leaves stars alone. Judge by eye and take the mildest factor that calms the field: strong reduction leaves
+  stars that look pasted on.
+- `starRadius` (Largest star radius, px): how far from a pixel its star's peak is looked for. It should cover
+  the largest star to be shrunk; too large in a crowded field and faint stars are narrowed about a bright
+  neighbour's peak.
+- `saturation` (Star saturation): below 1 pulls the stars towards white. For narrowband palettes whose stars
+  are magenta or green.
+- `linear` (Linear input): must say whether the image is linear, as for StarNet. The step points it out when
+  the workflow knows.
+
+## What to expect
+
+The same picture with smaller stars and unchanged nebulosity. As long as StarNet takes, plus seconds. Where
+StarNet missed a star it is not shrunk; where it took a knot of nebula for a star, that knot shrinks too.
+
+## Gotchas
+
+- It is only as good as the split: check `out_starless` for leftovers and for bites out of the nebula.
+- The parts of a star farther from its peak than `starRadius` are not narrowed about that peak: a big star
+  keeps its outer halo, which can read as a ring. Raise `starRadius` for it.
+- The stars on `out_stars` are the unnarrowed ones, made to be screened onto `out_starless` (Blend images,
+  "Screen"); they are not the subtraction stars of the Star removal step.
+- Only one of the graphics-processor tools runs at a time.
+
+## Alternatives
+
+Star removal (`tool_siril_starnet`) or StarXTerminator, then separate work on the stars image (a gentler
+stretch, a curve) and Blend images to put them back: more control, more steps. Raising BlurXTerminator's
+`sharpen_stars` shrinks stars at the linear stage. Highlight protection in the hyperbolic stretch keeps them
+from growing in the first place.
+
+## In Fasterism
+
+Ports: `in_image` (one image or a set), `out_image`, `out_starless`, `out_stars`. No mask port. It needs
+StarNet set up for Siril (the Star removal card, "Getting it"); nothing else. All three outputs are of the
+kind of the image that arrived. It is the app's own arithmetic round StarNet, run through StarNet.py at a
+stride of 512 (the Star removal card).

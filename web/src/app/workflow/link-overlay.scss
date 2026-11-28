@@ -1,0 +1,30 @@
+@use 'drawing' as *;
+
+@include drawing;
+
+.preview {
+  @include line(var(--accent));
+  stroke-dasharray: 6 5;
+
+  &.blocked {
+    stroke: var(--error);
+    stroke-width: 3;
+  }
+  &.warned {
+    stroke: var(--warning);
+    stroke-width: 3;
+  }
+}
+.handle {
+  fill: var(--panel);
+  stroke: var(--accent);
+  stroke-width: 3;
+  pointer-events: all;
+  cursor: grab;
+  touch-action: none;
+  transition: fill var(--motion-fast);
+
+  &:hover {
+    fill: var(--accent);
+  }
+}

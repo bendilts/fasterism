@@ -1,0 +1,43 @@
+// What the parts of a curves control look like, in the control itself (CurveEditor) and in the steps that put
+// their own rows around it: `@use 'controls' as *;` and `@include curve-controls;` at the top of the styles.
+@use 'mixins' as *;
+
+@mixin curve-controls {
+  button {
+    @include outline-button(0 0.3rem);
+    @include dim-when-disabled;
+    min-width: 1.5rem;
+    height: 1.5rem;
+    line-height: 1;
+
+    &.on {
+      border-color: var(--accent);
+      background: translucent(var(--accent), 25%);
+    }
+  }
+  .row {
+    @include row(0.35rem);
+  }
+  .group {
+    @include row(2px);
+  }
+  label {
+    @include row(0.25rem);
+    flex: 1;
+    min-width: 0;
+  }
+  .check {
+    flex: none;
+  }
+  input[type='number'],
+  select {
+    @include text-field(0.1rem 0.25rem);
+    box-sizing: border-box;
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+  input[type='checkbox'] {
+    margin: 0;
+  }
+}

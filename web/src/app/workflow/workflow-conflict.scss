@@ -1,0 +1,24 @@
+@use 'mixins' as *;
+
+.conflict {
+  max-width: 30rem;
+
+  h2 {
+    margin: 0 0 0.75rem;
+    font-size: 1.1rem;
+  }
+  p {
+    margin: 0 0 0.75rem;
+    line-height: 1.4;
+  }
+  .buttons {
+    @include button-row;
+    margin-top: 1.25rem;
+  }
+  button {
+    @include outline-button(0.4rem 0.9rem);
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-color);
+  }
+}

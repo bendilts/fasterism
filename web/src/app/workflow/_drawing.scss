@@ -1,0 +1,29 @@
+// What the two drawings on the canvas share: the lines between the ports (lines.ts), and what is drawn over
+// the steps while one of them is dragged or selected (link-overlay.ts).
+@use 'mixins' as *;
+
+/// A drawing over the whole grid. Only what is drawn takes the pointer, never the drawing as a whole; and
+/// (`passive`) not even that while something is dragged, so that it is not in the way of what the pointer is over.
+@mixin drawing {
+  :host {
+    @include cover;
+    pointer-events: none;
+  }
+  :host(.passive) * {
+    pointer-events: none;
+  }
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+  }
+}
+
+/// A line from a port to a port.
+@mixin line($color) {
+  fill: none;
+  stroke: $color;
+  stroke-width: 2;
+  stroke-linecap: round;
+}

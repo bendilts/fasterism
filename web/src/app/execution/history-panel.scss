@@ -1,0 +1,53 @@
+@use 'mixins' as *;
+
+:host {
+  @include column;
+  @include divider(left);
+  /* (the app's shell slides it in and out, by this width: app.scss) */
+  width: var(--runs-panel-width);
+  min-width: 0;
+  height: 100%;
+  background: var(--canvas);
+}
+header {
+  @include row(0.25rem);
+  @include divider;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+}
+h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+button {
+  @include ghost-button(0.2rem 0.6rem);
+  @include dim-when-disabled;
+  font-size: 0.85rem;
+}
+.close {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.note {
+  @include divider;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  opacity: 0.8;
+
+  &.error {
+    color: var(--error-text);
+    opacity: 1;
+    white-space: pre-wrap;
+  }
+}
+.list {
+  @include column(0.5rem);
+  @include scroll-rest;
+  padding: 0.5rem;
+}
+.empty {
+  margin: 1rem 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.65;
+}

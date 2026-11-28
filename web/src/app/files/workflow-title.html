@@ -1,0 +1,31 @@
+<!-- the box is as wide as what is in it: the sizer holds the same text, unseen, and the box fills the sizer -->
+<span class="sizer" [attr.data-text]="(typed() ?? store.document().title) || 'Untitled workflow'">
+  <input
+    type="text"
+    class="workflow-title"
+    size="1"
+    #title
+    aria-label="Workflow title"
+    placeholder="Untitled workflow"
+    autocomplete="off"
+    spellcheck="false"
+    [value]="store.document().title"
+    [disabled]="store.readOnly() || file.path() === undefined"
+    title="Rename this workflow (its file is renamed with it)"
+    (change)="rename(title)"
+    (input)="typed.set(title.value); renameError.set(undefined)"
+    (keydown.enter)="title.blur()"
+  />
+</span>
+<span class="state">
+  @if (renameError(); as problem) {
+    <span class="status error" role="alert" [title]="problem">{{ problem }}</span>
+  } @else if (file.saveError(); as problem) {
+    <span class="status error" role="alert" [title]="problem">Not saved: {{ problem }}</span>
+    @if (!file.conflict()) {
+      <button type="button" (click)="file.retry()">Try again</button>
+    }
+  } @else if (file.path() !== undefined) {
+    <span class="status" role="status">{{ file.unsaved() ? 'Saving…' : 'Saved' }}</span>
+  }
+</span>

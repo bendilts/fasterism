@@ -1,0 +1,411 @@
+@use 'mixins' as *;
+
+/* As tall as its cell, which is as tall as the rows the step spans: the title bar and the ports always, and of the rest what fits. */
+:host {
+  @include raised(var(--shadow-step));
+  @include column;
+  flex: 1 1 0;
+  box-sizing: border-box;
+  min-height: 0;
+  position: relative;
+  width: 25rem;
+  font-size: 0.8rem;
+  /* selected, let go of, taken hold of: over a moment (docs/editor.md, "Motion") */
+  transition:
+    border-color var(--motion-fast),
+    box-shadow var(--motion-fast),
+    opacity var(--motion-fast);
+}
+header,
+app-node-ports,
+.more,
+.resize {
+  flex: none;
+}
+/* What is under the ports: cut off where the step ends. (A live preview beside the step is placed by the step, not by this box, and is not cut off.) */
+.content {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+/* Asked for all of it: the step is as tall as what is in it, over whatever is below, until it is no longer selected. */
+:host(.expanded) {
+  flex: 1 0 auto;
+  box-shadow: var(--shadow-raised);
+
+  .content {
+    flex: 1 0 auto;
+    overflow: visible;
+  }
+}
+/* The button for that, where the step ends: as wide as the step, so that what is cut off above it is seen to go on. */
+.more {
+  @include control;
+  @include divider(top);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.4rem;
+  border-width: 1px 0 0;
+  border-radius: 0;
+  background: var(--fill);
+  box-shadow: 0 -0.6rem 0.6rem -0.4rem var(--panel);
+  font-size: inherit;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--fill-hover);
+  }
+  /* how many of the settings it would show are not at their default: not to be overlooked */
+  .changed {
+    color: var(--accent-text);
+  }
+}
+/* The lower edge, dragged to make the step span more rows or fewer: a grip that is always there. */
+.resize {
+  display: grid;
+  place-items: center;
+  height: 0.55rem;
+  border-top: 1px solid var(--border);
+  border-radius: 0 0 7px 7px;
+  background: var(--fill);
+  cursor: ns-resize;
+  touch-action: none;
+  transition: background-color var(--motion-fast);
+
+  span {
+    width: 2.2rem;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border-strong);
+  }
+  &:hover,
+  :host(.resizing) & {
+    background: var(--accent);
+
+    span {
+      background: var(--on-color);
+    }
+  }
+}
+/* Selected (the editor says so): an outline in the accent colour. */
+:host(.selected) {
+  border-color: var(--accent);
+  box-shadow:
+    0 0 0 2px var(--accent),
+    var(--shadow-raised);
+}
+/* The keyboard is on the step itself: a ring a little way off, so that it shows around a selected step too. */
+:host(:focus-visible) {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 4px;
+}
+:host(:focus:not(:focus-visible)) {
+  outline: none;
+}
+/* Being dragged to another place: faint where it still is, and not in the way of what the pointer is over. */
+:host(.moving) {
+  opacity: 0.45;
+  pointer-events: none;
+}
+header {
+  @include row(0.4rem);
+  @include divider;
+  padding: 0.3rem 0.3rem 0.3rem 0.6rem;
+  min-height: 1.4rem;
+  border-radius: 7px 7px 0 0;
+  background: var(--fill);
+  cursor: grab;
+  /* a finger or a pen that drags here moves the step: the browser is not to scroll or zoom with it instead */
+  touch-action: none;
+}
+.title {
+  @include inline-field(0.1rem 0.2rem);
+  @include ellipsis;
+  flex: 1;
+  min-width: 0;
+  margin-left: -0.2rem;
+  font-weight: 600;
+}
+input.title {
+  border-color: var(--border);
+  cursor: text;
+
+  &::placeholder {
+    color: inherit;
+    opacity: 0.4;
+  }
+}
+/* The tool's name: always there, on the right, and looking the same whether the step has a name or not. */
+.tool {
+  flex: none;
+  opacity: 0.6;
+}
+/* A tool with something to say about it (ToolHelpTip): as the label of a setting says so (field.scss). */
+.tool.has-help {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+app-status-dot {
+  flex: none;
+  margin: 0 0.35rem;
+}
+/* Only on a selected step: bubbles on its upper right corner, half outside it, delete at the very corner. */
+.corner {
+  @include control;
+  position: absolute;
+  top: 0;
+  right: 0;
+  transform: translate(50%, -50%);
+  display: grid;
+  place-items: center;
+  width: 1.4rem;
+  height: 1.4rem;
+  padding: 0;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  box-shadow: var(--shadow-step);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  @include appear(pop-in, var(--motion-fast));
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+.delete:hover {
+  border-color: var(--error);
+  background: var(--error);
+  color: var(--on-color);
+}
+.regenerate {
+  right: 1.7rem;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-strong);
+    color: var(--on-color);
+  }
+}
+app-node-ports {
+  @include divider;
+}
+/* What the last run gave. Neither takes much room: a line is cut short (it is whole in its tooltip), the picture has one height, which a step that can show one has from the start. */
+.status {
+  @include plain-list;
+  @include divider;
+  padding: 0.3rem 0.6rem;
+
+  li {
+    @include ellipsis;
+    opacity: 0.8;
+  }
+  .failed {
+    color: var(--error-text);
+    opacity: 1;
+  }
+  /* A warning about what the step is brought: in the way of nothing, but not to be overlooked. */
+  .warning {
+    color: var(--warning-text);
+    opacity: 1;
+
+    [data-icon] {
+      margin-right: 0.25rem;
+    }
+    /* Said to assistive technology only: the symbol says it on screen. */
+    .hidden {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+.image {
+  @include divider;
+  display: block;
+  box-sizing: content-box;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  background: var(--picture);
+  cursor: zoom-in;
+
+  img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+  }
+}
+/* No picture (yet), on a step that can show one: its room is kept, with why there is none in it. */
+.image.none {
+  display: grid;
+  place-items: center;
+  margin: 0;
+  background: var(--fill);
+  cursor: inherit;
+  color: color-mix(in srgb, currentColor 55%, transparent);
+}
+/* On the picture of a step run over a set, which is of its first image: said on its lower left corner, taking no room of its own. */
+.first-of-set {
+  position: relative;
+  height: 0;
+  margin: 0;
+
+  span {
+    position: absolute;
+    left: 0.3rem;
+    bottom: calc(0.3rem + 1px);
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    background: var(--panel);
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+}
+/* On the picture of an image the step blew or crushed (image-health.ts): said on its lower right corner, taking no room of its own. */
+.trouble {
+  position: relative;
+  height: 0;
+
+  app-image-health {
+    position: absolute;
+    right: 0.3rem;
+    bottom: calc(0.3rem + 1px);
+    max-width: calc(100% - 0.6rem);
+  }
+}
+/* On the picture of a linear image, which was stretched for the screen: said on its upper right corner, from just above it, taking no room of its own. */
+.linear {
+  position: relative;
+  height: 0;
+  margin: 0;
+
+  span {
+    position: absolute;
+    right: 0.3rem;
+    top: 0.3rem;
+    padding: 0.1rem 0.4rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    background: var(--panel);
+    font-size: 0.75rem;
+    white-space: nowrap;
+    cursor: help;
+  }
+}
+/* The step's mask laid over the image arriving, where the picture was: nothing to open. */
+.image.masked {
+  cursor: inherit;
+}
+/* The switch for that, on the lower right corner of the picture (or of the room for one): it takes no room of its own. */
+.mask-switch {
+  position: relative;
+  height: 0;
+
+  button {
+    @include control;
+    @include dim-when-disabled(0.55);
+    position: absolute;
+    right: 0.3rem;
+    bottom: calc(0.3rem + 1px);
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    padding: 0;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    cursor: pointer;
+  }
+  button:hover:enabled {
+    background: var(--fill-hover);
+  }
+  /* on: red, as what it shows is */
+  button[aria-checked='true'] {
+    border-color: var(--error);
+    background: var(--error);
+    color: var(--on-color);
+  }
+}
+/* Which output's picture is shown, on a step that gave more than one image: a row of small choices under it. */
+.pictures {
+  @include divider;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.3rem 0.6rem;
+
+  button {
+    @include control;
+    padding: 0.05rem 0.4rem;
+    border: 1px solid var(--border);
+    background: var(--panel);
+    font-size: 0.8em;
+    cursor: pointer;
+  }
+  button:hover {
+    background: var(--fill-hover);
+  }
+  button[aria-checked='true'] {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-color);
+  }
+}
+.body {
+  padding: 0.5rem 0.6rem;
+}
+/* "Invert mask", which belongs to the mask more than to the body: ruled off from the body under it. */
+.mask-setting {
+  @include divider;
+  padding: 0.3rem 0.6rem;
+}
+/* "Open in Siril", on a step that is given an image: the button, and what there is to say about it. */
+.siril {
+  @include column(0.3rem);
+  @include divider(top);
+  padding: 0.4rem 0.6rem 0.5rem;
+}
+.open {
+  @include outline-button(0.1rem 0.4rem);
+  @include dim-when-disabled;
+  align-self: flex-start;
+}
+.note {
+  margin: 0;
+  opacity: 0.8;
+  overflow-wrap: anywhere;
+
+  &.failed {
+    color: var(--error-text);
+    opacity: 1;
+  }
+}
+/*
+ * An earlier version is on the canvas, to be looked at (the editor's grid says so): a step there is not
+ * renamed, deleted, dragged, connected or set. A body may still let the pointer at what only shows more (a
+ * composite step's button that opens it).
+ */
+:host-context(.readonly) {
+  header,
+  app-node-ports,
+  .mask-setting,
+  .body {
+    pointer-events: none;
+  }
+  header {
+    cursor: default;
+  }
+  .corner {
+    visibility: hidden;
+  }
+}

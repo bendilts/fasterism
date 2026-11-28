@@ -1,0 +1,212 @@
+@if (view(); as v) {
+  @let state = run();
+  <header title="Drag to move, double-click (or F2) to rename" (dblclick)="editing.set(true)">
+    @if (editing()) {
+      <input
+        class="title"
+        type="text"
+        #title
+        aria-label="Step name"
+        [value]="v.step.label ?? ''"
+        placeholder="Name"
+        (blur)="finishRename(title.value, true)"
+        (keydown.enter)="finishRename(title.value, true, true)"
+        (keydown.escape)="finishRename(title.value, false, true)"
+        (dblclick)="$event.stopPropagation()"
+      />
+    } @else {
+      <span class="title">{{ v.step.label }}</span>
+    }
+    <span class="tool" [appToolHelp]="tool()">{{ v.toolName }}</span>
+    <app-status-dot [status]="state.status.status" [label]="state.status.label" />
+  </header>
+  @if (selected() && !store.readOnly()) {
+    <button
+      type="button"
+      class="corner regenerate"
+      aria-label="Run step again"
+      title="Run again: throw away its cached result and generate it anew"
+      [disabled]="state.status.status === 'queued' || state.status.status === 'working'"
+      (click)="regenerate()"
+    >
+      <span data-icon="refresh" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="corner delete" aria-label="Delete step" title="Delete" (click)="remove()">
+      <span data-icon="delete" aria-hidden="true"></span>
+    </button>
+  }
+  @if (v.ports.inputs.length + v.ports.outputs.length > 0) {
+    <app-node-ports
+      [nodeId]="nodeId()"
+      [ports]="v.ports"
+      [carried]="v.carried"
+      [name]="v.step.label || v.toolName"
+      [mapped]="v.mapped"
+      (activate)="port.emit($event)"
+    />
+  }
+  <!-- what is under the ports is as tall as the step's rows leave it: what does not fit is cut off, until the step is asked for all of it -->
+  <div class="content" #content>
+    <div class="inner" #inner>
+      @let shown = state.shown;
+      @if (shown.lines.length > 0) {
+        <ul class="status">
+          @for (line of shown.lines; track $index) {
+            @if (line.warning) {
+              <li class="warning" [title]="line.title">
+                <span data-icon="warning" aria-hidden="true"></span><span class="hidden">Warning: </span>{{ line.text }}
+              </li>
+            } @else {
+              <li [class.failed]="line.failed" [title]="line.title">{{ line.text }}</li>
+            }
+          }
+        </ul>
+      }
+      @let image = picture();
+      @let masked = mask();
+      @if (masked?.pictures && overlaid()) {
+        <app-mask-overlay
+          class="image masked"
+          [image]="masked.pictures.image"
+          [mask]="masked.pictures.mask"
+          [inverted]="masked.inverted"
+          [label]="masked.label"
+        />
+      } @else if (image && image.url !== missing()) {
+        @if (image.linear) {
+          <p class="linear"><span [title]="linearHint">Linear</span></p>
+        }
+        <a class="image" [href]="image.full" [title]="image.alt + ' (click to see it larger)'" draggable="false" (click)="enlarge($event)">
+          <img [src]="image.url" [alt]="image.alt" draggable="false" (error)="missing.set(image.url)" />
+        </a>
+        @if (shown.firstOfSet) {
+          <p class="first-of-set" aria-hidden="true"><span>First image of the set</span></p>
+        }
+        @if (trouble().length > 0) {
+          <div class="trouble"><app-image-health [findings]="trouble()" label="What this step did to the image" /></div>
+        }
+      } @else if (shown.expectsImage) {
+        <p class="image none">{{ noPicture() }}</p>
+      }
+      @if (masked) {
+        <div class="mask-switch">
+          <button
+            type="button"
+            role="switch"
+            aria-label="Mask over the image"
+            [attr.aria-checked]="masked.pictures !== undefined && overlaid()"
+            [title]="masked.hint"
+            [disabled]="!masked.pictures"
+            (click)="overlaid.set(!overlaid())"
+          >
+            <span data-icon="layers" aria-hidden="true"></span>
+          </button>
+        </div>
+      }
+      @if (shown.pictures && !(masked?.pictures && overlaid())) {
+        <div class="pictures" role="radiogroup" [attr.aria-label]="'Picture of which output of ' + (v.step.label || v.toolName)">
+          @for (output of shown.pictures; track output.port) {
+            <button
+              type="button"
+              role="radio"
+              [attr.aria-checked]="output.port === shownPort()"
+              [title]="'Show the picture of ' + output.label"
+              (click)="chosen.set(output.port)"
+            >
+              {{ output.label }}
+            </button>
+          }
+        </div>
+      }
+      @if (image && enlarged()) {
+        <app-picture-modal
+          [src]="image.full"
+          [preview]="image.url"
+          [original]="image.original"
+          [fullResolution]="fullResolution()"
+          (fullResolutionChange)="setFullResolution($event)"
+          [label]="image.alt"
+          [linear]="image.linear === true"
+          [health]="health()"
+          [before]="before()"
+          [navigable]="true"
+          [previous]="neighbours().previous"
+          [next]="neighbours().next"
+          (closed)="closeEnlarged()"
+          (go)="goEnlarged($event)"
+        />
+      }
+      @if (inversion(); as invert) {
+        <!-- the step's own setting, beside the mask, whatever body the step has -->
+        <div class="mask-setting">
+          <app-field [name]="invertMask" [field]="invert.field" [value]="invert.value" (commit)="setInverted($event)" />
+        </div>
+      }
+      <div class="body">
+        <ng-container *ngComponentOutlet="v.body; inputs: v.bodyInputs" />
+      </div>
+      @if (v.opensInSiril) {
+        @let note = siril.note(nodeId());
+        @if (!store.readOnly() || note) {
+          <footer class="siril">
+            @if (!store.readOnly()) {
+              <button
+                type="button"
+                class="open"
+                [title]="
+                  imageConnected()
+                    ? 'Show the image that arrives at this step in Siril, to look at it closely or to try things on it there. What is before the step is generated first. Nothing comes back from Siril.'
+                    : 'Connect an image to this step first: nothing arrives yet that Siril could show'
+                "
+                [disabled]="note?.kind === 'working' || !imageConnected()"
+                (click)="siril.open(nodeId())"
+              >
+                Open in Siril
+              </button>
+            }
+            @if (note) {
+              <p class="note" [class.failed]="note.kind === 'error'" [attr.role]="note.kind === 'error' ? 'alert' : 'status'">
+                {{ note.text }}
+              </p>
+            }
+          </footer>
+        }
+      }
+    </div>
+  </div>
+  @if (expanded()) {
+    <button
+      type="button"
+      class="more"
+      aria-expanded="true"
+      title="Show only what fits in the step's rows again"
+      (click)="expanded.set(false)"
+    >
+      <span data-icon="expand_less" aria-hidden="true"></span> Show less
+    </button>
+  } @else if (more(); as hidden) {
+    <button
+      type="button"
+      class="more"
+      aria-expanded="false"
+      title="Show all of this step and every one of its settings, over what is below it, until another step is selected. (Drag the step's lower edge to make it taller for good.)"
+      (click)="expand()"
+    >
+      <span data-icon="expand_more" aria-hidden="true"></span> {{ hidden.settings > 0 ? '+' + hidden.settings + ' more' : 'Show more' }}
+      @if (hidden.changed > 0) {
+        <span class="changed">({{ hidden.changed }} changed)</span>
+      }
+    </button>
+  }
+  @if (!store.readOnly()) {
+    <div
+      class="resize"
+      data-drag="own"
+      title="Drag to make the step taller or shorter; double-click to make it as tall as what is in it"
+      (pointerdown)="resize($event)"
+      (dblclick)="fit()"
+    >
+      <span aria-hidden="true"></span>
+    </div>
+  }
+}
