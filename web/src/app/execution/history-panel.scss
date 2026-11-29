@@ -28,6 +28,20 @@ button {
   font-size: 1.1rem;
   line-height: 1;
 }
+.filters {
+  @include row(1rem);
+  @include divider;
+  padding: 0.3rem 0.75rem;
+  font-size: 0.8rem;
+
+  label {
+    @include row(0.3rem);
+    cursor: pointer;
+  }
+  input {
+    margin: 0;
+  }
+}
 .note {
   @include divider;
   margin: 0;

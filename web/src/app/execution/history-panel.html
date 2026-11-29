@@ -7,6 +7,16 @@
     <span data-icon="close" aria-hidden="true"></span>
   </button>
 </header>
+<div class="filters" role="group" aria-label="Steps to leave out of the cards">
+  <label
+    ><input type="checkbox" #cached [checked]="generations.hideCached()" (change)="generations.hideCached.set(cached.checked)" /> Hide
+    cached</label
+  >
+  <label
+    ><input type="checkbox" #skipped [checked]="generations.hideSkipped()" (change)="generations.hideSkipped.set(skipped.checked)" /> Hide
+    skipped</label
+  >
+</div>
 @if (!generations.connected()) {
   <p class="note">Not connected to the backend: this may be out of date.</p>
 }

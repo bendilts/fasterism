@@ -39,6 +39,7 @@ interface StepRow {
  * went, how long), which opens on a click. The workflow's name, under the step's across the whole card, is a
  * link to it, when the request said where it is (Generation.file). A step that was
  * done by Siril or another program opens what that printed meanwhile, the step's log (StepLog), on a click.
+ * The history's filters leave the steps done from the cache, and those skipped, out of the list (by default).
  * Where the workflow is known, the dot of a step is a button that shows the step in it (GoToStep).
  */
 @Component({
@@ -80,15 +81,36 @@ export class GenerationCard {
     return parts.join(' · ');
   });
 
+  /** The steps the history's filters leave out (Generations.hideCached, hideSkipped): what a card's list does not show. */
+  private readonly hidden = computed((): ReadonlySet<StepStatus> => {
+    const hidden = new Set<StepStatus>();
+    if (this.generations.hideCached()) hidden.add('cached');
+    if (this.generations.hideSkipped()) hidden.add('skipped');
+    return hidden;
+  });
+
+  /** "4 from cache and 1 skipped not shown" where the filters leave steps out of the list; empty where they leave none. */
+  protected readonly left = computed(() => {
+    const hidden = this.hidden();
+    const { steps } = this.generation();
+    const count = (status: StepStatus) => (hidden.has(status) ? steps.filter((step) => step.status === status).length : 0);
+    const parts = [];
+    if (count('cached') > 0) parts.push(`${count('cached')} from cache`);
+    if (count('skipped') > 0) parts.push(`${count('skipped')} skipped`);
+    return parts.length === 0 ? '' : `${parts.join(' and ')} not shown`;
+  });
+
   protected readonly rows = computed((): StepRow[] =>
-    this.generation().steps.map((step) => {
-      let time = '';
-      if (step.status === 'cached') time = 'cached';
-      else if (step.startedAt !== null && step.status !== 'skipped' && step.status !== 'pending') {
-        time = formatDuration((step.finishedAt ?? this.generations.now()) - step.startedAt);
-      }
-      return { step, status: STEP_STATUS[step.status], time };
-    }),
+    this.generation()
+      .steps.filter((step) => !this.hidden().has(step.status))
+      .map((step) => {
+        let time = '';
+        if (step.status === 'cached') time = 'cached';
+        else if (step.startedAt !== null && step.status !== 'skipped' && step.status !== 'pending') {
+          time = formatDuration((step.finishedAt ?? this.generations.now()) - step.startedAt);
+        }
+        return { step, status: STEP_STATUS[step.status], time };
+      }),
   );
 
   /** The step whose log is being looked at. */

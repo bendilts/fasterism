@@ -60,7 +60,12 @@
         }
       </li>
     } @empty {
-      <li class="nothing">Nothing to do.</li>
+      @if (!left()) {
+        <li class="nothing">Nothing to do.</li>
+      }
+    }
+    @if (left()) {
+      <li class="nothing">{{ left() }}</li>
     }
   </ol>
 }

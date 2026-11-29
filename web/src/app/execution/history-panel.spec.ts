@@ -199,6 +199,9 @@ describe('the execution history', () => {
 
   it('shows what the server sends: each generation with its steps, their status and their times', () => {
     generations.open.set(true);
+    // (every step: see below for what the filters leave out)
+    generations.hideCached.set(false);
+    generations.hideSkipped.set(false);
     send({ type: 'snapshot', now: 10_000, generations: [] });
     expect(page.querySelector('.empty')).not.toBeNull();
 
@@ -327,6 +330,7 @@ describe('the execution history', () => {
     fixture.detectChanges();
 
     generations.open.set(true);
+    generations.hideCached.set(false);
     const steps = [step(`${composite}/${inner}`, 'completed'), step('node_gone', 'completed'), step(files ?? '', 'cached')];
     send({ type: 'update', now: 1, generation: generation('a', { status: 'running', startedAt: 1, steps, file: 'W' }) });
     const dots = () => [...page.querySelectorAll<HTMLButtonElement>('app-generation li button.go')];
@@ -352,6 +356,38 @@ describe('the execution history', () => {
     await settle();
     expect(store.path()).toEqual([]);
     expect([...selection.nodes()]).toEqual([files]);
+  });
+
+  it('leaves the cached and the skipped steps out of the cards, until asked not to', () => {
+    generations.open.set(true);
+    const steps = [
+      step('Files', 'completed'),
+      step('Master', 'cached'),
+      step('Dark', 'cached'),
+      step('Flat', 'skipped'),
+      step('Stack', 'working'),
+      step('JPEG', 'pending'),
+    ];
+    send({ type: 'update', now: 1, generation: generation('a', { status: 'running', startedAt: 1, steps }) });
+    const names = () =>
+      [...page.querySelectorAll('app-generation li')].map((row) => (row.querySelector('.name') ?? row).textContent?.trim());
+    const box = (text: string) =>
+      [...page.querySelectorAll('.filters label')].find((label) => label.textContent?.includes(text))?.querySelector('input');
+    expect(box('Hide cached')?.checked).toBe(true);
+    expect(box('Hide skipped')?.checked).toBe(true);
+    expect(names()).toEqual(['Files', 'Stack', 'JPEG', '2 from cache and 1 skipped not shown']);
+    expect(page.querySelector('app-generation .summary')?.textContent).toBe('6 steps · 2 from cache · 1 skipped');
+
+    const untick = (input: HTMLInputElement | null | undefined) => {
+      if (!input) return;
+      input.checked = false;
+      input.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+    untick(box('Hide cached'));
+    expect(names()).toEqual(['Files', 'Master', 'Dark', 'Stack', 'JPEG', '1 skipped not shown']);
+    untick(box('Hide skipped'));
+    expect(names()).toEqual(['Files', 'Master', 'Dark', 'Flat', 'Stack', 'JPEG']);
   });
 
   it('has no button on the dots of a generation that does not say where its workflow is', () => {

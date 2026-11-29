@@ -34,6 +34,11 @@ total time, and the flat list of the steps done to get there, each with its time
 | dash | skipped: nothing arrived on an input it needs (see "Empty inputs" ([tools.md](tools.md))) |
 | red | error, with the message |
 
+**Hide cached** and **Hide skipped**, at the top of the history, leave the steps done from the cache and those
+skipped out of every card's list, which then says how many it leaves out ("4 from cache and 1 skipped not
+shown"); its summary still counts them. Both are on to begin with, so a card lists what was worked on and what
+is still to be (`hideCached` and `hideSkipped` of `Generations`, for as long as the page is open).
+
 A card is open of itself only while its generation runs: queued, or once it has finished, it is folded to one
 row (the step asked for and the workflow it is of, its state and time), which a click opens, and a second
 folds again. The workflow's name, on a line of its own under the step's, is a link that opens the workflow:

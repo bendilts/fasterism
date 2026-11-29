@@ -34,6 +34,9 @@ export class Generations {
 
   /** Whether the history panel is showing. How the page is looked at, so it is kept here and not in the server. */
   readonly open = signal(false);
+  /** Whether the cards leave out the steps done from the cache, and those skipped: what was not worked on (docs/generating.md). */
+  readonly hideCached = signal(true);
+  readonly hideSkipped = signal(true);
   /** Why the last request (generate, cancel, clear) failed. */
   readonly error = signal<string | undefined>(undefined);
   /** False while the server cannot be reached: what is shown may then be out of date. */
