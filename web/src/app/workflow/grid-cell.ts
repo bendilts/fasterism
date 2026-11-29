@@ -53,8 +53,8 @@ export const gapKey = (where: 'right' | 'below', add: GapAdd): string => (add.si
 
 /**
  * One cell of the canvas's grid, at its place in it. The step in it, if any, is the content the editor gives
- * it; what is the cell's own is around that: the + of an empty cell, the + in the gap to a neighbouring step,
- * and the mark that shows where dragged steps would get rows of their own. The cell of a step is as many rows
+ * it; what is the cell's own is around that: the + of an empty cell (which a double-click opens), the + in the
+ * gap to a neighbouring step, and the mark that shows where dragged steps would get rows of their own. The cell of a step is as many rows
  * tall as the step spans.
  */
 @Component({
@@ -81,4 +81,13 @@ export class GridCell {
   readonly picking = input<string>();
   readonly pick = output<PickRequest>();
   protected readonly gapKey = gapKey;
+
+  /**
+   * A click on an empty cell is a click on the empty canvas (it clears the selection, or the step shown in the
+   * preview), so it is a double-click that opens the tool search there. Enter or Space on the focused + is a
+   * click too, with no count of presses (`detail` 0): that opens it at once.
+   */
+  protected clicked(event: MouseEvent, target: HTMLElement): void {
+    if (event.detail === 0) this.pick.emit({ where: 'in', target });
+  }
 }

@@ -590,6 +590,18 @@ describe('EditorPage', () => {
     }
   });
 
+  it('opens the search box of an empty cell on a double-click, not on a click of the mouse, which only clears', async () => {
+    const add = one<HTMLButtonElement>('.cell .add');
+    expect(add.title).toBe('Double-click to add a step here');
+    add.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1 }));
+    await settle();
+    expect(page.querySelector('app-tool-picker')).toBeNull();
+    add.dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }));
+    add.dispatchEvent(new MouseEvent('dblclick', { bubbles: true, detail: 2 }));
+    await settle();
+    expect(page.querySelector('app-tool-picker')).not.toBeNull();
+  });
+
   it('cancels the search box without adding anything', async () => {
     one<HTMLButtonElement>('.cell .add').click();
     await settle();

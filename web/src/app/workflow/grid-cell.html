@@ -6,10 +6,13 @@
     class="add"
     #add
     aria-label="Add a step here"
+    title="Double-click to add a step here"
     [class.picking]="picking() === c.key + ':in'"
-    (click)="pick.emit({ where: 'in', target: add })"
+    (click)="clicked($event, add)"
+    (dblclick)="pick.emit({ where: 'in', target: add })"
   >
     <span data-icon="add" aria-hidden="true"></span>
+    <span class="hint" aria-hidden="true">Double-click to add a step</span>
   </button>
 }
 <!-- the gap to a neighbouring step, or to a frame's edge: pointing at it shows the small + in it, and only that is the button -->

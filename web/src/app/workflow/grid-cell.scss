@@ -45,9 +45,14 @@
   height: 4px;
   background: var(--accent);
 }
-/* A place to add a step: nothing to see until the pointer (or the keyboard focus) is on it. */
+/* A place to add a step: nothing to see until the pointer (or the keyboard focus) is on it, then a + and how to use it. */
 .add {
   flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
   align-self: stretch;
   margin: 0.25rem;
   padding: 0;
@@ -71,6 +76,15 @@
     color: var(--muted);
     outline: none;
   }
+}
+.hint {
+  font-size: 0.75rem;
+  font-weight: 400;
+  text-align: center;
+}
+/* Once the search is open, the hint has nothing more to say. */
+.add.picking .hint {
+  visibility: hidden;
 }
 /*
  * Between two steps with no empty cell between them: the gap where their cells meet. Pointing anywhere at it

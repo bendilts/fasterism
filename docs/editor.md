@@ -3,8 +3,10 @@
 The main window (`web/src/app/workflow/`) shows the workflow as the grid its layout describes: plain HTML in a
 CSS grid, in which a column is as wide as the biggest step in it, every row is of one height, and a step is as
 many rows tall as it spans (see "Rows and spans" ([canvas.md](canvas.md))). The grid goes on past the last
-column and row for as far as the window reaches; hovering an empty cell shows a +, which opens a search box
-for the tool to add there. Where two steps are neighbours with no empty cell between them, pointing at the gap
+column and row for as far as the window reaches; hovering an empty cell shows a + and "Double-click to add a
+step", and a double-click there opens a search box for the tool to add there (a single click is one on the
+empty canvas, which clears the selection and what the preview shows; Enter or Space on the focused + opens it at
+once). Where two steps are neighbours with no empty cell between them, pointing at the gap
 where their cells meet shows a small + in its middle (only the + is the button, so a line through the gap can
 still be clicked): between two steps of a row it makes room in that row only (the rest of the row moves one
 column right), between two steps of a column it puts in a whole new row.
