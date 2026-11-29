@@ -37,7 +37,6 @@ import { ImageHealthTags } from './image-health';
 import { entry } from './lookup';
 import { MaskOverlay } from './mask/mask-overlay';
 import { NodePorts } from './node-ports';
-import { OpenInSiril, opensInSiril } from './open-in-siril';
 import { PictureHealth } from './picture-health';
 import { STEP_TOOL, ToolHelpTip } from './label-help';
 import { STEP_ID } from './promotion';
@@ -52,8 +51,7 @@ import { WorkflowStore } from './workflow-store';
  * One step on the canvas: everything all steps have in common (the title bar with the name the step was given, if it was given one, the name of its tool on the right, where the pointer brings up what the tool is (ToolHelpTip), and the dot that
  * says whether the step is generated as it is now, the input and output ports, and while the step is selected
  * a delete button on its corner and beside it one that runs it again with its cache thrown away, and under the ports what its last run gave: its status line and a picture of
- * its image, or the room for one with a notice in it until there is one, see StepStatuses.shown; a click on the picture shows it large, in a PictureModal, where the left and right arrow keys go on to the picture of the step before or after (EnlargedPicture); and on a step with a line to its mask port a switch on the picture's corner that puts the image arriving with the mask laid over it in the picture's place, see `mask`, and under it the step's "Invert mask", see `inversion`) around a body that depends on the step's tool, and under the body of a
- * step that is given an image the button that shows that image in Siril (OpenInSiril). The step is dragged by
+ * its image, or the room for one with a notice in it until there is one, see StepStatuses.shown; a click on the picture shows it large, in a PictureModal, where the left and right arrow keys go on to the picture of the step before or after (EnlargedPicture); and on a step with a line to its mask port a switch on the picture's corner that puts the image arriving with the mask laid over it in the picture's place, see `mask`, and under it the step's "Invert mask", see `inversion`) around a body that depends on the step's tool. The step is dragged by
  * its title bar, or with the mouse by any part of it that does nothing of its own with a drag (the editor's
  * CanvasPointer decides that); a double click on the title bar, or F2 with the focus on the step, edits the name. The ports are NodePorts' business. The body is whichever component step-registry.ts names for the tool; this
  * component knows nothing about any particular tool.
@@ -99,7 +97,6 @@ export class NodeFrame {
   private readonly canvas = inject(Canvas);
   private readonly selection = inject(Selection);
   private readonly statuses = inject(StepStatuses);
-  protected readonly siril = inject(OpenInSiril);
   private readonly generations = inject(Generations);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
@@ -254,18 +251,6 @@ export class NodeFrame {
     { equal: sameJson },
   );
 
-  /**
-   * Whether a line ends on one of the step's inputs for one image: until one does, nothing arrives that "Open in
-   * Siril" could show, and its button says so and cannot be pressed.
-   */
-  protected readonly imageConnected = computed(() => {
-    const id = this.nodeId();
-    const tool = this.tool();
-    if (!tool || tool.kind === 'composite') return false;
-    const single = new Set<string>(tool.inputs.filter((port) => port.kind === 'file').map((port) => port.id));
-    return Object.values(this.canvas.edges()).some((edge) => edge.to.node === id && single.has(edge.to.port));
-  });
-
   /** The name is being typed (after a double click on the title bar, or F2); the title bar is then a text box, and not what the step is dragged by. */
   protected readonly editing = signal(false);
   private readonly titleInput = viewChild<ElementRef<HTMLInputElement>>('title');
@@ -394,8 +379,6 @@ export class NodeFrame {
     return {
       step,
       toolName: tool?.name ?? step.tool,
-      /** The image that arrives at the step can be shown in Siril itself. */
-      opensInSiril: opensInSiril(tool),
       ports: this.canvas.ports().get(id) ?? NO_PORTS,
       /** Which filter's image each port carries, where that is known. */
       carried: this.canvas.carried().get(id),

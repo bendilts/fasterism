@@ -369,27 +369,6 @@ app-node-ports {
   @include divider;
   padding: 0.3rem 0.6rem;
 }
-/* "Open in Siril", on a step that is given an image: the button, and what there is to say about it. */
-.siril {
-  @include column(0.3rem);
-  @include divider(top);
-  padding: 0.4rem 0.6rem 0.5rem;
-}
-.open {
-  @include outline-button(0.1rem 0.4rem);
-  @include dim-when-disabled;
-  align-self: flex-start;
-}
-.note {
-  margin: 0;
-  opacity: 0.8;
-  overflow-wrap: anywhere;
-
-  &.failed {
-    color: var(--error-text);
-    opacity: 1;
-  }
-}
 /*
  * An earlier version is on the canvas, to be looked at (the editor's grid says so): a step there is not
  * renamed, deleted, dragged, connected or set. A body may still let the pointer at what only shows more (a

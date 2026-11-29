@@ -9,7 +9,7 @@
 // same step do it once (engine.ts, `alone`).
 import { randomUUID } from "node:crypto";
 import { fingerprints } from "@fasterism/shared/execution/fingerprint";
-import { flatten, planFor, PlanError, type FlatStep, type Plan } from "@fasterism/shared/execution/plan";
+import { flatten, planFor, type Plan } from "@fasterism/shared/execution/plan";
 import {
   isFinished,
   isOutcome,
@@ -20,7 +20,7 @@ import {
 } from "@fasterism/shared/generation";
 import type { NodeId } from "@fasterism/shared/workflow/ids";
 import type { Workflow } from "@fasterism/shared/workflow/workflow";
-import { errorMessage, runPlan, StepFailed, type Environment, type Results } from "./engine.ts";
+import { errorMessage, runPlan, StepFailed, type Environment } from "./engine.ts";
 
 interface Entry {
   generation: Generation;
@@ -28,14 +28,6 @@ interface Entry {
   readonly abort: AbortController;
   /** The steps of the plan that are run again even if they are cached (RunOptions.rerun). */
   readonly rerun?: ReadonlySet<string>;
-  /**
-   * What to do with what the steps gave, once they are all done; the generation is not complete before it is,
-   * and fails if it does. It is handed the signal that cancelling the generation aborts, for whatever of it
-   * takes long.
-   */
-  readonly then?: (results: Results, signal: AbortSignal) => Promise<void>;
-  /** Told how the generation ended. */
-  readonly ended?: (status: "completed" | "error" | "cancelled", error: string | null) => void;
   /** In the order asked for: whose steps go first when several generations run (RunOptions.priority). */
   readonly order: number;
 }
@@ -128,55 +120,6 @@ export class GenerationQueue {
     return entries.map((entry) => entry.generation);
   }
 
-  /**
-   * Generates everything one step reads, but not the step, and hands `then` the step and what its inputs
-   * receive: what "Open in Siril" needs (generationsapi.ts, open.ts). It is a generation like any other, in the
-   * queue and the history, named after the step; a step that reads nothing needs none. Resolves when `then`
-   * has; rejects with why it never got there (a step failed, the generation was cancelled) or with what `then`
-   * threw.
-   * `then` is given a signal that aborts when the generation is cancelled, which it can be for as long as
-   * `then` is at work.
-   * Throws PlanError if the target is not one step that does something (a composite, an Input).
-   */
-  inputsOf(
-    workflow: Workflow,
-    path: readonly NodeId[],
-    then: (step: FlatStep, results: Results, signal: AbortSignal) => Promise<void>,
-    file?: string,
-  ): Promise<void> {
-    const flat = flatten(workflow);
-    const target = flat.get(path.join("/"));
-    if (!target) throw new PlanError(`${path.join("/")} is not a step with settings of its own`);
-    const whole = planFor(workflow, path, flat);
-    const plan: Plan = { ...whole, label: `Inputs of ${whole.label}`, steps: whole.steps.filter((step) => step.id !== target.id) };
-    // (no generation, so nothing to cancel it by)
-    if (plan.steps.length === 0) return then(target, new Map(), new AbortController().signal);
-    return new Promise((resolve, reject) => {
-      // (what `then` threw, if it did: the caller is given it as it was, a PlanError still one)
-      let thrown: { readonly error: unknown } | undefined;
-      const entry: Entry = {
-        ...this.#entry(workflow, path, plan, fingerprints(flat), file),
-        then: async (results, signal) => {
-          try {
-            await then(target, results, signal);
-          } catch (error) {
-            thrown = { error };
-            throw error;
-          }
-        },
-        ended: (status, error) => {
-          if (status === "completed") resolve();
-          else if (status === "cancelled") reject(new Error(`Generating the ${plan.label.toLowerCase()} was cancelled`));
-          else if (thrown !== undefined) reject(thrown.error);
-          else reject(new Error(error ?? entry.generation.steps.find((step) => step.status === "error")?.message ?? "A step failed"));
-        },
-      };
-      this.#entries.push(entry);
-      this.#changed(entry);
-      void this.#work();
-    });
-  }
-
   #entry(workflow: Workflow, path: readonly NodeId[], plan: Plan, prints: ReadonlyMap<string, string>, file?: string): Entry {
     const steps = plan.steps.map((step): GenerationStep => ({
       id: step.id,
@@ -238,7 +181,6 @@ export class GenerationQueue {
       step.status === "working" ? { ...step, status: "pending" as const, startedAt: null } : step,
     );
     this.#update(entry, { status, error, steps, finishedAt: this.#now() });
-    entry.ended?.(status, error);
   }
 
   /** Starts queued generations, the one asked for first first, while fewer run than may. */
@@ -278,7 +220,7 @@ export class GenerationQueue {
     const recorded: Promise<void>[] = [];
     let ending: readonly ["completed" | "error" | "cancelled", string | null];
     try {
-      const results = await runPlan(
+      await runPlan(
         entry.plan,
         this.#env,
         (id, status, message, images, log, outputs, counts, measured, stretched) => {
@@ -306,7 +248,6 @@ export class GenerationQueue {
         entry.abort.signal,
         { priority: entry.order, ...(entry.rerun === undefined ? {} : { rerun: entry.rerun }) },
       );
-      await entry.then?.(results, entry.abort.signal);
       ending = ["completed", null];
     } catch (err) {
       // (whatever a cancelled generation was stopped with: what was interrupted may put it in words of its own)

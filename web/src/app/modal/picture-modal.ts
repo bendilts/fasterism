@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal, untracked, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, input, output, signal, untracked, viewChild } from '@angular/core';
 import type { HealthFinding } from '@fasterism/shared/picture/health';
 import { ImageHealthTags } from '../workflow/image-health';
+import { OpenInSiril } from '../workflow/open-in-siril';
 import { Modal } from './modal';
 import { PanZoom } from './pan-zoom';
 
@@ -35,6 +36,10 @@ export const LINEAR_HINT = 'The image is linear: this picture of it was stretche
  * of it is blown and crushed, where its sky and its subject sit; workflow/image-health.ts), all of it, not only
  * what is trouble as on the step.
  *
+ * Where the owner names the image the picture is of (`image`, the picture's id), a button in the heading shows
+ * that image in Siril itself (OpenInSiril), whichever resolution is shown here, and beside it what there is to
+ * say of that: on its way, open, or why it could not be.
+ *
  * Of a step whose live picture shows the image arriving at it while it is held (a stretch, curves, green removal, a real
  * preview: `before`), holding this picture shows that image too, for as long as it is held: at the resolution
  * shown, and with the zoom and place the picture has, laid over it. It is loaded with the picture, so it is
@@ -64,6 +69,28 @@ export const LINEAR_HINT = 'The image is linear: this picture of it was stretche
             <p class="state" role="status">Making the full-resolution picture…</p>
           } @else if (state() === 'failed') {
             <p class="state failed" role="status">The full-resolution picture could not be made: the image may no longer be kept.</p>
+          }
+          @if (image(); as picture) {
+            @let note = siril.note(picture);
+            @if (note) {
+              <p
+                class="state"
+                [class.failed]="note.kind === 'error'"
+                [attr.role]="note.kind === 'error' ? 'alert' : 'status'"
+                [title]="note.text"
+              >
+                {{ note.text }}
+              </p>
+            }
+            <button
+              type="button"
+              class="siril"
+              title="Show this image in Siril itself, to look at it closely or to try things on it there. Nothing comes back from Siril."
+              [disabled]="note?.kind === 'working'"
+              (click)="siril.open(picture)"
+            >
+              Open in Siril
+            </button>
           }
           <button
             type="button"
@@ -166,6 +193,8 @@ export class PictureModal {
   readonly fullResolution = input(false);
   /** The image is linear, and the picture of it (at any size) was stretched for the screen: said beside the heading. */
   readonly linear = input(false);
+  /** The id of the picture (previewUrl): the image it is of can be opened in Siril, with the button in the heading. */
+  readonly image = input<string>();
   /** What there is to say of the health of the image (shared/src/picture/health.ts): a row of tags beside the heading. */
   readonly health = input<readonly HealthFinding[]>();
   /**
@@ -187,6 +216,7 @@ export class PictureModal {
   readonly fullResolutionChange = output<boolean>();
 
   protected readonly linearHint = LINEAR_HINT;
+  protected readonly siril = inject(OpenInSiril);
   /** The picture is held: the image arriving is shown in its place. */
   protected readonly holding = signal(false);
 

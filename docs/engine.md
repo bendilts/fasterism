@@ -473,11 +473,10 @@ The principles it is built on:
   images of a set are given different commands, no line is said.
 - **Progress**: a runner may call `context.progress(message)` while it works ("Measuring frames: 40 of 312");
   that is the step's status line in the history until it is done (Select subframes, between its batches).
-- **Open in Siril** (`open.ts`, `POST /api/steps/edit`): the image arriving at a step shown in Siril itself,
+- **Open in Siril** (`open.ts`, `POST /api/pictures/open`): the image a picture is of shown in Siril itself,
   the application with its windows ("Open in Siril" ([generating.md](generating.md))). It is the one thing
-  that starts the user's own Siril, and nothing comes back from it. What arrives at the step is generated
-  first (`GenerationQueue.inputsOf`), and a refusal on the way (no single image arrives) is the error that
-  was thrown, a `PlanError` still one, so it is answered 400.
+  that starts the user's own Siril, and nothing comes back from it. Nothing is generated for it: the file is
+  found by the picture's id as the `/full` picture's is.
 
 **How long things take** (measured in November 2026 with Siril 1.4.4 on an 18-core Apple silicon machine,
 frames of 26 megapixels from a mono camera): Siril starts in about a third of a second; calibrating 5 frames

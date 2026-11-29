@@ -11,15 +11,14 @@ import path, { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { test, type TestContext } from "node:test";
 import { isApiError, isCacheCleanup, isCacheSummary, isDirectoryListing, isHealth, isSirilCheck } from "@fasterism/shared/api";
-import { isEditOpened } from "@fasterism/shared/generation";
+import { isGenerationList, isPictureOpened, type Generation } from "@fasterism/shared/generation";
 import { defaultSettings } from "@fasterism/shared/settings";
 import { assertValid, isObject, isString } from "@fasterism/shared/validator";
-import { addStep, connect, setParam, type WorkflowEdit } from "@fasterism/shared/workflow/edit";
+import { addStep, connect, type WorkflowEdit } from "@fasterism/shared/workflow/edit";
 import { isLibrary, isOpenedWorkflow, isSaveList, isSaveResult, isTrashResult } from "@fasterism/shared/workflow/library";
 import { emptyWorkflow, isWorkflow, type ReadonlyWorkflow, type Workflow } from "@fasterism/shared/workflow/workflow";
 import { fileRoute, handleApi, HttpError, route, streamRoute, type ApiSource } from "../src/api.ts";
 import type { FileSystem, FolderEntry } from "../src/directories.ts";
-import { FileIndex } from "../src/engine/files.ts";
 import { runnerFor } from "../src/engine/runners.ts";
 import type { ImageWorker, WorkerJob } from "../src/engine/worker.ts";
 import { realEnvironment, registerGenerationRoutes } from "../src/generationsapi.ts";
@@ -595,76 +594,59 @@ function opening(name: string): { frames: string; jobs: WorkerJob[]; shown: stri
   return { frames, jobs, shown, refuse: (reason) => void (refusal = reason) };
 }
 
-/** Files (node_1) → Pick one frame (node_2) → Gaussian blur (node_3). */
+/** Files (node_1) → Pick one frame (node_2). */
 const picked = (...more: WorkflowEdit[]): Workflow =>
   built(
     addStep("tool_app_files", { column: 0, row: 0 }, 1),
     addStep("tool_app_pick", { column: 1, row: 0 }, 1),
-    addStep("tool_siril_gauss", { column: 2, row: 0 }, 1),
     connect({ node: "node_1", port: "out_files" }, { node: "node_2", port: "in_files" }),
-    connect({ node: "node_2", port: "out_image" }, { node: "node_3", port: "in_image" }),
     ...more,
   );
 
-const edit = (workflow: Workflow, target: string[]): Promise<{ status: number; payload: unknown }> =>
-  call("POST", "/api/steps/edit", { workflow, target });
+/** Generates one step of the workflow, and gives the generation once it has ended. */
+async function generated(workflow: Workflow, target: string[]): Promise<Generation | undefined> {
+  const asked = await call("POST", "/api/generations", { workflow, targets: [target] });
+  assertValid(isGenerationList, asked.payload, "generations");
+  const id = asked.payload.generations[0]?.id;
+  for (;;) {
+    const { payload } = await call("GET", "/api/generations");
+    assertValid(isGenerationList, payload, "generations");
+    const found = payload.generations.find((generation) => generation.id === id);
+    if (found === undefined || (found.status !== "queued" && found.status !== "running")) return found;
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
 
-test("Open in Siril: what the step reads is generated, the one image arriving is shown, and the step itself is not done", async (t) => {
+const open = (picture: unknown): Promise<{ status: number; payload: unknown }> => call("POST", "/api/pictures/open", { picture });
+
+test("Open in Siril: the image a picture is of is shown in Siril where it is kept, and nothing is generated for it", async (t) => {
   const errors = logged(t);
   const { frames, jobs, shown, refuse } = opening("open-home");
-  const one = picked();
+  const done = await generated(picked(), ["node_2"]);
+  assert.equal(done?.status, "completed");
+  const picture = done?.steps.find((step) => step.id === "node_2")?.images?.["out_image"];
+  assert.ok(picture !== undefined);
+  const made = jobs.length;
 
-  const opened = await edit(one, ["node_3"]);
-  assert.deepEqual(opened, { status: 200, payload: { process: "Gaussian blur", images: ["Image"] } });
-  assertValid(isEditOpened, opened.payload, "answer");
+  const opened = await open(picture);
+  assert.deepEqual(opened, { status: 200, payload: { name: "l1.fit" } });
+  assertValid(isPictureOpened, opened.payload, "answer");
+  // the frame picked, as the user keeps it: nothing copied, and the worker not asked for anything more
   assert.deepEqual(shown, [join(frames, "l1.fit")]);
-  // the worker made the picture of the frame that was picked, and was never given the step
-  assert.deepEqual(
-    jobs.map((job) => job.op),
-    ["preview"],
-  );
+  assert.equal(jobs.length, made);
 
-  // a step run over a set: the first of its frames, in the order of a set (by content hash)
-  writeFileSync(join(frames, "l2.fit"), fits({ IMAGETYP: "'Light'", GAIN: "100" }));
-  const over = built(
-    addStep("tool_app_files", { column: 0, row: 0 }, 1),
-    addStep("tool_siril_gauss", { column: 1, row: 0 }, 1),
-    connect({ node: "node_1", port: "out_files" }, { node: "node_2", port: "in_image" }),
-  );
-  const index = new FileIndex(join(dir, "open-index"));
-  const [first] = await index.refs([join(frames, "l1.fit"), join(frames, "l2.fit")]);
-  assert.deepEqual((await edit(over, ["node_2"])).payload, { process: "Gaussian blur", images: ["Image"] });
-  assert.deepEqual(shown.slice(1), [first?.path]);
+  // what cannot be opened is the request's fault, said in words: no request, a picture of nothing kept
+  assert.equal((await call("POST", "/api/pictures/open", {})).status, 400);
+  const gone = await open("f".repeat(64));
+  assert.equal(gone.status, 404);
+  assert.equal(errorOf(gone.payload), "The image of this picture is no longer kept: generate the step again");
 
-  // what cannot be opened is the request's fault, said in words: no request, no such step, a step nothing arrives at
-  assert.equal((await call("POST", "/api/steps/edit", { target: ["node_3"] })).status, 400);
-  const nowhere = await edit(one, ["node_9"]);
-  assert.equal(nowhere.status, 400);
-  assert.equal(errorOf(nowhere.payload), "There is no such step");
-  const alone = await edit(built(addStep("tool_siril_gauss", { column: 0, row: 0 }, 1)), ["node_1"]);
-  assert.equal(alone.status, 400);
-  assert.equal(errorOf(alone.payload), "No single image arrives at this step to open in Siril");
-  assert.equal(shown.length, 2);
-
-  // what goes wrong on the way is the reason, and not the server's failure: a step before it that fails, a Siril that does not start
-  const failed = await edit(picked(setParam("node_2", "index", 7)), ["node_3"]);
-  assert.equal(failed.status, 502);
-  assert.match(errorOf(failed.payload), /There is no frame at position 7: the set has 2 files/);
+  // a Siril that does not start is the reason, and not the server's failure
   const reason = "Siril could not be started (siril): spawn siril ENOENT";
   refuse(reason);
-  assert.deepEqual(await edit(over, ["node_2"]), { status: 502, payload: { error: reason } });
-  assert.equal(shown.length, 2);
+  assert.deepEqual(await open(picture), { status: 502, payload: { error: reason } });
+  assert.equal(shown.length, 1);
   assert.equal(errors(), 0);
-});
-
-test("Open in Siril: a step no single image arrives at is the request's fault, whether or not anything was generated for it", async (t) => {
-  logged(t);
-  const { shown } = opening("open-set");
-  // (Pick one frame takes a set: nothing to show of it; its Files step is read first)
-  const set = await edit(picked(), ["node_2"]);
-  assert.equal(errorOf(set.payload), "No single image arrives at this step to open in Siril");
-  assert.deepEqual(shown, []);
-  assert.equal(set.status, 400);
 });
 
 /** An executable shell script: what stands in for a program here. */

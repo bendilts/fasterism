@@ -123,6 +123,7 @@
           [src]="image.full"
           [preview]="image.url"
           [original]="image.original"
+          [image]="image.id"
           [fullResolution]="fullResolution()"
           (fullResolutionChange)="setFullResolution($event)"
           [label]="image.alt"
@@ -145,33 +146,6 @@
       <div class="body">
         <ng-container *ngComponentOutlet="v.body; inputs: v.bodyInputs" />
       </div>
-      @if (v.opensInSiril) {
-        @let note = siril.note(nodeId());
-        @if (!store.readOnly() || note) {
-          <footer class="siril">
-            @if (!store.readOnly()) {
-              <button
-                type="button"
-                class="open"
-                [title]="
-                  imageConnected()
-                    ? 'Show the image that arrives at this step in Siril, to look at it closely or to try things on it there. What is before the step is generated first. Nothing comes back from Siril.'
-                    : 'Connect an image to this step first: nothing arrives yet that Siril could show'
-                "
-                [disabled]="note?.kind === 'working' || !imageConnected()"
-                (click)="siril.open(nodeId())"
-              >
-                Open in Siril
-              </button>
-            }
-            @if (note) {
-              <p class="note" [class.failed]="note.kind === 'error'" [attr.role]="note.kind === 'error' ? 'alert' : 'status'">
-                {{ note.text }}
-              </p>
-            }
-          </footer>
-        }
-      }
     </div>
   </div>
   @if (expanded()) {

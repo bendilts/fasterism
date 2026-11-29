@@ -36,8 +36,8 @@ Fasterism does not replace Siril: it drives it. Siril is free, and you install i
 - **Editors made for the steps that need them**: curves, histogram, generalised hyperbolic and arcsinh
   stretches, crop, channel combination, pixel math and more, with live previews on the step.
 - **A cache of everything**: generating again only redoes what changed. Every workflow keeps a full history.
-- **Open in Siril**: show the image arriving at any step in Siril itself, to look at it closely or try
-  something by hand.
+- **Open in Siril**: show the image of any step's enlarged picture in Siril itself, to look at it closely or
+  try something by hand.
 - **Claude as an assistant (optional)**: with [Claude Code](https://claude.com/claude-code), ask in plain
   words for a workflow to be built or changed, in a panel beside your work. Every change it makes is in the
   workflow's history and can be undone.

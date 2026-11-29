@@ -55,12 +55,11 @@ const PORT_ROW = 20;
 const PORTS_EDGE = 8;
 const PICTURE = 268;
 const STATUS = 28;
-/** Around a body; a setting in it, by the kind of control; the button for the rest of the settings; "Open in Siril". */
+/** Around a body; a setting in it, by the kind of control; the button for the rest of the settings. */
 const BODY_EDGE = 16;
 const SETTING = 27;
 const WIDE_SETTING = 110;
 const MORE = 30;
-const OPEN_IN_SIRIL = 46;
 /** A line of words under a setting of a composite: that it is set differently inside, or for none of the user's filters. */
 const NOTE = 32;
 
@@ -223,7 +222,7 @@ export function expectedHeight(step: ReadonlyStepNode, around?: Around): number 
   const picture = tool.outputs.some((output) => output.kind === "file" && !("notImage" in output && output.notImage === true))
     ? PICTURE
     : 0;
-  return HEADER + ports + STATUS + picture + mask + bodyHeight(step) + (tool.kind === "siril" ? OPEN_IN_SIRIL : 0);
+  return HEADER + ports + STATUS + picture + mask + bodyHeight(step);
 }
 
 /** How many rows a new step is given: the fewest its expected height fits in, and no more than MAX_EXPECTED_SPAN. */

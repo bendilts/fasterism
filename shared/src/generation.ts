@@ -184,22 +184,16 @@ export const isGenerateRequest = isObject({
 export type GenerateRequest = ValidatedType<typeof isGenerateRequest>;
 
 /**
- * POST /api/steps/edit ("Open in Siril"): show the image that arrives at one step of this workflow in Siril
- * itself, to look at it closely or to try by hand what the step is to do. Nothing comes back from there.
- * `target` is the step's path. What the step reads is generated first, as a generation of its own. Answers with
- * EditOpened once Siril has been started with the image, which may be a while (the generation).
+ * POST /api/pictures/open ("Open in Siril"): show in Siril itself the image a picture is of (`picture`: its id,
+ * as previewUrl has it), to look at it closely or to try things on it by hand. Nothing comes back from there.
+ * Answers with PictureOpened once Siril has been started with the image; 404 where the image is no longer kept.
  */
-export const isEditRequest = isObject({
-  workflow: isWorkflow,
-  /** As GenerateRequest's: for the generation of what the step reads. */
-  file: isOption(isString),
-  target: isArray(isNodeId),
-});
-export type EditRequest = ValidatedType<typeof isEditRequest>;
+export const isPictureOpenRequest = isObject({ picture: isString });
+export type PictureOpenRequest = ValidatedType<typeof isPictureOpenRequest>;
 
-/** `process`: the name of the step's tool. `images`: the label of the input whose image was opened (one: Siril has one image open at a time). */
-export const isEditOpened = isObject({ process: isString, images: isArray(isString) });
-export type EditOpened = ValidatedType<typeof isEditOpened>;
+/** `name`: the name of the file Siril was given. */
+export const isPictureOpened = isObject({ name: isString });
+export type PictureOpened = ValidatedType<typeof isPictureOpened>;
 
 /** POST /api/generations/cancel: stop a generation that is queued or running. Answers with GenerationList (all of them). */
 export const isCancelRequest = isObject({ id: isString });

@@ -63,6 +63,8 @@ export interface StepDisplay {
   readonly image:
     | {
         readonly url: string;
+        /** The picture's id (previewUrl): the content hash of the image, which "Open in Siril" opens. */
+        readonly id: string;
         readonly alt: string;
         /** What a click on the picture opens: a bigger picture of the image, or the image itself where a browser shows it (a JPEG step's). */
         readonly full: string;
@@ -97,6 +99,8 @@ export interface StepPicture {
   /** The output's name, to choose it by. */
   readonly label: string;
   readonly url: string;
+  /** As in StepDisplay.image. */
+  readonly id: string;
   readonly alt: string;
   readonly full: string;
   readonly original?: string;
@@ -353,6 +357,7 @@ export class StepStatuses {
             port: from.id,
             label: from.label,
             url,
+            id,
             alt: `${steps.get(step)?.label ?? ''}: ${from.label}${firstOfSet ? ' (the first image of the set)' : ''}`,
             full: whole ?? previewUrl(id, true),
             ...(whole === undefined ? { original: fullPictureUrl(id) } : {}),
@@ -364,6 +369,7 @@ export class StepStatuses {
       if (first)
         image = {
           url: first.url,
+          id: first.id,
           alt: first.alt,
           full: first.full,
           ...(first.original === undefined ? {} : { original: first.original }),

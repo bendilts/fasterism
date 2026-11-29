@@ -109,9 +109,9 @@ its tool, and the status dot, ports, under them what its last run gave (see "On 
 deletes it, and beside it a ↻ that generates it again with its cached result thrown away) around a body
 component chosen by tool in `step-registry.ts`; on a step with a mask connected the frame also has the switch
 that shows the mask over the image (see "The mask over the image" ([generating.md](generating.md))), and under
-the picture the step's "Invert mask" (see "Invert mask" ([generating.md](generating.md))), whatever its body;
-and under the body of a step that is given an image, the button that shows that image in Siril
-("Open in Siril" ([generating.md](generating.md))). A tool with no entry in the registry gets `GenericStep`,
+the picture the step's "Invert mask" (see "Invert mask" ([generating.md](generating.md))), whatever its body.
+The dialog the picture is shown large in has the button that shows its image in Siril ("Open in Siril"
+([generating.md](generating.md))). A tool with no entry in the registry gets `GenericStep`,
 which builds one control per field from the tool's definition, laid out as said below. To give a tool its own
 UI, write a component that extends `StepBody` and register it: `own(JpegStep, JPEG)` for a body written for
 exactly that tool's steps, `any(GhsStep, GHT)` for one that reads the settings by name, as `GenericStep` does.

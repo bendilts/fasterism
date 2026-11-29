@@ -38,6 +38,14 @@ h2 {
   font-size: 1.2rem;
   line-height: 1.2;
 }
+/* "Open in Siril": a button of words, with the heading's other buttons. */
+.siril {
+  @include outline-button(0.1rem 0.5rem);
+  @include dim-when-disabled;
+  flex: none;
+  align-self: center;
+  font-size: 0.85rem;
+}
 .resolution[aria-checked='true'] {
   color: var(--accent-text);
 }

@@ -266,6 +266,7 @@ describe('the status of the steps on the canvas', () => {
       lines: [{ text: 'l1.fit', failed: false, title: 'Pick one frame: l1.fit' }],
       image: {
         url: '/api/pictures/abc',
+        id: 'abc',
         alt: 'Pick one frame: Image',
         full: '/api/pictures/abc/large',
         original: '/api/pictures/abc/full',
@@ -289,7 +290,12 @@ describe('the status of the steps on the canvas', () => {
         },
       ],
     });
-    expect(statuses.shown(['node_5']).image).toEqual({ url: '/api/pictures/def', alt: 'JPEG: JPEG', full: '/api/outputs/k2/out_image' });
+    expect(statuses.shown(['node_5']).image).toEqual({
+      url: '/api/pictures/def',
+      id: 'def',
+      alt: 'JPEG: JPEG',
+      full: '/api/outputs/k2/out_image',
+    });
 
     // a step whose one file is not an image keeps no room for a picture
     store.apply(addStep(newStep('tool_app_writeup'), { column: 3, row: 2 }));

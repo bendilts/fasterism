@@ -15,7 +15,6 @@ import { newStep } from "@fasterism/shared/workflow/graph";
 import { flatKindIssues } from "@fasterism/shared/workflow/kinds";
 import { emptyWorkflow, isWorkflow, type ReadonlyWorkflow, type Workflow } from "@fasterism/shared/workflow/workflow";
 import {
-  arrivingOn,
   cachedFileByHash,
   outputFile,
   outputFiles,
@@ -815,43 +814,6 @@ test("how each attempt at a step ended is remembered by fingerprint, next to the
   assert.deepEqual(await homeless.lookup(["print"]), {});
 });
 
-test("the inputs of a step are generated, and handed over with the step, without doing the step", async (t) => {
-  const directory = await home(t);
-  await writeFile(join(directory, "l1.fit"), fits({ IMAGETYP: "'Light'", FILTER: "'L'" }));
-  const { env } = fake(directory);
-  const queue = new GenerationQueue(env);
-
-  let got: { step: string; arriving: string[] } | undefined;
-  await queue.inputsOf(workflow(), ["node_pick"], (step, results) => {
-    got = { step: step.id, arriving: arrivingOn(step, "in_files", results).map((file) => file.name) };
-    return Promise.resolve();
-  });
-  assert.deepEqual(got, { step: "node_pick", arriving: ["l1.fit"] });
-  const [generation] = queue.list();
-  assert.match(generation?.label ?? "", /^Inputs of /);
-  assert.equal(generation?.status, "completed");
-  // the step itself is not among them
-  assert.deepEqual(statuses(generation), ["node_files:completed", "node_select:completed"]);
-
-  // a step that reads nothing needs no generation
-  await queue.inputsOf(workflow(), ["node_files"], () => Promise.resolve());
-  assert.equal(queue.list().length, 1);
-
-  // what goes wrong afterwards is the generation's error, and the caller's
-  await assert.rejects(
-    queue.inputsOf(workflow(), ["node_pick"], () => Promise.reject(new Error("Siril is not there"))),
-    /Siril is not there/,
-  );
-  assert.equal(queue.list()[0]?.error, "Siril is not there");
-  // and so is a step that fails on the way
-  const broken = new GenerationQueue({ ...env, home: () => Promise.reject(new Error("No home directory is set")) });
-  await assert.rejects(
-    broken.inputsOf(workflow(), ["node_pick"], () => Promise.resolve()),
-    /No home directory is set/,
-  );
-  assert.throws(() => queue.inputsOf(workflow(), ["node_nowhere"], () => Promise.resolve()), /node_nowhere/);
-});
-
 test("work on many files stops when it is cancelled, without starting on the rest", async (t) => {
   const reason = new Error("cancelled by the test");
   const cancel = new AbortController();
@@ -900,37 +862,4 @@ test("a generation that is cancelled while its steps are hashed or read ends as 
   const [done] = await settled(queue);
   assert.equal(done?.status, "cancelled");
   assert.deepEqual(statuses(done), ["node_files:pending", "node_select:pending"]);
-});
-
-test("a generation that waits for what is done with its results can be cancelled while it waits", async (t) => {
-  const directory = await home(t);
-  await writeFile(join(directory, "l1.fit"), fits({ IMAGETYP: "'Light'", FILTER: "'L'" }));
-  const { env } = fake(directory);
-  const queue = new GenerationQueue(env);
-
-  // what "Open in Siril" does with them may take as long as an application takes to start, or never end
-  let waiting = (): void => {};
-  const reached = new Promise<void>((resolve) => (waiting = resolve));
-  let given: AbortSignal | undefined;
-  const opened = queue.inputsOf(workflow(), ["node_pick"], (_step, _results, signal) => {
-    given = signal;
-    waiting();
-    return new Promise((_resolve, reject) => signal.addEventListener("abort", () => reject(new Error("Siril was not waited for"))));
-  });
-  const rejected = assert.rejects(opened, /Generating the inputs of .* was cancelled/);
-  await reached;
-  const [generation] = queue.list();
-  assert.equal(generation?.status, "running");
-  assert.deepEqual(statuses(generation), ["node_files:completed", "node_select:completed"]);
-  queue.cancel(generation?.id ?? "");
-  await rejected;
-  assert.equal(given?.aborted, true);
-  assert.equal(queue.list()[0]?.status, "cancelled");
-  assert.equal(queue.list()[0]?.error, null);
-
-  // and the queue goes on
-  await queue.inputsOf(workflow(), ["node_pick"], () => Promise.resolve());
-  assert.equal(queue.list()[0]?.status, "completed");
-  // a step that reads nothing has no generation to cancel, and is handed a signal all the same
-  await queue.inputsOf(workflow(), ["node_files"], (_step, _results, signal) => Promise.resolve(assert.equal(signal.aborted, false)));
 });

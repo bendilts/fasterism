@@ -4,18 +4,18 @@
 // and the one that hands out the pictures of what the steps gave (engine/previews.ts).
 import {
   isCancelRequest,
-  isEditRequest,
   isGenerateRequest,
+  isPictureOpenRequest,
   isStepStatusRequest,
   framePictureUrl,
-  type EditOpened,
+  type PictureOpened,
   type FrameList,
   type FrameSource,
   type GenerationList,
   type StepLog,
   type StepStatusList,
 } from "@fasterism/shared/generation";
-import { flatten, PlanError } from "@fasterism/shared/execution/plan";
+import { PlanError } from "@fasterism/shared/execution/plan";
 import { isMaskOrMap } from "@fasterism/shared/tool/outputs";
 import { findTool } from "@fasterism/shared/tool/registry";
 import type { LibraryPictures } from "@fasterism/shared/workflow/library";
@@ -26,16 +26,7 @@ import { isImagePath, SirilOpener, type Opener } from "./engine/open.ts";
 import { registerCacheRoutes } from "./cacheapi.ts";
 import { CacheJanitor, CacheLock, cacheLimits } from "./engine/cachegc.ts";
 import { CacheCompactor } from "./engine/compactor.ts";
-import {
-  arrivingOn,
-  cachedFileByHash,
-  ENGINE_DIRECTORY,
-  outputFile,
-  outputFiles,
-  outputsTool,
-  stepLog,
-  type Environment,
-} from "./engine/engine.ts";
+import { cachedFileByHash, ENGINE_DIRECTORY, outputFile, outputFiles, outputsTool, stepLog, type Environment } from "./engine/engine.ts";
 import { uniqueByHash, type FileRef } from "./engine/files.ts";
 import { StepLimiter } from "./engine/limiter.ts";
 import { WorkerPool, LocalWorker, type ImageWorker } from "./engine/worker.ts";
@@ -203,37 +194,20 @@ export function registerGenerationRoutes(
     return all();
   });
 
-  // "Open in Siril": what is before the step is generated, and the image arriving at it is shown in Siril
-  route("POST", "/api/steps/edit", async ({ body }): Promise<EditOpened> => {
-    if (!isEditRequest(body)) throw new HttpError(400, isEditRequest.getErrors(body, "request").join("; "));
-    const opened: EditOpened = { process: "", images: [] };
+  // "Open in Siril": the image a picture is of, shown in Siril itself, where it is kept (a file of the cache, or a frame of the user's own)
+  route("POST", "/api/pictures/open", async ({ body }): Promise<PictureOpened> => {
+    if (!isPictureOpenRequest(body)) throw new HttpError(400, isPictureOpenRequest.getErrors(body, "request").join("; "));
+    const root = join(await env.home(), ENGINE_DIRECTORY);
+    const image = (await pictureSource(root, body.picture)) ?? (await cachedFileByHash(root, body.picture));
+    if (!image) throw new HttpError(404, "The image of this picture is no longer kept: generate the step again");
+    if (!isImagePath(image.path)) throw new HttpError(400, `Siril does not open ${image.name} as an image`);
     try {
-      if (flatten(body.workflow).get(body.target.join("/")) === undefined) throw new PlanError("There is no such step");
-      await queue.inputsOf(
-        body.workflow,
-        body.target,
-        async (step, results) => {
-          const { tool } = step;
-          opened.process = tool.name;
-          // one image on an input for one file is something to look at; of the set a step is run over, the first
-          for (const port of tool.inputs) {
-            const arriving = arrivingOn(step, port.id, results);
-            const file = port.kind === "file" && (arriving.length === 1 || port.id === step.mapped) ? arriving[0] : undefined;
-            if (!file || !isImagePath(file.path)) continue;
-            await opener.open(file.path);
-            opened.images.push(port.label);
-            break; // (Siril has one image open at a time)
-          }
-          if (opened.images.length === 0) throw new PlanError("No single image arrives at this step to open in Siril");
-        },
-        body.file,
-      );
+      await opener.open(image.path);
     } catch (err) {
-      if (err instanceof PlanError) throw new HttpError(400, err.message);
       // (not the server's failure: the reason is for the user)
       throw new HttpError(502, err instanceof Error ? err.message : String(err));
     }
-    return opened;
+    return { name: image.name };
   });
 
   route("POST", "/api/steps/statuses", async ({ body }): Promise<StepStatusList> => {

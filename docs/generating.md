@@ -42,8 +42,8 @@ is still to be (`hideCached` and `hideSkipped` of `Generations`, for as long as 
 A card is open of itself only while its generation runs: queued, or once it has finished, it is folded to one
 row (the step asked for and the workflow it is of, its state and time), which a click opens, and a second
 folds again. The workflow's name, on a line of its own under the step's, is a link that opens the workflow:
-the editor sends where the workflow is in the library with what it asks to generate (`file` of GenerateRequest
-and EditRequest, as does the assistant's `generate`), and the server keeps it with each generation
+the editor sends where the workflow is in the library with what it asks to generate (`file` of GenerateRequest,
+as does the assistant's `generate`), and the server keeps it with each generation
 (`Generation.file`). A generation asked for without it shows only the name. The link is where the workflow was
 then: one moved since leads to nothing.
 
@@ -199,9 +199,9 @@ stays).
 | `GET /api/generations` | all of them, newest first; `DELETE` forgets the finished ones |
 | `POST /api/generations/cancel` | `{ id }` |
 | `GET /api/generations/events` | the event stream |
-| `POST /api/steps/edit` | `{ workflow, target, file? }`: shows the image arriving at one step in Siril (see "Open in Siril"); answers `{ process, images }` once Siril has been started with it |
 | `POST /api/steps/statuses` | `{ fingerprints }`: how the last attempt at each of those steps ended, for those that have one: status, status line, the ids of the pictures of its images by output port, the id of its outputs, and what it measured (`results`, see "What a run measured" ([engine.md](engine.md))) |
 | `GET /api/pictures/<id>` | one of those pictures, a JPEG. The id is the content hash of the image, so the answer never changes and the browser keeps it. `/api/pictures/<id>/large` is the bigger one of the same, `/full` one at the image's own size, made when it is first asked for, and `/size` the size of the image itself in pixels, `{ width, height }`. `/values`, `/histogram` and `/statistics` there are the real values kept with the picture, for the step editors, and `/health` the health of the image worked out from them (see "The real values" ([engine.md](engine.md)); 404 for a picture that has none of it) |
+| `POST /api/pictures/open` | `{ picture }`: shows the image a picture is of in Siril (see "Open in Siril"); answers `{ name }`, the file's name, once Siril has been started with it; 404 when the image is no longer kept, 502 when Siril could not be started |
 | `GET /api/frames?from=<outputs id>/<port>` | the frames that those outputs gave together (`from` once per output), each once and in the order of their positions in the set: `{ frames: [{ name, picture, hash }] }` (`hash`: the frame's content hash). It is what the Pick one frame step shows to choose a frame from. 404 once the cache no longer has one of the outputs |
 | `GET /api/frames/<outputs id>/<port>/<hash>` | the small picture of one of those frames, a JPEG, made by the worker the first time it is asked for (the engine makes pictures of single images only as it goes) and kept with the other pictures |
 | `GET /api/steps/log?id=` | what Siril and the other programs printed while the worker did a step (the id is the `log` of the step, see `stepLogUrl`); 404 when it is no longer kept |
@@ -215,21 +215,21 @@ stays).
 
 ## Open in Siril
 
-Every step that is given an image on an input for one file has an **Open in Siril** button at its foot
-(`opensInSiril` in `web/src/app/workflow/open-in-siril.ts`): not a composite, whose steps inside have it, nor
-the plumbing of composites and the Coalesce steps. It shows the image that arrives at the step in Siril
-itself, the application with its windows, to look at it closely or to try by hand what the step is to do. The
-button cannot be used until an image is connected.
+The dialog a step's picture is shown large in (a click on the picture: PictureModal) has an **Open in Siril**
+button in its heading. It shows the image that picture is of in Siril itself, the application with its
+windows, to look at it closely or to try things on it by hand: the output the step's picture shows (of a step
+with several, the one chosen under it), of the set a step is run over its first image, whichever resolution
+the dialog shows. Going on to the step before or after in the dialog, the button opens that step's image.
 
-The button asks the server (`POST /api/steps/edit`, `{ workflow, target }`). What the step reads is generated
-first, as a generation of its own in the history ("Inputs of Stretch"; mostly cached), without doing the step;
-cancelling that generation ends the wait. Then the first of the step's inputs for one file on which one image
-arrives (of the set a step is run over, its first) is opened: Siril has one image open at a time. It is the
-user's own Siril that is started (`SirilOpener` in `server/src/engine/open.ts`): the application beside the
-command line program the settings name, with the user's own preferences, on macOS through `open -a`. The file
-it is given is the one the step would read, where it is kept: a file of the cache, or a frame of the user's
-own. Nothing is copied, so it is for looking and trying, not for saving over.
+The button asks the server (`POST /api/pictures/open`, `{ picture }`, the picture's id: the content hash of
+the image). The image is there already, so nothing is generated: the server finds the file the picture was
+made from (`pictureSource`, or else the cache's file of that hash) and starts the user's own Siril with it
+(`SirilOpener` in `server/src/engine/open.ts`): the application beside the command line program the settings
+name, with the user's own preferences, on macOS through `open -a`. The file is the one the engine keeps: a
+file of the cache, or a frame of the user's own. Nothing is copied, so it is for looking and trying, not for
+saving over.
 
-**Nothing comes back** from Siril: what is settled on there is set on the step here, by hand. The step says so
-under its button once Siril has been started, and says why when it could not be (no single image arrives; a
-step upstream failed; Siril could not be started).
+**Nothing comes back** from Siril: what is settled on there is set on the steps here, by hand. The dialog says
+so beside the button once Siril has been started (`OpenInSiril` in `web/src/app/workflow/open-in-siril.ts`,
+a note by picture), and says why when it could not be (the image is no longer kept; Siril could not be
+started).

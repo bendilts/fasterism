@@ -1,6 +1,6 @@
-// "Open in Siril": the image that arrives at a step shown in Siril itself, the application with its windows,
-// to look at closely or to try by hand what the step is to do. Nothing comes back from there: what is found
-// out is typed into the step's settings.
+// "Open in Siril": the image a picture shown large is of, shown in Siril itself, the application with its
+// windows, to look at closely or to try things on by hand. Nothing comes back from there: what is found out is
+// typed into the steps' settings.
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join } from "node:path";
