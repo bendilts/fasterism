@@ -474,6 +474,35 @@ describe('EditorPage', () => {
     expect(store.undoLabel()).toBeUndefined();
   });
 
+  it('shows a composite from its corner, and what is around it as it was when the composite was opened', async () => {
+    await addAt(0, 0, 'auto stretch');
+    const scroller = one('.scroller');
+    at(all<HTMLButtonElement>('.zoom button'), 0).click();
+    await settle();
+    scroller.scrollLeft = 120;
+    scroller.scrollTop = 40;
+
+    one<HTMLButtonElement>('app-composite-step .open').click();
+    await settle();
+    expect(scroller.scrollLeft).toBe(0);
+    expect(scroller.scrollTop).toBe(0);
+    scroller.scrollLeft = 30;
+    at(all<HTMLButtonElement>('.zoom button'), 2).click();
+    await settle();
+
+    store.leaveTo(0);
+    await settle();
+    expect(scroller.scrollLeft).toBe(120);
+    expect(scroller.scrollTop).toBe(40);
+    expect(one('.zoom .level').textContent?.trim()).toBe('90%');
+
+    // opened again, it is shown from its corner again
+    one<HTMLButtonElement>('app-composite-step .open').click();
+    await settle();
+    expect(scroller.scrollLeft).toBe(0);
+    expect(one('.zoom .level').textContent?.trim()).toBe('90%');
+  });
+
   it('shows a workflow where it was last looked at when the page is loaded again: the open composite, the zoom and the scroll', async () => {
     sessionStorage.clear();
     await addAt(0, 0, 'auto stretch');

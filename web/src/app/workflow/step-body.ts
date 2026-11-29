@@ -1,5 +1,5 @@
 import { computed, Directive, inject, input, type Signal } from '@angular/core';
-import { insideComposite, interior, setParam, type WorkflowEdit } from '@fasterism/shared/workflow/edit';
+import { interior, setParam, type WorkflowEdit } from '@fasterism/shared/workflow/edit';
 import type { ReadonlyStepNode } from '@fasterism/shared/workflow/graph';
 import type { NodeId } from '@fasterism/shared/workflow/ids';
 import type { ToolId } from '@fasterism/shared/tool/registry';
@@ -25,6 +25,11 @@ export interface HostedStep {
   readonly sketch: (values: Readonly<Record<string, unknown>> | undefined) => void;
   /** The preview has done its job (the step has been generated). */
   readonly close: () => void;
+  /**
+   * Makes a change to the step, given as made where the step is (the workflow it is in): the composite makes it,
+   * with every setting it shows that the change touched set alike everywhere it stands for (`insideCompositeTogether`).
+   */
+  readonly apply: (edit: WorkflowEdit) => void;
 }
 
 /**
@@ -52,7 +57,9 @@ export abstract class StepBody<S extends ReadonlyStepNode = ReadonlyStepNode> {
 
   /** Makes a change to the workflow the step is in (an undoable edit). */
   protected apply(edit: WorkflowEdit): void {
-    this.store.apply(this.within().reduceRight((inner, id) => insideComposite(id, inner), edit));
+    const hosted = this.hosted();
+    if (hosted) hosted.apply(edit);
+    else this.store.apply(edit);
   }
 
   /** Changes one setting of this step (an undoable edit). The value must be valid for the field. */

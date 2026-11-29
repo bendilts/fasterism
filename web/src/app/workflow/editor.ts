@@ -41,7 +41,7 @@ import { CanvasLines, cellPadding } from './canvas-lines';
 import { CanvasMemory } from './canvas-memory';
 import { CanvasMotion } from './canvas-motion';
 import { CanvasPointer } from './canvas-pointer';
-import { CanvasView, CELL_HEIGHT, CELL_WIDTH } from './canvas-view';
+import { type CanvasPosition, CanvasView, CELL_HEIGHT, CELL_WIDTH } from './canvas-view';
 import { ConnectPicker, type ConnectChoice } from './connect-picker';
 import { ClaudePanel } from '../claude/claude-panel';
 import { EditorToolbar } from './editor-toolbar';
@@ -377,8 +377,11 @@ export class EditorPage {
     void inject(SavedComposites).refresh();
 
     // Another part of the document is on the canvas (a composite step was opened or left, see the store's
-    // `level`): whatever the pointer was doing there ends, and the new part is shown from its top left corner.
+    // `level`): whatever the pointer was doing there ends. A composite just opened is shown from its top left
+    // corner; a part gone back out to is shown as it was looked at when it was left, if it was in this editor.
     let shown = this.store.level();
+    /** How each part of the workflow was looked at when it was left for another, by its `level`. */
+    const left = new Map<string, CanvasPosition>();
     let destroyed = false;
     destroyRef.onDestroy(() => (destroyed = true));
     /** Whether this editor has had a workflow on its canvas yet. */
@@ -390,7 +393,10 @@ export class EditorPage {
       // A workflow is on the canvas that was not there before (in this editor, or at all), and not just under
       // another name: it is looked at where it last was (after a reload of the page, for one). That may be
       // inside a composite, which is then no change of level to show from the corner.
-      if ((!opened || before !== path) && this.memory.restore()) shown = this.store.level();
+      if (!opened || before !== path) {
+        left.clear(); // (of another workflow)
+        if (this.memory.restore()) shown = this.store.level();
+      }
       opened = true;
     };
     effect(() => {
@@ -404,12 +410,19 @@ export class EditorPage {
     effect(() => {
       const level = this.store.level();
       if (level === shown) return;
+      const from = shown;
       shown = level;
       untracked(() => {
+        // (the canvas still has the part that was left on it: it is drawn anew only after this)
+        const position = this.view.position();
+        if (position) left.set(from, position);
         this.pointer.cancel(false);
         this.picking.set(undefined);
         this.connecting.set(undefined);
-        this.view.home();
+        const entered = level.startsWith(from === '' ? '' : `${from}/`) && level.length > from.length;
+        const before = entered ? undefined : left.get(level);
+        if (before) this.view.show(before);
+        else this.view.home();
       });
     });
     afterNextRender(() => {

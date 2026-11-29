@@ -394,7 +394,10 @@ step has been generated. It is the step's own body that the composite shows ther
 `step-body.ts`): the pictures are the ones arriving at that step, a slider dragged on the composite is
 followed by the preview, a drag on the preview is followed by the settings on the composite, and what is done
 on the preview is done to the step: to all of its settings (the four margins of a crop), whichever of them the
-composite shows. A step whose body is one control (the curves) has one toggle, for the control as a whole, and
+composite shows. Where the composite shows one of those settings as one for several steps, the others follow
+in the same edit (`insideCompositeTogether` in `edit.ts`, through `HostedStep.apply`): a crop drawn on the
+picture of the first channel's crop in "Common crop" is every channel's crop. Only steps directly inside the
+composite are followed so, not a parameter of a Pixel math step or a part of a filter choice. A step whose body is one control (the curves) has one toggle, for the control as a whole, and
 the composite then shows that control itself, with its preview.
 
 A new step body gets this by extending `PreviewedStep` and being registered in `step-registry.ts` like any

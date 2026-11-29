@@ -54,7 +54,9 @@ A composite step says how much is in it ("7 steps inside", not counting its Inpu
 on a button that **opens it**: the canvas then shows the sub-workflow inside, edited like the workflow itself
 (the search box offers Input and Output steps there, which are the composite's ports, and the display steps).
 A breadcrumb above the canvas lists the workflow and every composite on the way in; a click on one goes back
-out to it. The `WorkflowStore` does this: its `workflow` is whatever is on the canvas and `apply` changes that
+out to it. A composite opened is shown from its top left corner, at the zoom there was; what is gone back out to
+is shown as it was when it was left (its zoom and scroll position, kept by the editor for as long as it has that
+workflow open). The `WorkflowStore` does this: its `workflow` is whatever is on the canvas and `apply` changes that
 (through `insideComposite` in `edit.ts`), so nothing on the canvas knows how deep it is. Undo and redo are of
 the whole document. Removing a step inside takes along what depended on it outside: its promoted settings, and
 the lines to a port whose Input or Output step is gone.

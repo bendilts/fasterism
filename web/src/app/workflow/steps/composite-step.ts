@@ -2,7 +2,7 @@ import { NgComponentOutlet } from '@angular/common';
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal, untracked, type Type } from '@angular/core';
 import { COMPOSITE } from '@fasterism/shared/tool/custom';
 import { withParameterValue } from '@fasterism/shared/tool/sirilpm';
-import { setPromoted } from '@fasterism/shared/workflow/edit';
+import { insideComposite, insideCompositeTogether, setPromoted } from '@fasterism/shared/workflow/edit';
 import { nameOf } from '@fasterism/shared/workflow/graph';
 import { isNodeId } from '@fasterism/shared/workflow/ids';
 import { compositeDisplay, isCompositeOnly } from '@fasterism/shared/workflow/ports';
@@ -68,7 +68,8 @@ function draftOf(origin: PromotedOrigin, value: unknown): unknown {
  * once such a setting has been used here, and until the composite is no longer selected or that step has been
  * generated, the step's own preview stands beside the composite, as it would beside the step. It is the step's
  * body itself that shows it (HostedStep), so whatever is done on the picture is done to that step, to all of
- * its settings and not only the ones shown here; and a drag follows from one to the other while it goes on. A
+ * its settings and not only the ones shown here, and to every other step a setting shown here sets along with
+ * it (insideCompositeTogether); and a drag follows from one to the other while it goes on. A
  * step whose body is one control (the curves) is shown as that control, whole.
  *
  * Where the composite's "Image to display" step says so ("Follow the composite's settings live"), and that image
@@ -319,6 +320,14 @@ export class CompositeStep extends StepBody<StepFor<typeof COMPOSITE.id>> {
       close: () => {
         if (this.active() === key) this.active.set(undefined);
       },
+      // (so that a crop drawn on the picture of one channel's crop is every channel's crop the composite shows as one)
+      apply: (edit) =>
+        this.store.apply(
+          insideCompositeTogether(
+            this.nodeId(),
+            origin.within.reduceRight((inner, id) => insideComposite(id, inner), edit),
+          ),
+        ),
     };
   }
 

@@ -4,6 +4,7 @@ import {
   addStep as addStepOfSpan,
   EditError,
   insideComposite,
+  insideCompositeTogether,
   promoteSetting,
   removeStep,
   setParam,
@@ -286,4 +287,37 @@ test("a parameter of a Pixel math step whose value is a number is a setting of t
   // a parameter taken out of the text is no longer shown; the others are
   workflow = run(workflow, insideComposite("node_1", setParam("node_1", "parameters", "s0 = 0.2")));
   assert.deepEqual(promoted(workflow), [{ label: "Sky level", targets: [s0] }]);
+});
+
+// ---- A change made inside, kept alike where the composite shows one setting for several ----
+
+const qualityOf = (workflow: ReadonlyWorkflow, node: `node_${string}`): unknown => {
+  const inner = compositeOf(workflow).params.graph.nodes[node];
+  return inner && inner.tool !== "tool_app_composite" ? (inner.params as Readonly<Record<string, unknown>>)["quality"] : undefined;
+};
+
+test("a change to one step inside sets the others the composite shows the same setting of", () => {
+  // the quality of node_2 and node_3 shown as one setting; node_4's not shown
+  const shown = run(
+    start(),
+    insideComposite("node_1", addStep("tool_app_jpeg", { column: 0, row: 3 })),
+    show("node_2", "quality", "Quality"),
+    show("node_3", "quality", "Quality"),
+  );
+  const changed = insideCompositeTogether("node_1", setParam("node_2", "quality", 71))(shown);
+  assert.deepEqual(
+    ["node_2", "node_3", "node_4"].map((node) => qualityOf(changed.workflow, node as `node_${string}`)),
+    [71, 71, qualityOf(shown, "node_4")],
+  );
+  assert.equal(changed.label, "Change Quality");
+  assert.deepEqual(isWorkflow.getErrors(changed.workflow), []);
+  // insideComposite alone changes the one step
+  assert.notEqual(qualityOf(insideComposite("node_1", setParam("node_2", "quality", 71))(shown).workflow, "node_3"), 71);
+  // a setting that is not shown, or shown for one step, is the change alone
+  const alone = run(start(), show("node_2", "quality", "Quality"));
+  const once = insideCompositeTogether("node_1", setParam("node_3", "quality", 60))(alone);
+  assert.deepEqual([qualityOf(once.workflow, "node_2"), qualityOf(once.workflow, "node_3")], [qualityOf(alone, "node_2"), 60]);
+  // nothing changed: the very document
+  const same = insideCompositeTogether("node_1", setParam("node_2", "quality", qualityOf(shown, "node_2")))(shown);
+  assert.equal(same.workflow, shown);
 });

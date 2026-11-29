@@ -1241,6 +1241,45 @@ export function setPromoted(id: NodeId, index: number, value: unknown, filters: 
 }
 
 /**
+ * `edit`, a change made inside the composite step `id` (to a step in it: `insideComposite`), and with it every
+ * setting the composite shows whose interior settings the change left different from each other: each of those
+ * set everywhere it stands for to the value the change gave the one it changed. What a step's picture hosted on
+ * the composite does (a crop drawn on the picture of the first channel's crop) so reaches every step the
+ * composite's control sets (the crops of the other channels), as a change of the control itself would. Only
+ * settings of steps directly inside the composite are followed, neither a parameter of a Pixel math step nor a
+ * part of a filter choice; a change that leaves them all alike is the change alone.
+ */
+export function insideCompositeTogether(id: NodeId, edit: WorkflowEdit): WorkflowEdit {
+  return (workflow) => {
+    const result = insideComposite(id, edit)(workflow);
+    const before = workflow.graph.nodes[id];
+    const after = result.workflow.graph.nodes[id];
+    if (before?.tool !== COMPOSITE.id || after?.tool !== COMPOSITE.id || after === before) return result;
+    const valueAt = (params: DeepReadonly<CompositeParams>, target: Readonly<PromotedTarget>): unknown => {
+      const inner = Object.hasOwn(params.graph.nodes, target.node) ? params.graph.nodes[target.node] : undefined;
+      if (!inner || inner.tool === COMPOSITE.id) return undefined;
+      const values: Readonly<Record<string, unknown>> = inner.params;
+      return values[target.field];
+    };
+    let params = after.params;
+    params.promoted.forEach((setting, index) => {
+      const plain = setting.targets.filter((target) => target.of === undefined && target.parameter === undefined);
+      if (plain.length < 2 || plain.length !== setting.targets.length) return;
+      const changed = plain.find(
+        (target) =>
+          canonicalJson(valueAt(before.params, target)) !== canonicalJson(valueAt(params, target)) && valueAt(params, target) !== undefined,
+      );
+      if (!changed) return;
+      const value = valueAt(params, changed);
+      if (plain.every((target) => canonicalJson(valueAt(params, target)) === canonicalJson(value))) return;
+      params = withPromotedValue(params, index, value, undefined);
+    });
+    if (params === after.params) return result;
+    return { workflow: withStep(result.workflow, id, { ...after, params }), label: result.label };
+  };
+}
+
+/**
  * The inside of a composite with `value` in every interior setting its promoted setting `index` stands for;
  * where that is a setting of a composite inside, in what that one stands for in turn. A setting that takes a
  * part of a filter gets that part of `filter`. `params` itself if they all hold what they should already.
