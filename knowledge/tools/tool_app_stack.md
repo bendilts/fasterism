@@ -61,6 +61,10 @@ share of pixels rejected low and high. Next to nothing rejected means rejection 
 for the algorithm, limits too loose): a sigma clipping can reject nothing of fewer than about six frames, and
 the status line says so when that happens.
 
+The status line ends with the size of the rectangle every frame covers ("all cover 6190 × 3960 px of 6231 ×
+4157"), which Auto crop and Common crop cut the master to. Much smaller than the image means some frames were
+pointed elsewhere: the framing moved during the night, or a second night was framed differently.
+
 ## Gotchas
 
 - `weighting` `noise` with `normalization` `none` stops the step: Siril measures the noise as it normalizes,

@@ -1,7 +1,7 @@
 ---
 tool: tool_app_autocrop
 title: Auto crop
-summary: Cuts away the borders registration left without data, down to what the image and any other images given all cover.
+summary: Cuts away the borders that not every sub covers, down to what the image and any other images given all share.
 tier: full
 stage: linear
 distribution: app
@@ -14,9 +14,12 @@ sources:
 
 ## What it does
 
-Finds the rectangle of the image whose rows and columns carry data over nearly all their length, and crops to
-it. Given other images too, it crops to the rectangle that all of them have in common, so that masters cropped
-by steps that list each other come out the same size and still overlay.
+A master from the app's Stack (`tool_app_stack`) comes with the rectangle that every one of its subs covers,
+and is cropped to that: the strips where only some subs reach (a night when the framing moved, a meridian flip)
+go too, though they hold data. Any other image is cropped to the rectangle whose rows and columns carry data
+over nearly all their length. Given other images too, it crops to the rectangle that all of them have in
+common, so that masters cropped by steps that list each other come out the same size and still overlay: in a
+Common crop, the area every sub of every filter covers.
 
 ## Use it when
 
@@ -37,9 +40,10 @@ all of them.
 ## Settings that matter
 
 - `coverage` (Minimum coverage): the share of a row or column that must hold data for it to be kept. 0.95
-  tolerates a few stray empty pixels; lower it when a notch at one corner makes the step cut far in.
-- `margin` (Extra margin, px): cut this much more on every side. 8 clears the soft edge where only a few subs
-  overlap; raise it when a dim strip survives.
+  tolerates a few stray empty pixels; lower it when a notch at one corner makes the step cut far in. Not used
+  for a master from the app's Stack, nor is `threshold`.
+- `margin` (Extra margin, px): cut this much more on every side. 8 clears the soft edge of the subs; raise it
+  when a dim strip survives.
 - `threshold` (Empty at or below): what counts as no data. 0 is right for the app's own masters, whose
   uncovered pixels are exactly 0; raise it a little for masters made elsewhere whose borders are a small
   constant.
@@ -52,8 +56,11 @@ image.
 
 ## Gotchas
 
-- It finds borders with no data, not borders with little: the strip where only half the subs overlap is
-  noisier than the middle and stays unless `margin` covers it.
+- Of a master from the app's Stack it cuts to what every sub covers, so a few subs pointed far off cost the
+  whole master that much of its frame: the Stack's status line says the size every sub covers ("all cover W ×
+  H px of …"). Drop those subs, or crop by hand, where that is too much.
+- Of an image from elsewhere it finds borders with no data, not borders with little: the strip where only half
+  the subs overlap is noisier than the middle and stays unless `margin` covers it.
 - A master whose border is not 0 (rescaled, or stacked with an output normalization) shows nothing to trim:
   "trimmed 8 / 8 / 8 / 8" with a band plainly in the picture means that. Use `threshold`, or crop by hand.
 - Under 64 pixels left either way fails the step ("almost nothing is covered"): lower `coverage` or

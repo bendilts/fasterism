@@ -306,7 +306,18 @@ The principles it is built on:
   weighting (tried with Siril 1.4.4 on frames of one level with a half emptied: the stack there is the mean of
   the frames that have data, and the normalization of a frame half empty is that of its data). So nothing marks
   them otherwise. NaN would not do: Siril passes it into the result wherever a frame has one, unless it weighs
-  by noise.
+  by noise. **What every frame covers**: so the master holds data wherever any frame reaches, with fewer frames
+  (noisier, and it can look darker) towards the edges. After Siril, the stack reads every frame it was given
+  and finds the largest rectangle that all of them cover (`coverage.py`: in blocks of 4 pixels, a block covered
+  where every frame has data in all its pixels but one; an uncovered patch with covered blocks all round,
+  pixels calibration clipped to 0, is no hole, since what a frame lacks reaches the image's edge). It gives
+  the master with a sidecar, `<master>.coverage.json`, holding that rectangle and the size of the image, and the
+  status line ends with its size ("all cover 6190 × 3960 px of 6231 × 4157"). Frames that the stack's own frame
+  filters leave out count too: the rectangle is of every frame that arrives. Auto crop (`ops_tools.py`) takes a
+  master's rectangle from its sidecar, where it has one, rather than from where the master is not 0 (its
+  coverage and threshold are then not used, its margin is), and crops to what the image and its Others all
+  share: a Common crop of every channel's master is so the area every sub of every filter covers. It takes no
+  sidecar of an image of another size, as one cropped or scaled since.
 - **The programs** a job is done with are worked out for each job from the settings as they are then
   (`environment.ts`), so a Siril named on the Settings page is the one the next step runs in. Siril is the
   setting `siril.path`, else `SIRIL_BIN`, else where its installer puts it (`server/src/sirilpath.ts`: the

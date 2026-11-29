@@ -628,6 +628,45 @@ test(
   },
 );
 
+test(
+  "Auto crop crops a master whose stack said what every frame covers to that, and to what all of them share with others",
+  { skip: noPython },
+  async (t) => {
+    const { folder, job, run } = await bench(t);
+    const width = 200;
+    const height = 150;
+    // masters with data everywhere (where only some of the frames reached, a master is darker, not 0)
+    const master = async (name: string, area: Record<string, number> | null): Promise<{ path: string; sidecar?: string }> => {
+      const path = join(folder, `${name}.fit`);
+      await writeImage(path, width, height, 1, (x, y) => (y >= 130 ? 0.1 : 0.3) + ((x + y) % 7) / 100);
+      if (area === null) return { path };
+      const sidecar = join(folder, `${name}.coverage.json`);
+      await writeFile(sidecar, JSON.stringify({ coverage: { width, height, frames: 4, ...area } }));
+      return { path, sidecar };
+    };
+    const params = { coverage: 0.95, margin: 2, threshold: 0 };
+    const oiii = await master("oiii", { left: 0, top: 4, right: 192, bottom: 128 });
+    const made = await run(job("autocrop", { params, inputs: { in_image: [oiii] } }));
+    assert.deepEqual(made.results, { kind: "autocrop", width, height, left: 2, top: 6, right: 190, bottom: 126 });
+    assert.equal(made.message, "188 × 120 px (trimmed 2 / 6 / 10 / 24)");
+
+    // with others: the rectangle all of them share; a master without a sidecar counts with where it holds data
+    const ha = await master("ha", { left: 8, top: 0, right: 200, bottom: 140 });
+    const plain = await master("plain", null);
+    const common = await run(job("autocrop", { params: { ...params, margin: 0 }, inputs: { in_image: [ha], in_others: [oiii, plain] } }));
+    assert.deepEqual(common.results, { kind: "autocrop", width, height, left: 8, top: 4, right: 192, bottom: 128 });
+
+    // a sidecar of an image of another size (cropped or scaled since it was stacked) is not taken
+    const stale = { path: oiii.path, sidecar: join(folder, "stale.coverage.json") };
+    await writeFile(
+      stale.sidecar,
+      JSON.stringify({ coverage: { width: 400, height, left: 0, top: 4, right: 192, bottom: 128, frames: 4 } }),
+    );
+    const ignored = await run(job("autocrop", { params: { ...params, margin: 0 }, inputs: { in_image: [stale] } }));
+    assert.deepEqual(ignored.results, { kind: "autocrop", width, height, left: 0, top: 0, right: 200, bottom: 150 });
+  },
+);
+
 test("what the worker cannot do is its answer in words, never a process that ended without one", { skip: noPython }, async (t) => {
   const { folder, job, run } = await bench(t);
   const path = join(folder, "image.fit");
@@ -981,8 +1020,13 @@ test(
   async () => {
     const { job, made } = await stackedOnce();
     // the image alone: no rejection map is made that no line asks for
-    assert.deepEqual(made.outputs, { out_image: [{ path: join(job.outDir, "Stack.fit") }] });
-    assert.deepEqual(await readdir(job.outDir), ["Stack.fit"]);
+    // (with its sidecar: what all the frames cover, here the whole image)
+    const sidecar = join(job.outDir, "Stack.coverage.json");
+    assert.deepEqual(made.outputs, { out_image: [{ path: join(job.outDir, "Stack.fit"), sidecar }] });
+    assert.deepEqual((await readdir(job.outDir)).sort(), ["Stack.coverage.json", "Stack.fit"]);
+    assert.deepEqual(JSON.parse(await readFile(sidecar, "utf8")), {
+      coverage: { width: W, height: H, left: 0, top: 0, right: W, bottom: H, frames: FRAMES },
+    });
     const result = await image(only(made));
     assert.deepEqual([result.width, result.height, result.channels.length], [W, H, 1]);
     close(
@@ -1015,7 +1059,7 @@ test(
     const { made } = await stackedOnce();
     assert.equal(
       made.message,
-      "4 of 4 frames stacked, rejected 0.00% low and 0.00% high: a clipping by sigma cannot reject anything of 4 frames (percentile clipping can)",
+      "4 of 4 frames stacked, rejected 0.00% low and 0.00% high: a clipping by sigma cannot reject anything of 4 frames (percentile clipping can); all cover 64 × 48 px of 64 × 48",
     );
   },
 );
@@ -1036,7 +1080,7 @@ test(
     assert.equal(defaultParams(STACK).rejection, "auto");
     const made = await run(given, withSiril);
     assert.deepEqual(made.outputs, {
-      out_image: [{ path: join(given.outDir, "Stack.fit") }],
+      out_image: [{ path: join(given.outDir, "Stack.fit"), sidecar: join(given.outDir, "Stack.coverage.json") }],
       out_rejection_low: [{ path: join(given.outDir, "Stack_low_rejmap.fit") }],
       out_rejection_high: [{ path: join(given.outDir, "Stack_high_rejmap.fit") }],
     });
@@ -1060,6 +1104,35 @@ test(
       withSiril,
     );
     assert.deepEqual(Object.keys(one.outputs), ["out_image", "out_rejection_high"]);
+  },
+);
+
+test(
+  "Stack says in a sidecar of the master the largest rectangle that every frame covers, where some frames reach further",
+  WITH_SIRIL,
+  async (t) => {
+    const { folder, job, run } = await bench(t);
+    // four frames as registration leaves them: 0 where a frame does not cover the reference. Two lack the
+    // bottom 8 rows, one the right 4 columns; and one has zeros inside (pixels clipped in calibration), which
+    // make no hole: a stray one, and a patch of them with data all round
+    const lacking: ((x: number, y: number) => boolean)[] = [
+      (_x, y) => y >= H - 8,
+      (_x, y) => y >= H - 8,
+      (x) => x >= W - 4,
+      (x: number, y: number) => (x === 30 && y === 20) || (x >= 12 && x < 20 && y >= 10 && y < 18),
+    ];
+    const frames: { path: string }[] = [];
+    for (const [at, empty] of lacking.entries()) {
+      const path = join(folder, `shifted_${at}.fit`);
+      await writeImage(path, W, H, 1, (x, y) => (empty(x, y) ? 0 : SCENE(x, y, 0) + at / 100));
+      frames.push({ path });
+    }
+    const made = await run(job("stack", { name: "Stack", params: defaultParams(STACK), inputs: { in_frames: frames } }), withSiril);
+    const sidecar = made.outputs["out_image"]?.[0]?.sidecar ?? "";
+    assert.deepEqual(JSON.parse(await readFile(sidecar, "utf8")), {
+      coverage: { width: W, height: H, left: 0, top: 0, right: W - 4, bottom: H - 8, frames: 4 },
+    });
+    assert.match(made.message ?? "", /; all cover 60 × 40 px of 64 × 48$/);
   },
 );
 

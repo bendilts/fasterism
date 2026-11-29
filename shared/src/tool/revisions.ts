@@ -34,6 +34,8 @@ export const TOOL_REVISIONS: Readonly<Record<string, number>> = {
   // frames' skies, measured so that the first guess cancels out (it was chosen against a median that kept its sky)
   // 2: only a frame that covers as much of the image as any is chosen (a turned frame's sky was continued past its edge)
   tool_app_skymatch: 2,
+  // 1: the master comes with a sidecar saying the rectangle every frame stacked covers, which Auto crop crops to
+  tool_app_stack: 1,
 };
 
 /**

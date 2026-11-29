@@ -11,6 +11,7 @@ import json
 import os
 import re
 
+import coverage
 import sirilcli
 import staging
 from context import JobError, operation, unique_names
@@ -386,7 +387,14 @@ def stack(context):
         raise JobError(sirilcli.complaint(said, 0))
     target = context.out(f"{context.name}.fit")
     staging.move(made, target)
-    context.emit("out_image", target)
+    # (the area every frame covers, for Auto crop to crop to: where only some of them reach, the master is
+    # darker or noisier but not 0; coverage.py)
+    area = coverage.common_area([entry["path"] for entry in frames])
+    sidecar = None
+    if area is not None:
+        sidecar = context.out(f"{context.name}{coverage.SIDECAR_ENDING}")
+        coverage.write_sidecar(sidecar, area)
+    context.emit("out_image", target, sidecar)
     for port, ending in (("out_rejection_low", "_low_rejmap.fit"), ("out_rejection_high", "_high_rejmap.fit")):
         source = os.path.join(seq_dir, out_name + ending)
         if port in wants_maps and os.path.exists(source):
@@ -418,4 +426,7 @@ def stack(context):
     hint = ""
     if method == "rej" and chosen is None and rejected and len(frames) < 6 and all(r["low"] == 0 and r["high"] == 0 for r in rejected):
         hint = f": a clipping by sigma cannot reject anything of {len(frames)} frames (percentile clipping can)"
-    context.message = f"{count} of {len(frames)} frames stacked" + (f" ({chosen})" if chosen else "") + said_rejected + hint
+    covers = ""
+    if area is not None:
+        covers = f"; all cover {area['right'] - area['left']} × {area['bottom'] - area['top']} px of {area['width']} × {area['height']}"
+    context.message = f"{count} of {len(frames)} frames stacked" + (f" ({chosen})" if chosen else "") + said_rejected + hint + covers

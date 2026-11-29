@@ -13,6 +13,7 @@ from decimal import ROUND_HALF_UP, Decimal
 
 import numpy as np
 
+import coverage as stacked_coverage
 import fitsio
 from context import JobError, operation
 
@@ -110,18 +111,32 @@ def cropped_header(header, x0, y0, y1, height):
     return out
 
 
+def kept_box(entry, first, coverage, threshold, log):
+    """The box of an image to keep: of a master whose stack said what every one of its frames covers (its
+    sidecar, coverage.py), that; else where the image itself holds data (coverage_box)."""
+    height, width = first.shape
+    box = stacked_coverage.read_sidecar(entry, width, height)
+    if box is None:
+        return coverage_box(first, coverage, threshold, log)
+    x0, y0, x1, y1 = box
+    log(f"every frame stacked covers x {x0}..{x1}, y {y0}..{y1} of {width} × {height}")
+    return box
+
+
 @operation("autocrop")
 def autocrop(context):
-    """Cuts away the border that no frame covered. With others connected (in_others) the box is what the image
-    and all of them have in common, so that channels cropped by steps that list each other come out the same
-    size. The results are the rectangle kept, in pixels of the image arriving, for the step to draw."""
-    values, header = fitsio.read(context.path("in_image"))
+    """Cuts away the border that not every frame covered: of a master whose stack said what all its frames
+    cover, to that; else, where the image is not empty. With others connected (in_others) the box is what the
+    image and all of them have in common, so that channels cropped by steps that list each other come out the
+    same size. The results are the rectangle kept, in pixels of the image arriving, for the step to draw."""
+    given = context.file("in_image")
+    values, header = fitsio.read(given["path"])
     _, height, width = values.shape
     p = context.params
     coverage = setting(p, "coverage", 0.95)
     margin = max(0, rounded(setting(p, "margin", 8)))
     threshold = setting(p, "threshold", 0)
-    x0, y0, x1, y1 = coverage_box(values[0], coverage, threshold, context.log)
+    x0, y0, x1, y1 = kept_box(given, values[0], coverage, threshold, context.log)
     for other in context.files("in_others"):
         samples, _ = fitsio.read(other["path"])
         if samples.shape[1:] != (height, width):
@@ -129,7 +144,7 @@ def autocrop(context):
                 f"one of the others is {samples.shape[2]} × {samples.shape[1]} and the image {width} × {height}: "
                 "they have to be registered to the same frame"
             )
-        ox0, oy0, ox1, oy1 = coverage_box(samples[0], coverage, threshold, context.log)
+        ox0, oy0, ox1, oy1 = kept_box(other, samples[0], coverage, threshold, context.log)
         x0, y0, x1, y1 = max(x0, ox0), max(y0, oy0), min(x1, ox1), min(y1, oy1)
         del samples
     x0, y0 = min(x0 + margin, width), min(y0 + margin, height)
