@@ -628,6 +628,140 @@ const SPECS: Spec[] = [
     ],
   },
   {
+    id: "noise_stars",
+    name: "Remove noise stars",
+    description:
+      "Takes out of one or two linear narrowband masters (matched to the reference already) the specks that look like " +
+      "stars and are not: bright points of one channel that the reference (Hα) and the other channel have nothing at. " +
+      "A faint channel's noise and hot pixels the calibration left come out of a hard stretch as a field of small stars " +
+      "of the channel's colour. Each image's fine detail is what stands above a 5 × 5 median of it; a point of a " +
+      "channel's detail above the lone star threshold, with none of the reference's or the other channel's bright detail " +
+      "within about a pixel, is a lone star, and it and the pixels round it take the median's value. Real stars, which " +
+      "every channel has, stay. It goes after the Linear blocks (their sharpening and denoising, BlurXTerminator, " +
+      "NoiseXTerminator or deconvolution, are what turn a faint channel's noise into bright false stars) and after the " +
+      "matching, before the channel combination; the reference itself is not changed.",
+    inputs: [
+      { id: "reference", label: "Reference (Hα)" },
+      { id: "channel_1", label: "Channel 1" },
+      { id: "channel_2", label: "Channel 2", progressive: true },
+    ],
+    outputs: [
+      { id: "cleaned_1", label: "Channel 1 cleaned", from: "clean_1.out_image" },
+      { id: "cleaned_2", label: "Channel 2 cleaned", from: "clean_2.out_image" },
+    ],
+    display: { image: "clean_1.out_image" },
+    steps: [
+      ...(
+        [
+          ["r", "reference", "Reference"],
+          ["1", "channel_1", "Channel 1"],
+          ["2", "channel_2", "Channel 2"],
+        ] as const
+      ).flatMap(([key, input, name]): StepSpec[] => [
+        {
+          id: `median_${key}`,
+          tool: siril("fmedian"),
+          label: `${name} median 5×5`,
+          params: { kernelSize: "5" },
+          inputs: { in_image: [input] },
+        },
+        {
+          id: `fine_${key}`,
+          tool: siril("pm"),
+          label: `${name} fine detail`,
+          // (what stands above the median, about a level of 0.5 so that what is below it is kept too)
+          params: { expression: "min(max(I1-I2+0.5,0),1)" },
+          inputs: { in_image: [input], in_i2: [`median_${key}.out_image`] },
+        },
+        {
+          id: `bright_${key}`,
+          tool: siril("pm"),
+          label: `${name} bright detail`,
+          params: { expression: "iif(I1-med(I1)>=u*1.4826*mad(I1),1,0)", parameters: "u=3" },
+          inputs: { in_image: [`fine_${key}.out_image`] },
+        },
+        {
+          id: `near_${key}`,
+          tool: siril("gauss"),
+          label: `${name} bright detail, spread`,
+          params: { sigma: 0.5 },
+          inputs: { in_image: [`bright_${key}.out_image`] },
+        },
+      ]),
+      // (without a second channel, nothing bright of it: a blank image of the reference's size stands in)
+      { id: "blank", tool: siril("pm"), label: "Nothing bright", params: { expression: "0*I1" }, inputs: { in_image: ["reference"] } },
+      {
+        id: "other_2",
+        tool: "tool_app_coalescefile",
+        label: "Channel 2's bright detail, or nothing",
+        inputs: { in_1: ["near_2.out_image"], in_2: ["blank.out_image"] },
+      },
+      ...(
+        [
+          ["1", "channel_1", "Channel 1", "other_2.out_file"],
+          ["2", "channel_2", "Channel 2", "near_1.out_image"],
+        ] as const
+      ).flatMap(([key, input, name, other]): StepSpec[] => [
+        {
+          id: `lone_${key}`,
+          tool: siril("pm"),
+          label: `${name} lone stars`,
+          // (bright detail of this channel where neither the reference nor the other channel has any near)
+          params: { expression: "iif(I1-med(I1)>t*1.4826*mad(I1)&&I2<d&&I3<d,1,0)", parameters: "t=3, d=0.002" },
+          inputs: { in_image: [`fine_${key}.out_image`], in_i2: ["near_r.out_image"], in_i3: [other] },
+        },
+        // (widened twice by a pixel, so that the speck's edges go with it)
+        {
+          id: `spread_${key}_1`,
+          tool: siril("gauss"),
+          label: `${name} lone stars, spread`,
+          params: { sigma: 0.5 },
+          inputs: { in_image: [`lone_${key}.out_image`] },
+        },
+        {
+          id: `widened_${key}_1`,
+          tool: siril("pm"),
+          label: `${name} lone stars, widened`,
+          params: { expression: "iif(I1>d,1,0)", parameters: "d=0.002" },
+          inputs: { in_image: [`spread_${key}_1.out_image`] },
+        },
+        {
+          id: `spread_${key}_2`,
+          tool: siril("gauss"),
+          label: `${name} lone stars, spread again`,
+          params: { sigma: 0.5 },
+          inputs: { in_image: [`widened_${key}_1.out_image`] },
+        },
+        {
+          id: `widened_${key}_2`,
+          tool: siril("pm"),
+          label: `${name} lone stars, widened again`,
+          params: { expression: "iif(I1>d,1,0)", parameters: "d=0.002" },
+          inputs: { in_image: [`spread_${key}_2.out_image`] },
+        },
+        {
+          id: `clean_${key}`,
+          tool: siril("pm"),
+          label: `${name} without lone stars`,
+          // (the median where the lone stars are, the image elsewhere: through the step's mask, which the worker blends
+          // the result with the image arriving by. On the mask, and not as an image of the expression, what the lone
+          // stars were found by, the reference and the other channel, is beside the image: the result carries this
+          // channel's filter alone, workflow/carried.ts)
+          params: { expression: "I2" },
+          inputs: { in_image: [input], in_i2: [`median_${key}.out_image`], in_mask: [`widened_${key}_2.out_image`] },
+        },
+      ]),
+    ],
+    promoted: [
+      {
+        label: "Bright detail (σ above the detail's median)",
+        of: ["bright_r.parameters", "bright_1.parameters", "bright_2.parameters"],
+        parameter: "u",
+      },
+      { label: "Lone star threshold (σ)", of: ["lone_1.parameters", "lone_2.parameters"], parameter: "t" },
+    ],
+  },
+  {
     id: "auto_stretch",
     name: "Auto stretch",
     description:

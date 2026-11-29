@@ -105,10 +105,11 @@ export interface Blocks {
 /**
  * The reduced image as a grid of blocks, each the median of its pixels (a star in a block does not move it): by
  * channel, row by row. `most`: of a block of more pixels than this, an even grid of about so many is taken (the
- * same ones every time), for a map that is made again with every movement of a slider.
+ * same ones every time), for a map that is made again with every movement of a slider. `across`: how many blocks
+ * the grid has across (the map's twelve unless said); down, as many as make them about square.
  */
-export function blockMedians(values: PictureValues, most = Infinity): Blocks {
-  const columns = Math.max(1, Math.min(MAP_COLUMNS, values.width));
+export function blockMedians(values: PictureValues, most = Infinity, across = MAP_COLUMNS): Blocks {
+  const columns = Math.max(1, Math.min(across, values.width));
   const rows = Math.max(1, Math.min(values.height, Math.round((columns * values.height) / values.width)));
   const stride = Math.max(1, Math.floor(Math.sqrt((values.width * values.height) / (columns * rows) / most)));
   const channels = values.channels.map((channel) => {

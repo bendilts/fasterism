@@ -225,6 +225,12 @@ export class StepStatuses {
   });
 
   /** The last attempt at each step as it is now, by the id of the flat step. */
+  /**
+   * What the checks of the workflow read (shared/src/execution/checks.ts, docs/checks.md): its steps, what the
+   * workflow says each gives, and the last attempt at each as it is now.
+   */
+  readonly forChecks = computed(() => ({ steps: this.flat().steps, kinds: this.kinds(), attempts: this.attempts() }));
+
   private readonly attempts = computed((): ReadonlyMap<string, StepRecord> => {
     const records = this.#records();
     const attempts = new Map<string, StepRecord>();

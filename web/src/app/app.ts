@@ -10,6 +10,8 @@ import { ClaudeTerminal } from './claude/claude-terminal';
 import { CompositeSaver } from './composites/composite-saver';
 import { SaveCompositeDialog } from './composites/save-composite-dialog';
 import { Generations } from './execution/generations';
+import { ChecksPanel } from './checks/checks-panel';
+import { ImageChecks } from './checks/image-checks';
 import { ExecutionHistory } from './execution/history-panel';
 import { EDITOR_ROUTE, WorkflowFile } from './files/workflow-file';
 import { WorkflowHistory } from './files/workflow-history';
@@ -23,6 +25,7 @@ const HEALTH_RETRY_MS = 5000;
 
 @Component({
   imports: [
+    ChecksPanel,
     ClaudeTerminal,
     ExecutionHistory,
     MainMenu,
@@ -46,6 +49,7 @@ export class App {
   #asked = 0;
 
   protected readonly claude = inject(ClaudePanel);
+  protected readonly checks = inject(ImageChecks);
   protected readonly setup = inject(SetupState);
   protected readonly generations = inject(Generations);
   protected readonly file = inject(WorkflowFile);
@@ -81,11 +85,18 @@ export class App {
   });
 
   /**
-   * Which panel is on the right, if any: the workflow's saves (only beside the editor) or the generations.
-   * There is one at a time (opening one closes the other: the editor's toolbar, WorkflowFile.openHistory).
+   * Which panel is on the right, if any: the workflow's saves (only beside the editor), the generations, or the
+   * checks (only beside the editor). There is one at a time (opening one closes the others: the editor's toolbar,
+   * WorkflowFile.openHistory).
    */
-  protected readonly side = computed((): 'saves' | 'runs' | undefined =>
-    this.editing() && this.file.historyOpen() ? 'saves' : this.generations.open() ? 'runs' : undefined,
+  protected readonly side = computed((): 'saves' | 'runs' | 'checks' | undefined =>
+    this.editing() && this.file.historyOpen()
+      ? 'saves'
+      : this.generations.open()
+        ? 'runs'
+        : this.editing() && this.checks.open()
+          ? 'checks'
+          : undefined,
   );
 
   constructor() {

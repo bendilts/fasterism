@@ -1,0 +1,84 @@
+<header>
+  <h2>Checks</h2>
+  <button type="button" title="Make the checks again" [disabled]="checks.running()" (click)="checks.run()">
+    {{ checks.running() ? 'Checking…' : 'Check again' }}
+  </button>
+  <button type="button" class="close" aria-label="Close the checks" title="Close" (click)="checks.open.set(false)">
+    <span data-icon="close" aria-hidden="true"></span>
+  </button>
+</header>
+@if (checks.error(); as error) {
+  <p class="banner error" role="alert">{{ error }}</p>
+}
+@if (checks.fixError(); as error) {
+  <p class="banner error" role="alert">{{ error }}</p>
+}
+@if (checks.findings(); as findings) {
+  @let t = tally();
+  <p class="banner" role="status">
+    @if (t.problems === 0 && t.notes === 0) {
+      Every check holds.
+    } @else {
+      {{ t.problems }} {{ t.problems === 1 ? 'problem' : 'problems' }}, {{ t.notes }} {{ t.notes === 1 ? 'note' : 'notes' }}. Each fix is
+      one change you can undo; generate again to see what it gives.
+    }
+  </p>
+} @else if (checks.running()) {
+  <p class="banner" role="status">Checking what the workflow gave…</p>
+}
+<div class="list">
+  @for (phase of phases(); track phase.phase) {
+    <section>
+      <h3>{{ phase.title }}</h3>
+      <details class="about">
+        <summary>What this checks</summary>
+        <p>{{ phase.about }}</p>
+      </details>
+      @for (finding of phase.findings; track $index) {
+        <article [class]="finding.level">
+          <div class="title">
+            <span [attr.data-icon]="icons[finding.level]" aria-hidden="true"></span>
+            <span class="text">{{ finding.title }}</span>
+          </div>
+          @if (finding.gauges; as gauges) {
+            <div class="gauges">
+              @for (gauge of gauges; track gauge.label) {
+                <div class="gauge" [title]="bandsSaid(gauge)">
+                  <span class="name">{{ gauge.label }}</span>
+                  <span class="bar" role="meter" [attr.aria-label]="gauge.label" [attr.aria-valuetext]="gauge.shown">
+                    @for (band of gauge.bands; track $index) {
+                      <span [class]="'band ' + band.level"></span>
+                    }
+                    <span class="pointer" [style.left.%]="position(gauge) * 100"></span>
+                  </span>
+                  <span class="value">{{ gauge.shown }}</span>
+                </div>
+              }
+            </div>
+          }
+          @if (finding.detail) {
+            <p class="detail">{{ finding.detail }}</p>
+          }
+          @if (finding.fix?.kind === 'settings') {
+            @let fix = finding.fix;
+            @if (fix?.kind === 'settings') {
+              <p class="expect">{{ fix.expect }}</p>
+            }
+          }
+          <div class="actions">
+            @if (finding.step !== undefined) {
+              <button type="button" title="Show this step on the canvas" (click)="checks.show(finding)">Show</button>
+            }
+            @if (finding.fix; as fix) {
+              <button type="button" class="fix" (click)="checks.apply(fix)">{{ fix.label }}</button>
+            }
+          </div>
+        </article>
+      }
+    </section>
+  } @empty {
+    @if (checks.findings() !== undefined) {
+      <p class="empty">Nothing to check: the workflow has no steps that gave an image.</p>
+    }
+  }
+</div>

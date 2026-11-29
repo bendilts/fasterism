@@ -9,6 +9,7 @@ import { COMPOSITE } from "@fasterism/shared/tool/custom";
 import { portsOf } from "@fasterism/shared/workflow/ports";
 import { defaultChoices, starterPlan, type FrameScan, type StarterChoices } from "@fasterism/shared/workflow/starter";
 import { isWorkflow } from "@fasterism/shared/workflow/workflow";
+import { fixEdit } from "@fasterism/shared/execution/checkfixes";
 import { buildStarter, lightFolders, scanFrames, ScanError } from "../src/starter.ts";
 
 /** A FITS file that is a header and nothing else: one 2880-byte block of 80-character cards. */
@@ -175,4 +176,56 @@ test("every kind of plan builds into a workflow wired from the lights to the JPE
     assert.equal(frames[0], "Calibrate, stack, crop", name);
     assert.ok(frames.includes("Finish and export"), name);
   }
+});
+
+test("the checks' fixes fit a workflow it built: Remove noise stars before the combination, Background neutralization before the stars come out", () => {
+  const filters = defaultFilters();
+  const settings = { ...defaultSettings(), filters };
+  const scan = scanOf({ S: 30, H: 40, O: 35 });
+  const { plan } = starterPlan(scan, defaultChoices(scan, filters), filters);
+  assert.ok(plan);
+  const workflow = buildStarter(plan, settings);
+  const { nodes, edges } = workflow.graph;
+  const idOf = (label: string): string => Object.entries(nodes).find(([, node]) => node.label === label)?.[0] ?? "";
+  const lines = (graph: typeof workflow.graph) =>
+    Object.values(graph.edges).map(
+      (edge) =>
+        `${graph.nodes[edge.from.node]?.label ?? edge.from.node}.${edge.from.port} > ${graph.nodes[edge.to.node]?.label ?? edge.to.node}.${edge.to.port}`,
+    );
+  assert.ok(Object.keys(edges).length > 0);
+
+  const noise = fixEdit({
+    kind: "noiseStars",
+    label: "Put Remove noise stars before the combination",
+    combination: idOf("SHO"),
+    channels: [idOf("OIII matched to Hα"), idOf("SII matched to Hα")],
+  });
+  assert.ok(noise);
+  const cleaned = noise(workflow).workflow;
+  assert.ok(isWorkflow(cleaned));
+  const after = lines(cleaned.graph);
+  for (const line of [
+    "Hα linear.out_linear > Remove noise stars.in_reference",
+    "OIII matched to Hα.out_image > Remove noise stars.in_channel_1",
+    "SII matched to Hα.out_image > Remove noise stars.in_channel_2",
+    "Remove noise stars.out_cleaned_1 > SHO.in_b",
+    "Remove noise stars.out_cleaned_2 > SHO.in_r",
+    "Hα linear.out_linear > SHO.in_g",
+  ])
+    assert.ok(after.includes(line), line);
+  assert.ok(!after.includes("OIII matched to Hα.out_image > SHO.in_b"));
+
+  const neutral = fixEdit({
+    kind: "neutralize",
+    label: "Put Background neutralization before the stretch",
+    step: idOf("Stars out"),
+    port: "in_image",
+  });
+  assert.ok(neutral);
+  const neutralized = neutral(workflow).workflow;
+  const inserted = Object.entries(neutralized.graph.nodes).find(([, node]) => node.tool === "tool_app_neutralize")?.[0] ?? "";
+  const evened = lines(neutralized.graph);
+  assert.ok(evened.includes(`SHO.out_image > ${inserted}.in_image`));
+  assert.ok(evened.includes(`${inserted}.out_image > Stars out.in_image`));
+  assert.ok(!evened.includes("SHO.out_image > Stars out.in_image"));
 });

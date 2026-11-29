@@ -1,0 +1,195 @@
+@use 'mixins' as *;
+
+:host {
+  @include column;
+  @include divider(left);
+  /* (the app's shell slides it in and out, by this width: app.scss) */
+  width: var(--checks-panel-width);
+  min-width: 0;
+  height: 100%;
+  background: var(--canvas);
+}
+header {
+  @include row(0.25rem);
+  @include divider;
+  padding: 0.3rem 0.5rem 0.3rem 0.75rem;
+}
+h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 0.9rem;
+}
+button {
+  @include ghost-button(0.2rem 0.6rem);
+  @include dim-when-disabled;
+  font-size: 0.85rem;
+}
+.close {
+  font-size: 1.1rem;
+  line-height: 1;
+}
+.banner {
+  @include divider;
+  margin: 0;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+  opacity: 0.8;
+
+  &.error {
+    color: var(--error-text);
+    opacity: 1;
+    white-space: pre-wrap;
+  }
+}
+.list {
+  @include column(0.75rem);
+  @include scroll-rest;
+  padding: 0.5rem;
+}
+section {
+  @include column(0.4rem);
+}
+h3 {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.about {
+  font-size: 0.8rem;
+
+  summary {
+    cursor: pointer;
+    color: var(--accent-text);
+  }
+  p {
+    margin: 0.3rem 0 0;
+    line-height: 1.45;
+    opacity: 0.85;
+  }
+}
+article {
+  @include column(0.3rem);
+  padding: 0.45rem 0.6rem;
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 4px;
+  background: var(--panel);
+  font-size: 0.85rem;
+
+  &.pass {
+    border-left-color: var(--done);
+  }
+  &.note {
+    border-left-color: var(--warning);
+  }
+  &.problem {
+    border-left-color: var(--error);
+  }
+}
+.title {
+  @include row(0.35rem, flex-start);
+  font-weight: 600;
+
+  .pass & {
+    color: var(--done-text);
+  }
+  .note & {
+    color: var(--warning-text);
+  }
+  .problem & {
+    color: var(--error-text);
+  }
+  .text {
+    color: var(--text);
+  }
+}
+.gauges {
+  @include column(0.25rem);
+  margin: 0.15rem 0;
+}
+.gauge {
+  display: grid;
+  grid-template-columns: 7.5rem 1fr 4.75rem;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.78rem;
+
+  .name {
+    @include ellipsis;
+    opacity: 0.8;
+  }
+  .value {
+    @include mono;
+    white-space: nowrap;
+    text-align: right;
+  }
+}
+.bar {
+  position: relative;
+  display: flex;
+  height: 0.5rem;
+  border-radius: 0.25rem;
+  overflow: visible;
+
+  .band {
+    flex: 1;
+    opacity: 0.55;
+
+    &:first-child {
+      border-radius: 0.25rem 0 0 0.25rem;
+    }
+    &:nth-last-child(2) {
+      border-radius: 0 0.25rem 0.25rem 0;
+    }
+    &.pass {
+      background: var(--done);
+    }
+    &.note {
+      background: var(--warning);
+    }
+    &.problem {
+      background: var(--error);
+    }
+  }
+  .pointer {
+    position: absolute;
+    top: -0.2rem;
+    bottom: -0.2rem;
+    width: 3px;
+    margin-left: -1.5px;
+    border-radius: 1px;
+    background: var(--text);
+    box-shadow: 0 0 0 1px var(--panel);
+  }
+}
+.detail,
+.expect {
+  margin: 0;
+  line-height: 1.4;
+}
+.detail {
+  opacity: 0.85;
+}
+.expect {
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+.actions {
+  @include row(0.25rem);
+  flex-wrap: wrap;
+
+  &:empty {
+    display: none;
+  }
+  .fix {
+    @include outline-button(0.2rem 0.6rem);
+  }
+}
+.empty {
+  margin: 1rem 0.5rem;
+  font-size: 0.85rem;
+  opacity: 0.65;
+}

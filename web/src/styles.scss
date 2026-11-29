@@ -283,6 +283,9 @@ app-root > .body {
   &:has(> .side.runs) {
     --side-panel-width: calc(var(--runs-panel-width) + 1px);
   }
+  &:has(> .side.checks) {
+    --side-panel-width: calc(var(--checks-panel-width) + 1px);
+  }
   &:has(> app-claude-terminal.arriving) app-editor-toolbar > .start {
     --follow: calc(var(--claude-panel-width) + 1px);
     animation: motion-follow-out var(--motion-slow) var(--ease-out);

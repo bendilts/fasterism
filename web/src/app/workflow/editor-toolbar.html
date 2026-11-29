@@ -104,6 +104,21 @@
   </div>
   <button
     type="button"
+    class="panel checks"
+    aria-label="Checks"
+    [class.on]="checks.open()"
+    [attr.aria-pressed]="checks.open()"
+    [title]="
+      checks.open()
+        ? 'Hide the checks'
+        : 'Checks: what the workflow gave, measured against what a good image needs (the background, noise stars, the colour, the stretch), with fixes'
+    "
+    (click)="toggleChecks()"
+  >
+    <span data-icon="fact_check" aria-hidden="true"></span>
+  </button>
+  <button
+    type="button"
     class="panel saves"
     aria-label="Workflow history"
     [class.on]="file.historyOpen()"

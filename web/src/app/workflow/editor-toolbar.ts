@@ -1,4 +1,5 @@
 import { Component, computed, inject, input, output } from '@angular/core';
+import { ImageChecks } from '../checks/image-checks';
 import { ClaudePanel } from '../claude/claude-panel';
 import { Generations } from '../execution/generations';
 import { WorkflowFile } from '../files/workflow-file';
@@ -52,6 +53,7 @@ export class EditorToolbar {
   protected readonly claude = inject(ClaudePanel);
   protected readonly generations = inject(Generations);
   protected readonly file = inject(WorkflowFile);
+  protected readonly checks = inject(ImageChecks);
   private readonly selection = inject(Selection);
   private readonly userFilters = inject(UserFilters);
   protected readonly maxZoom = MAX_ZOOM;
@@ -103,14 +105,28 @@ export class EditorToolbar {
   /** Shows or hides the workflow history (which takes the place of the execution history: WorkflowFile.openHistory). */
   protected toggleSaves(): void {
     if (this.file.historyOpen()) this.file.closeHistory();
-    else this.file.openHistory();
+    else {
+      this.checks.open.set(false);
+      this.file.openHistory();
+    }
   }
 
   /** Shows or hides the execution history, in the place of the workflow history if that is showing. */
   protected toggleRuns(): void {
     const open = !this.generations.open();
     if (open && this.file.historyOpen()) this.file.closeHistory();
+    if (open) this.checks.open.set(false);
     this.generations.open.set(open);
+  }
+
+  /** Shows or hides the checks (docs/checks.md), in the place of either history. */
+  protected toggleChecks(): void {
+    const open = !this.checks.open();
+    if (open) {
+      if (this.file.historyOpen()) this.file.closeHistory();
+      this.generations.open.set(false);
+    }
+    this.checks.open.set(open);
   }
 
   /** Lays out anew what is on the canvas (the workflow, or the inside of the composite that is open), as one edit. */

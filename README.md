@@ -139,6 +139,24 @@ The start page is your library of workflows. **New workflow** makes an empty one
 
 A step that is Siril commands shows the settings of those commands; pointing at a setting's name explains it.
 
+### Checking the result
+
+Once a workflow has been generated, **Checks** (the toolbar button beside the histories) measures what it gave
+against what a good image needs, phase by phase: each master's background (a gradient left in), noise stars (specks
+of a faint channel that sharpening made star-sized, which the other channels lack), a tinted sky before the
+stretch, the stretch (nothing blown or crushed, the sky dark but not black, the subject well up) and the final
+image. Each number is drawn as a bar from red through yellow to green, with a pointer at the value (point at the bar
+for the ranges, or open "What this checks" under a heading). Each finding has a **Show** button for the step. Where
+the app can fix it, a button does so as one change you can undo:
+- **Find stretch settings** works out a first guess at the stretch from the image itself: how bright the sky ends
+  up, how hard the stretch is, and a contrast pass. The stretch stays automatic. Where the contrast pass is left
+  doing nothing, **Guess both stretches** sets the two together, so the first one leaves the brightest parts room
+  for the contrast pass to work in.
+- **Put Remove noise stars before the combination** adds the standard block that takes noise stars out.
+- **Put Background neutralization before the stretch** evens a tinted sky.
+
+Generate again to see the result.
+
 ### Updating
 
 In the `fasterism` folder, with Fasterism stopped:

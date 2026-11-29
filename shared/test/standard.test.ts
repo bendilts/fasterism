@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { defaultFilters } from "../src/filters.ts";
 import { surveyOf, surveyOfFilter } from "../src/tool/custom.ts";
+import { defaultParams } from "../src/tool/definition.ts";
 import { findTool } from "../src/tool/registry.ts";
+import { carried } from "../src/workflow/carried.ts";
 import { isStepNode } from "../src/workflow/graph.ts";
 import { compositeDisplay, portsOf } from "../src/workflow/ports.ts";
 import { addStep, setPromoted } from "../src/workflow/edit.ts";
@@ -343,7 +345,7 @@ test("the Siril variants of the linear blocks denoise and then deconvolve with S
     );
 });
 
-test("there are ten standard workflows, in the order they are used, each a valid composite step built of tools there are", () => {
+test("there are eleven standard workflows, in the order they are used, each a valid composite step built of tools there are", () => {
   assert.deepEqual(unavailableStandardWorkflows(), []);
   assert.deepEqual(
     standardWorkflows().map((workflow) => [workflow.id, workflow.name]),
@@ -357,6 +359,7 @@ test("there are ten standard workflows, in the order they are used, each a valid
       ["standard_linear_channel_survey_siril", "Linear channel, survey gradient (Siril)"],
       ["standard_linear_colour", "Linear colour (RC Astro)"],
       ["standard_linear_colour_siril", "Linear colour (Siril)"],
+      ["standard_noise_stars", "Remove noise stars"],
       ["standard_auto_stretch", "Auto stretch"],
     ],
   );
@@ -391,6 +394,49 @@ test("there are ten standard workflows, in the order they are used, each a valid
     // every setting shown on the block is one, and stands for something inside
     assert.equal(promotedSettings(step.params, defaultFilters()).length, promoted.length, name);
   }
+});
+
+test("Remove noise stars cleans one or two channels against the reference, each keeping its own filter", () => {
+  assert.deepEqual(ports("standard_noise_stars"), {
+    inputs: ["Reference (Hα): file", "Channel 1: file", "Channel 2: file"],
+    outputs: ["Channel 1 cleaned: file", "Channel 2 cleaned: file"],
+  });
+  const standard = standardWorkflows().find((workflow) => workflow.id === "standard_noise_stars");
+  assert.ok(standard?.step.tool === "tool_app_composite");
+  const { graph } = standard.step.params;
+  const lines = Object.values(graph.edges).map((edge) => `${edge.from.node}.${edge.from.port} > ${edge.to.node}.${edge.to.port}`);
+  // the median where the lone stars are, through the step's mask: what they were found by is beside the image
+  const clean: Readonly<Record<string, unknown>> = graph.nodes.node_clean_1?.params ?? {};
+  assert.equal(clean["expression"], "I2");
+  assert.ok(lines.includes("node_widened_1_2.out_image > node_clean_1.in_mask"));
+  assert.ok(lines.includes("node_median_1.out_image > node_clean_1.in_i2"));
+  // a lone star of channel 1 is one that neither the reference nor channel 2 (or, without it, nothing) has near
+  assert.ok(lines.includes("node_near_r.out_image > node_lone_1.in_i2"));
+  assert.ok(lines.includes("node_other_2.out_file > node_lone_1.in_i3"));
+  assert.ok(lines.includes("node_near_2.out_image > node_other_2.in_1"));
+  assert.ok(lines.includes("node_blank.out_image > node_other_2.in_2"));
+  assert.deepEqual(
+    promotedSettings(standard.step.params, defaultFilters()).map((setting) => [setting.field.label, setting.value]),
+    [
+      ["Bright detail (σ above the detail's median)", 3],
+      ["Lone star threshold (σ)", 3],
+    ],
+  );
+
+  // in a workflow: S on channel 1 and O on channel 2 come out as S and O, not as everything the block reads
+  const filters = defaultFilters();
+  const select = findTool("tool_app_select");
+  assert.ok(select && select.kind !== "composite");
+  const channel = (filter: string) => ({ tool: select.id, params: { ...defaultParams(select), filter } });
+  const nodes = { node_h: channel("H"), node_s: channel("S"), node_o: channel("O"), node_block: standard.step };
+  const edges = {
+    edge_1: { from: { node: "node_h", port: "out_files" }, to: { node: "node_block", port: "in_reference" } },
+    edge_2: { from: { node: "node_s", port: "out_files" }, to: { node: "node_block", port: "in_channel_1" } },
+    edge_3: { from: { node: "node_o", port: "out_files" }, to: { node: "node_block", port: "in_channel_2" } },
+  };
+  const said = carried({ nodes, edges } as unknown as Parameters<typeof carried>[0], filters);
+  assert.deepEqual(said.output("node_block", "out_cleaned_1"), ["S"]);
+  assert.deepEqual(said.output("node_block", "out_cleaned_2"), ["O"]);
 });
 
 test("the standard workflows are built once, when first asked for", () => {

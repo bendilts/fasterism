@@ -526,6 +526,11 @@ A workflow is right when each phase passes its check, not when it has run. The c
 when one fails is in `knowledge/fixes/`**, one file per failure: read the file named, do what it says, and run
 the check again. Do not read those files before a check fails.
 
+The editor has checks of its own (the Checks panel): checks 2 and 4 to 7 by the same numbers, with fixes the
+user can press, among them "Find stretch settings", a first guess at the automatic stretch's target background
+and intensity and a contrast pass. If the user has used it, its settings are a starting point to measure, not
+a result to undo.
+
 - **For a finished image**, go through every phase in order, and do not go on while a check fails: everything
   later is tuned on what the earlier phase gives. Generate one channel first (the strongest: Hα, or L), take
   it through checks 2 to 4, apply what that taught to the other channels, then run the rest.
@@ -543,6 +548,7 @@ steps are used up and a check still fails, that is the data's limit: stop, and s
 | 2 | **Wiring and calibration** | `show`: required inputs and warnings. Then `generate` one Channel block `--brief` | Nothing NOT CONNECTED that should be; no step `error` or `skipped`; darks and flats were found (the status lines count them); no `WARNING:` of a Select by header that picked none of its files or of a Calibrate "without flats" unless the session has none | `knowledge/workflows/diagnosing-problems.md`, "A step failed"; missing frames: `session-frames.md` |
 | 3 | **Subs kept**, per channel | `status "<path>" --steps <block> --brief`: the lines of Selected subs, Registered, Sky matching, Stacked | Every sub dropped has a plain reason (cloud, a bump: it fails several limits); none lost in registration or normalization; the filters of one colour image kept comparable counts (one with half the others' subs is twice as noisy and tints the sky later); Sky matching's reference (its line names it) has no glow of its own | `knowledge/fixes/subs-lost.md` |
 | 4 | **Each master** | `picture --large` and `measure` of the block's output (`--step <block>`: a composite gives the image it displays, and says which step inside that is), and again after its gradient step | Round stars, no trail or ring. The sky's map has no slope, band or lifted corner, and its darker half spans well under 1 of the noise. The subject stands many times the noise above the sky. Faint nebulosity the master shows is still there after the gradient step (measure it against the sky in both) | Sky: `knowledge/fixes/uneven-sky.md`. Trail: `knowledge/fixes/trail.md`. No subject: `knowledge/fixes/empty-channel.md` |
+| 4b | **Noise stars**, per matched channel of a palette | the channel's Linear output large beside the reference's, at the same places; the editor's Checks count them | No field of small stars of the channel's own colour where the reference has none (under about 15 lone stars a megapixel) | `knowledge/fixes/noise-stars.md` |
 | 5 | **The combined image, still linear** | `measure` of the last step before the stretch | The sky's channels within a few percent of their mean, and the three maps even and alike (no colour that changes across the frame) | `knowledge/fixes/uneven-sky.md` |
 | 6 | **The stretch**, each pass, on the starless image where stars are apart | `generate` the pass, `measure` it, look | **Not blown**: next to nothing of the subject `>= 0.99` in any channel. **Not crushed**: next to nothing `at 0`, the 1 % level above 0. **Sky** dark (about 0.06–0.12), neutral (channels within a few percent) and even. **Contrast**: the bulk of the subject between about 0.3 and 0.8 | `knowledge/fixes/stretch.md` |
 | 7 | **The final image** | `picture --large` and `measure` of the last image step | Check 6 still holds for the nebula with the stars back; stars small and not all white; nothing the earlier checks passed has come back | `knowledge/fixes/stretch.md`; else `knowledge/workflows/diagnosing-problems.md` |

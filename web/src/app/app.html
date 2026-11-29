@@ -79,9 +79,18 @@
   </main>
   @if (side(); as which) {
     <!-- the one panel on the right: it slides in and out as a whole, and what is in it is changed where it is -->
-    <div class="side" [class.saves]="which === 'saves'" [class.runs]="which === 'runs'" animate.enter="arriving" animate.leave="leaving">
+    <div
+      class="side"
+      [class.saves]="which === 'saves'"
+      [class.runs]="which === 'runs'"
+      [class.checks]="which === 'checks'"
+      animate.enter="arriving"
+      animate.leave="leaving"
+    >
       @if (which === 'saves') {
         <app-workflow-history />
+      } @else if (which === 'checks') {
+        <app-checks-panel />
       } @else {
         <app-execution-history />
       }

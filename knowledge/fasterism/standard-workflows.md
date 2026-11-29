@@ -1,7 +1,7 @@
 ---
 guide: standard-workflows
 title: Composites and the standard workflows
-summary: The eight ready-made blocks from raw frames to the automatic stretch, what is inside each, how they chain, and how composites work.
+summary: The ready-made blocks from raw frames to the automatic stretch, what is inside each, how they chain, and how composites work.
 reviewed: false
 sources:
   - shared/src/workflow/standard.ts
@@ -169,6 +169,21 @@ Astro's tool or licence it fails at BlurXTerminator, naming the Siril variant.
 Denoise and Deconvolution as in Linear channel (Siril), on the colour image. Shown: the filter choices, White
 reference, Background model and its degree, Denoise: strength, Deconvolution: iterations.
 
+**Remove noise stars** (`standard_noise_stars`). In: Reference (Hα), Channel 1, Channel 2 (optional). Out:
+Channel 1 cleaned, Channel 2 cleaned. For a palette whose faint channels (SII, OIII) come out of a hard stretch
+speckled with small stars of their own colour that are not stars: noise and leftover hot pixels that
+BlurXTerminator, NoiseXTerminator or deconvolution sharpened to the size of a star. Put it **after the Linear
+blocks** (it is their sharpening that makes the specks) and after the Linear match, before the Channel
+combination: the matched channels on Channel 1 and 2, the strongest channel's Linear on Reference, which is not
+changed. Inside: each image's fine detail (above a 5 × 5 median); its bright detail (3 σ above the detail's
+median, Pixel math); that spread by a pixel (a Gaussian blur, σ 0.5); a channel's lone stars, its detail above the
+lone star threshold where neither the reference's nor the other channel's spread bright detail is (without a
+Channel 2, a blank image stands in through a Coalesce file); the mask of them widened twice by a pixel; and the
+5 × 5 median put in through that mask (a Pixel math of `I2` with the mask on its Mask port, so that each output
+carries its own channel's filter alone). Real stars, which every channel has, stay. Shown: Bright detail (σ above
+the detail's median), Lone star threshold (σ), both 3; lower finds fainter specks and risks faint real stars.
+The editor's Checks count lone stars a megapixel and offer to put the block in where they are many.
+
 **Auto stretch** (`standard_auto_stretch`). In: Image. Out: Stretched. Siril's `autostretch`, one step.
 Shown: Shadows clipping (sigma), Target background, One stretch for all channels.
 
@@ -191,8 +206,9 @@ composite unasked.
    survey variants where nebulosity fills the frame, each with its Filter set, or south of −16° Survey DSS2 and
    OIII and SII with Hα's Linear on Reference); each
    channel other than the strongest through Linear match (robust) (`tool_app_linearfit`) with the strongest
-   channel's Linear output as Reference; Channel combination (`tool_siril_rgbcomp`) for the palette; then the
-   stretch and finish as top-level steps.
+   channel's Linear output as Reference; where a faint channel is speckled with stars of its own (noise
+   sharpened by the Linear block), Remove noise stars between the matches and the combination; Channel
+   combination (`tool_siril_rgbcomp`) for the palette; then the stretch and finish as top-level steps.
 6. Broadband: the three Cropped colour masters into a Linear colour block (RC Astro or Siril), then the
    stretch and finish on the top level, without Remove green noise. Luminance: through a Linear channel block
    and its own stretch, joined by LRGB combination (`tool_siril_lrgb`) after both are stretched.
