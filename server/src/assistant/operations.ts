@@ -22,6 +22,7 @@ import {
   type ValidatedType,
   type Validator,
 } from "@fasterism/shared/validator";
+import { withFollowingSettings } from "@fasterism/shared/execution/following";
 import { linearityIssues } from "@fasterism/shared/execution/linearity";
 import { flatten } from "@fasterism/shared/execution/plan";
 import { COMPOSITE } from "@fasterism/shared/tool/custom";
@@ -501,7 +502,9 @@ export function applyOperations(start: ReadonlyWorkflow, operations: readonly Op
     try {
       const path = (operation.in ?? []).map(step);
       const run = (edit: WorkflowEdit): void => {
-        const result = path.reduceRight((inner, id) => insideComposite(id, inner), edit)(workflow);
+        const whole = path.reduceRight((inner, id) => insideComposite(id, inner), edit);
+        // (a line sets what the step it leads into says of the kind of image arriving, as in the editor)
+        const result = (operation.op === "connect" ? withFollowingSettings(whole) : whole)(workflow);
         workflow = result.workflow;
         labels.push(result.label);
       };

@@ -704,10 +704,16 @@ test("a line that brings a tool the kind of image it is not made for is refused,
       "WARNING node_4.in_image: “Image” of Unsharp mask is usually given a stretched image, and “Pick one frame” gives a linear image: it has not been stretched yet (allowed; it is not what the tool is meant for)",
     ],
   );
-  const stars = apply(stretched, [
+  // StarNet connected to a stretched image gets its Linear image turned off by the line itself
+  const connected = apply(stretched, [
     { op: "add", tool: "tool_siril_starnet", ref: "stars" },
     { op: "connect", from: "node_2.out_image", to: "$stars.in_image" },
-  ]).workflow;
+  ]);
+  const starnet = connected.workflow.graph.nodes["node_4"];
+  assert.equal(starnet && starnet.tool !== "tool_app_composite" && (starnet.params as Readonly<Record<string, unknown>>)["stretch"], false);
+  assert.deepEqual(kindLines(connected.workflow), []);
+  // turned back on by hand, the outline says so
+  const stars = apply(connected.workflow, [{ op: "set", step: "node_4", params: { stretch: true } }]).workflow;
   const [heading, note, ...more] = kindReport(kindLines(stars));
   assert.equal(heading, "Linear and stretched images:");
   assert.match(

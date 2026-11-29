@@ -47,7 +47,7 @@ hyperbolic stretches and compressed highlights leave more residue.
 - `unscreen` (Unscreen the stars): how the stars image is made. Off, it is the original minus the starless
   image: exact, right for linear data, and added back by a plain sum. On, it is the layer that gives the
   original when screened onto the starless image: for stretched data, where stars are put back by screening.
-  The step points it out when it is on for a linear image.
+  Connecting a linear image turns it off (a `connect` too); the step points it out if it is on for one.
 - `overlap` (Tile overlap): how far the network's tiles overlap. Raise it from 0.2 only if seams or
   half-removed large stars appear; it costs time.
 

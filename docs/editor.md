@@ -939,8 +939,13 @@ colour and the note says "Can connect, but: …" as `role="status"`; the keyboar
 input; the line is drawn dotted in `--warning` with "Warning: …" in its name and title; the step lists it with
 the warning symbol; `show` and `apply` list it as `WARNING`; nothing is ever blocked). `follows` names a
 setting that must say which kind arrives (Star removal's `stretch` and Separate stars's `linear`,
-StarXTerminator's `unscreen`): `settingNotes`, shown by `GenericStep` under the setting with a button that
-sets it, and by `show` as `SETTING`. The engine gives a picture its screen stretch only where the workflow
+StarXTerminator's `unscreen`): a line drawn or moved into that input sets it to what the line brings, in the
+same change (`withFollowingSettings`, `shared/src/execution/following.ts`: the editor's lines, by
+`WorkflowStore.applyLine`, a step added from an output too, and the assistant's `connect`; its label says what
+was set, "Connect Pick one frame to Separate stars (Linear input on)"), on each step whose input the change
+brought something else, through the ports of composites too, and only where what arrives is known. Where it
+says the other kind all the same (changed by hand afterwards, a stretch taken out upstream): `settingNotes`,
+shown by `GenericStep` under the setting with a button that sets it, and by `show` as `SETTING`. The engine gives a picture its screen stretch only where the workflow
 does not say the image is stretched; the live pictures (of the histogram step, the two stretches and the
 combination steps, and of a straight curve) go by `keepsLinear` too, so a black point alone is
 shown with a screen stretch of the result, as the engine will.

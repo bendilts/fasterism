@@ -497,7 +497,10 @@ export class EditorPage {
     this.picking.set(undefined);
     // (as the app's settings make a new step: shared/src/settings.ts, newStepUnder)
     const settings = this.settings;
-    this.store.apply(picking.edit(settings ? newStepUnder(settings, step) : step));
+    const edit = picking.edit(settings ? newStepUnder(settings, step) : step);
+    // (a step added from an output is connected to it: addStepConnected)
+    if (picking.from) this.store.applyLine(edit);
+    else this.store.apply(edit);
     const added = Object.keys(this.canvas.nodes()).find((id) => !Object.hasOwn(before, id));
     afterNextRender(
       () => {
@@ -550,7 +553,7 @@ export class EditorPage {
   /** An input was picked from the list: the line is drawn, as the edit `connect`. */
   protected connectTo(connecting: Connecting, key: string): void {
     const target = connecting.targets.get(key);
-    if (target && !target.issue) this.store.apply(connect(target.from, target.to));
+    if (target && !target.issue) this.store.applyLine(connect(target.from, target.to));
     this.close(connecting);
   }
 

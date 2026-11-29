@@ -46,8 +46,8 @@ On linear data with `linear` on, when the split is also what feeds separate stre
   neighbour's peak.
 - `saturation` (Star saturation): below 1 pulls the stars towards white. For narrowband palettes whose stars
   are magenta or green.
-- `linear` (Linear input): must say whether the image is linear, as for StarNet. The step points it out when
-  the workflow knows.
+- `linear` (Linear input): must say whether the image is linear, as for StarNet. Where the workflow knows,
+  connecting the image sets it (a `connect` too), and the step points it out if it is changed back.
 
 ## What to expect
 

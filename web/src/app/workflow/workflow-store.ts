@@ -1,4 +1,5 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { withFollowingSettings } from '@fasterism/shared/execution/following';
 import { COMPOSITE } from '@fasterism/shared/tool/custom';
 import type { DeepReadonly } from '@fasterism/shared/tool/field';
 import { assertValid } from '@fasterism/shared/validator';
@@ -150,7 +151,21 @@ export class WorkflowStore {
    * sub-workflow there. Throws (EditError, ValidationError) and changes nothing if the edit does not apply.
    */
   apply(edit: WorkflowEdit): void {
-    this.applyToDocument(this.#levels().reduceRight((inner, level) => insideComposite(level.id, inner), edit));
+    this.applyToDocument(this.#onCanvas(edit));
+  }
+
+  /**
+   * Draws or moves a line on the canvas (`connect`, `reconnect`, `addStepConnected`), as `apply` does, and in
+   * the same change sets what the step it leads into has to say of the kind of image arriving (Separate
+   * stars's "Linear input"): `withFollowingSettings`.
+   */
+  applyLine(edit: WorkflowEdit): void {
+    this.applyToDocument(withFollowingSettings(this.#onCanvas(edit)));
+  }
+
+  /** `edit`, a change to what is on the canvas, as a change to the whole document. */
+  #onCanvas(edit: WorkflowEdit): WorkflowEdit {
+    return this.#levels().reduceRight((inner, level) => insideComposite(level.id, inner), edit);
   }
 
   /**
@@ -171,7 +186,16 @@ export class WorkflowStore {
    */
   after(edit: WorkflowEdit): ReadonlyWorkflow | undefined {
     try {
-      return this.#levels().reduceRight((inner, level) => insideComposite(level.id, inner), edit)(this.document()).workflow;
+      return this.#onCanvas(edit)(this.document()).workflow;
+    } catch {
+      return undefined;
+    }
+  }
+
+  /** What the document would be after `applyLine(edit)`, without making the change; undefined if it does not apply. */
+  afterLine(edit: WorkflowEdit): ReadonlyWorkflow | undefined {
+    try {
+      return withFollowingSettings(this.#onCanvas(edit))(this.document()).workflow;
     } catch {
       return undefined;
     }

@@ -142,7 +142,7 @@ export class Linking {
     now: KindsNow,
   ): { readonly issue?: ConnectIssue; readonly warning?: string } {
     if (!now.needed || (moved === undefined && !now.known(target.from))) return {};
-    const after = this.store.after(moved !== undefined ? reconnect(moved, target) : connect(target.from, target.to));
+    const after = this.store.afterLine(moved !== undefined ? reconnect(moved, target) : connect(target.from, target.to));
     if (!after) return {};
     const steps = flatten(after);
     const kinds = linearities(steps);

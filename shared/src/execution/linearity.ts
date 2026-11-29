@@ -24,8 +24,9 @@
 // the way of a generation.
 //
 // And a tool that works on both may have a setting that must say which arrives (`follows`: StarNet's
-// "Linear image"). Where it says the other, the step says so beside the setting, with a button that sets it; the
-// setting is never changed by itself.
+// "Linear image"). A line drawn into such an input sets it to what the line brings (following.ts); where it
+// says the other all the same (the setting changed by hand, a stretch taken out upstream), the step says so
+// beside the setting, with a button that sets it.
 //
 // This works on the steps that do something, composites taken apart (plan.ts), so that a line through the
 // port of a composite carries what its ends say.

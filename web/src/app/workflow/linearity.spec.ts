@@ -52,7 +52,7 @@ describe('linear and stretched images', () => {
   });
 
   it('takes the document apart with a line in it only for a line that could be a mistake', () => {
-    const tried = vi.spyOn(store, 'after');
+    const tried = vi.spyOn(store, 'afterLine');
     // nothing is known of what Pick one frame gives: a line from it is no mistake anywhere, and none is tried
     toCurves('node_2');
     expect(tried).not.toHaveBeenCalled();

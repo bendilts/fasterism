@@ -593,7 +593,7 @@ export class CanvasPointer {
       if (drag.dragging) {
         const target = drag.hover !== undefined ? drag.targets.get(drag.hover) : undefined;
         if (target && !target.issue) {
-          this.store.apply(drag.edge !== undefined ? reconnect(drag.edge, target) : connect(target.from, target.to));
+          this.store.applyLine(drag.edge !== undefined ? reconnect(drag.edge, target) : connect(target.from, target.to));
         }
       } else if (drag.anchor.side === 'output' && drag.handle && !isOutputConnected(this.store.workflow().graph, drag.anchor.ref)) {
         this.surface?.offer(drag.anchor.ref, drag.handle);

@@ -49,7 +49,8 @@ on what the stretch made of the stars: a moderate one, not arcsinh or a hard hyp
 
 - `stretch` (Linear image; the script's `--linear`): on for a linear image, off for a stretched one. It has to
   say what arrives: wrong either way, StarNet looks at an image too dark or stretched twice, and misses stars.
-  The step points it out when the workflow knows.
+  Where the workflow knows, connecting the image sets it (a `connect` too), and the step points it out if it
+  is changed back.
 - `stride` (Stride): 512 here, 256 the default of StarNet's authors. 512 takes about half the time and was
   found to give the same starless image to a few millionths with no tile seams; go to 256 or lower only where
   tile borders show or very large stars are left behind. Even numbers only.
