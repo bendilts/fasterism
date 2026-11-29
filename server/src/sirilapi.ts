@@ -17,7 +17,8 @@ type Finding = SirilCheck["checks"][number];
 /**
  * Whether the Siril at `binary` runs a script of commands: what every step asks of it. The script is given on
  * Siril's standard input, which is closed only once Siril's own Python has said it is there (or has had its
- * time): Siril starts one a moment after it starts, and on macOS a Siril that is gone by then has the system
+ * time) and the programs Siril starts after it are done: Siril starts one a moment after it starts, and another
+ * after that has said it is there, and on macOS a Siril that is gone by then has the system
  * kill that Python and put a crash report on the screen (server/worker/sirilcli.py does the same for the steps).
  */
 function runsScripts(binary: string, ini: string): Promise<{ readonly ok: boolean; readonly detail: string }> {
@@ -25,16 +26,37 @@ function runsScripts(binary: string, ini: string): Promise<{ readonly ok: boolea
     const child = spawn(binary, ["-i", ini, "-s", "-"], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     let said = "";
     let closed = false;
+    let settling = false;
     const close = (): void => {
       if (closed) return;
       closed = true;
       child.stdin.end();
     };
+    // (once its Python has said it is there, Siril starts another a moment after: the input is closed once Siril
+    // has had no program of its own running for 150 ms, or after five seconds)
+    const settle = (): void => {
+      if (settling) return;
+      settling = true;
+      clearTimeout(patience);
+      const giveUpAt = Date.now() + 5000;
+      let quietSince: number | undefined;
+      const look = (): void => {
+        if (closed) return;
+        execFile("pgrep", ["-P", String(child.pid)], (error) => {
+          const now = Date.now();
+          const busy = error === null && process.platform !== "win32";
+          quietSince = busy ? undefined : (quietSince ?? now);
+          if ((quietSince !== undefined && now - quietSince > 150) || now > giveUpAt) close();
+          else setTimeout(look, 20);
+        });
+      };
+      look();
+    };
     // (three seconds for Siril to begin starting its Python at all, and twenty more for that Python to answer)
     let patience = setTimeout(close, 3000);
     const heard = (chunk: string): void => {
       said += chunk;
-      if (/Python module is up-to-date|Python module updated|Failed to|Python scripts will be unavailable/.test(said)) close();
+      if (/Python module is up-to-date|Python module updated|Failed to|Python scripts will be unavailable/.test(said)) settle();
       else if (!closed && said.includes("Preparing python virtual environment")) {
         clearTimeout(patience);
         patience = setTimeout(close, 20_000);

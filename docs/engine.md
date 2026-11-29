@@ -207,8 +207,10 @@ The principles it is built on:
   ended before then has the system kill that Python as it starts, with a crash report on the user's screen. A
   script that fails ends Siril at once, input open or not (a `load` of a file that is not there, within a few
   milliseconds), so the step's own lines, and the end of the input that ends Siril, wait until Siril says its
-  Python module is there (up to 3 seconds for it to begin, and 20 more once it has begun). That costs a step
-  about 0.3 s. The check of the Settings page also waits before ending its script, which cannot fail
+  Python module is there (up to 3 seconds for it to begin, and 20 more once it has begun). Even then it is not
+  done: Siril starts one more Python some 15 ms after saying so (seen in 1.4.4), so the wait goes on until Siril
+  has had no program of its own running for 150 ms, as `pgrep -P` sees it (5 seconds at most). That costs a step
+  about half a second. The check of the Settings page waits the same way before ending its script, which cannot fail
   (`server/src/sirilapi.ts`). A
   cancelled job waits for the same before it ends a Siril (`stop`): a preview overtaken by the next is cancelled
   often within the moment its Siril is starting.

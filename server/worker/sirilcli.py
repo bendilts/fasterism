@@ -49,29 +49,38 @@ def header_lines(env):
 # file that is not there, within a few milliseconds). So Siril is given its script on standard input, which it
 # runs line by line as it arrives: the header lines first, which do not fail, and the step's own lines, then the
 # end of the input (which is what ends Siril), only once its Python has said it is there; or has been given time
-# enough to, where it says nothing.
+# enough to, where it says nothing. Saying so is not the last of it: Siril starts a Python again right after
+# (seen in 1.4.4: one that asks for the bytecode's magic number, some 15 ms later), so it is also waited for
+# Siril to have had no program of its own running for a moment (`QUIET`), as far as `pgrep` sees.
 PYTHON_READY = ("Python module is up-to-date", "Python module updated", "Failed to", "python is not", "Python scripts will be unavailable")
 PYTHON_STARTING = "Preparing python virtual environment"
 WAIT_FOR_START = 3.0  # how long Siril is given to begin starting its Python at all
 WAIT_FOR_READY = 20.0  # and, once it has begun, how long that Python is given to say it is there
+QUIET = 0.15  # how long Siril is to have had no program of its own running, once its Python has said it is there
+WAIT_FOR_QUIET = 5.0  # and how long that is waited for at most
 
 # A job that is cancelled is told so (SIGTERM, server/src/engine/worker.ts) before it is killed, for the same
 # reason: a Siril killed while it is starting its Python leaves the system to kill that Python, with a crash
 # report. So the worker ends each Siril it runs only once that Siril's Python is there (or has had its time), and
 # then itself; no Siril is started once it has been told. The engine kills what is left after it has ended.
-_runs = []  # the Sirils at work: {"child", "started", "state"}
+_runs = []  # the Sirils at work: {"child", "state"}
 _runs_lock = threading.Lock()
 _stopping = threading.Event()
 
 
-def _past_python(run_state, now):
-    """Whether a Siril is past the start of its Python: it has said it is there, or has had its time to."""
-    state = run_state["state"]
-    if run_state["child"].poll() is not None or state["ready"]:
-        return True
-    if state["starting"] is None:
-        return now - run_state["started"] > WAIT_FOR_START
-    return now - state["starting"] > WAIT_FOR_READY
+def _past_python(run_state):
+    """Whether a Siril is past the start of its Python: it has been given the rest of its script, or is gone."""
+    return run_state["child"].poll() is not None or run_state["state"]["past"]
+
+
+def _has_children(pid):
+    """Whether the process `pid` has a program of its own running (False where that cannot be asked)."""
+    if os.name == "nt":
+        return False
+    try:
+        return subprocess.run(["pgrep", "-P", str(pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0
+    except OSError:
+        return False
 
 
 def stop():
@@ -84,8 +93,7 @@ def stop():
     def stopper():
         while True:
             with _runs_lock:
-                now = time.monotonic()
-                if all(_past_python(run_state, now) for run_state in _runs):
+                if all(_past_python(run_state) for run_state in _runs):
                     for run_state in _runs:
                         try:
                             run_state["child"].kill()
@@ -113,7 +121,7 @@ def run(env, lines, cwd, log=None, name="script"):
         command += ["-i", env["sirilIni"]]
     command += ["-d", cwd, "-s", "-"]
     said = []
-    state = {"starting": None, "ready": False, "closed": False}
+    state = {"starting": None, "ready": False, "past": False, "closed": False}
     with _runs_lock:
         # (not started once the job is cancelled: the worker is about to end)
         if _stopping.is_set():
@@ -122,7 +130,7 @@ def run(env, lines, cwd, log=None, name="script"):
         child = subprocess.Popen(
             command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, cwd=cwd, text=True, errors="replace"
         )
-        run_state = {"child": child, "started": started, "state": state}
+        run_state = {"child": child, "state": state}
         _runs.append(run_state)
     lock = threading.Lock()
 
@@ -143,16 +151,26 @@ def run(env, lines, cwd, log=None, name="script"):
                     pass
 
     def watch():
-        # gives Siril the rest of its script once its Python is there, or has had its time
+        # gives Siril the rest of its script once its Python is there (and the programs it starts after it are
+        # done), or has had its time
+        ready = None  # when Siril's Python said it was there
+        quiet = None  # since when Siril has had no program of its own running
         while child.poll() is None and not state["closed"]:
             now = time.monotonic()
             if state["ready"]:
+                ready = ready or now
+                if _has_children(child.pid):
+                    quiet = None
+                else:
+                    quiet = quiet or now
+                if (quiet is not None and now - quiet > QUIET) or now - ready > WAIT_FOR_QUIET:
+                    break
+            elif state["starting"] is None and now - started > WAIT_FOR_START:
                 break
-            if state["starting"] is None and now - started > WAIT_FOR_START:
-                break
-            if state["starting"] is not None and now - state["starting"] > WAIT_FOR_READY:
+            elif state["starting"] is not None and now - state["starting"] > WAIT_FOR_READY:
                 break
             time.sleep(0.02)
+        state["past"] = True
         finish_input()
 
     try:
