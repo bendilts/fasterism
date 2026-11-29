@@ -41,11 +41,12 @@ import { CanvasLines, cellPadding } from './canvas-lines';
 import { CanvasMemory } from './canvas-memory';
 import { CanvasMotion } from './canvas-motion';
 import { CanvasPointer } from './canvas-pointer';
-import { type CanvasPosition, CanvasView, CELL_HEIGHT, CELL_WIDTH } from './canvas-view';
+import { CANVAS_MARGIN, type CanvasPosition, CanvasView, CELL_HEIGHT, CELL_WIDTH } from './canvas-view';
 import { ConnectPicker, type ConnectChoice } from './connect-picker';
 import { ClaudePanel } from '../claude/claude-panel';
 import { EditorToolbar } from './editor-toolbar';
 import { Frames } from './frames';
+import { GoToStep } from './go-to-step';
 import { gapKey, GridCell, type Cell, type GapAdd, type PickPlace } from './grid-cell';
 import { Lines } from './lines';
 import { LinkOverlay } from './link-overlay';
@@ -85,6 +86,9 @@ interface Connecting extends Popup {
   readonly targets: ReadonlyMap<string, LinkTarget>;
   readonly choices: readonly ConnectChoice[];
 }
+
+/** How far below the top of the window a step that is shown (`showStep`) and is too tall to be in the middle of it has its top, in pixels. */
+const SHOW_MARGIN = 16;
 
 const sameCell = (a: Cell, b: Cell): boolean =>
   a.node === b.node &&
@@ -195,6 +199,7 @@ export class EditorPage {
   /** (made with the editor: nothing asks for it that would make it otherwise but the lines, and it is what moves the steps) */
   protected readonly motion = inject(CanvasMotion);
   private readonly injector = inject(Injector);
+  private readonly goToStep = inject(GoToStep);
   private readonly spanOfNew = inject(NEW_STEP_SPAN, { optional: true }) ?? (() => undefined);
 
   /**
@@ -398,10 +403,21 @@ export class EditorPage {
         if (this.memory.restore()) shown = this.store.level();
       }
       opened = true;
+      const wanted = this.goToStep.take(path);
+      if (wanted) this.showStep(wanted.id);
     };
     effect(() => {
       const path = this.path();
       if (path !== undefined) untracked(() => void open(path));
+    });
+    // a step asked to be shown in the workflow that is open already (one of another is shown once it is open, above;
+    // it only changes when a step is asked for, so never between a workflow arriving and `open` looking at it)
+    effect(() => {
+      if (!this.goToStep.wanted()) return;
+      untracked(() => {
+        const wanted = this.file.loading() ? undefined : this.goToStep.take(this.file.path());
+        if (wanted) this.showStep(wanted.id);
+      });
     });
     // the Claude panel coming and going at the left moves the page, not what is looked at on the canvas
     destroyRef.onDestroy(inject(ClaudePanel).keepSteady((by) => this.view.shift(by)));
@@ -436,6 +452,51 @@ export class EditorPage {
       element.addEventListener('touchmove', onTouchMove, { passive: false });
       destroyRef.onDestroy(() => element.removeEventListener('touchmove', onTouchMove));
     });
+  }
+
+  /**
+   * Shows a step by its place in the document (GenerationStep.id: the composites it is inside of, then itself):
+   * inside those composites, selected, at actual size, in the middle of the window, or, where it is taller than
+   * the window less a margin of SHOW_MARGIN above and below, with its top that far below the window's
+   * (docs/generating.md, "Going to a step"). A step that is not there (any more) changes nothing.
+   */
+  private showStep(place: string): void {
+    const ids = place.split('/');
+    const id = ids.pop();
+    const before = this.store.path().map((level) => level.id);
+    this.store.leaveTo(0);
+    for (const composite of ids) if (isNodeId(composite)) this.store.enter(composite);
+    if (this.store.path().length !== ids.length || !isNodeId(id) || !Object.hasOwn(this.store.workflow().graph.nodes, id)) {
+      this.store.leaveTo(0);
+      for (const composite of before) this.store.enter(composite);
+      return;
+    }
+    this.selection.set([id], []);
+    // once the part of the document it is in is on the canvas, where it can be measured
+    afterNextRender(
+      () => {
+        const step = this.grid().nativeElement.querySelector<HTMLElement>(`app-node[data-node="${id}"]`);
+        const scroller = this.scroller().nativeElement;
+        if (!step) return;
+        const zoom = this.view.zoom();
+        const grid = this.grid().nativeElement.getBoundingClientRect();
+        const bounds = step.getBoundingClientRect();
+        // its place and size at actual size, in the grid's own pixels
+        const x = (bounds.left - grid.left) / zoom;
+        const y = (bounds.top - grid.top) / zoom;
+        const width = bounds.width / zoom;
+        const height = bounds.height / zoom;
+        const free = scroller.clientHeight - height;
+        // (the grid starts CANVAS_MARGIN in from the corner of what is scrolled, at any zoom)
+        this.view.show({
+          zoom: 1,
+          left: CANVAS_MARGIN + x - (scroller.clientWidth - width) / 2,
+          top: CANVAS_MARGIN + y - (free >= 2 * SHOW_MARGIN ? free / 2 : SHOW_MARGIN),
+        });
+        step.focus({ preventScroll: true });
+      },
+      { injector: this.injector },
+    );
   }
 
   /** Puts the keyboard focus on a step of the canvas. */

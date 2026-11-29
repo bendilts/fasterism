@@ -35,7 +35,13 @@
   <ol>
     @for (row of rows(); track row.step.id) {
       <li [class]="row.step.status">
-        <app-status-dot [status]="row.step.status" [label]="row.status" />
+        @if (g.file) {
+          <button type="button" class="go" [title]="row.status + ': show this step in the workflow'" (click)="goTo(g.file, row.step)">
+            <app-status-dot [status]="row.step.status" [label]="row.status" />
+          </button>
+        } @else {
+          <app-status-dot [status]="row.step.status" [label]="row.status" />
+        }
         @if (row.step.log) {
           <button
             type="button"

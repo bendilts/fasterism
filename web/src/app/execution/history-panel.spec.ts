@@ -310,6 +310,57 @@ describe('the execution history', () => {
     expect(document.querySelector('app-modal')).toBeNull();
   });
 
+  it('shows a step on the canvas from its dot: inside the composites it is in, selected', async () => {
+    await TestBed.inject(Router).navigateByUrl('/workflow?path=W');
+    await TestBed.inject(WorkflowFile).open('W');
+    await settle();
+    const store = TestBed.inject(WorkflowStore);
+    const selection = TestBed.inject(Selection);
+    store.apply(addStep(newStep('tool_app_files'), { column: 0, row: 0 }));
+    const [files] = Object.keys(store.workflow().graph.nodes);
+    store.apply(addStep(newStep('tool_app_composite'), { column: 1, row: 0 }));
+    const composite = Object.keys(store.workflow().graph.nodes).find((id) => id !== files) ?? '';
+    store.enter(composite as never);
+    store.apply(addStep(newStep('tool_app_jpeg'), { column: 0, row: 0 }));
+    const [inner] = Object.keys(store.workflow().graph.nodes);
+    store.leaveTo(0);
+    fixture.detectChanges();
+
+    generations.open.set(true);
+    const steps = [step(`${composite}/${inner}`, 'completed'), step('node_gone', 'completed'), step(files ?? '', 'cached')];
+    send({ type: 'update', now: 1, generation: generation('a', { status: 'running', startedAt: 1, steps, file: 'W' }) });
+    const dots = () => [...page.querySelectorAll<HTMLButtonElement>('app-generation li button.go')];
+    expect(dots().map((dot) => dot.title)).toEqual([
+      'Completed: show this step in the workflow',
+      'Completed: show this step in the workflow',
+      'Completed from cache: show this step in the workflow',
+    ]);
+
+    dots()[0]?.click();
+    await settle();
+    expect(store.path().map((level) => level.id)).toEqual([composite]);
+    expect([...selection.nodes()]).toEqual([inner]);
+
+    // a step that is not there any more changes nothing
+    dots()[1]?.click();
+    await settle();
+    expect(store.path().map((level) => level.id)).toEqual([composite]);
+    expect([...selection.nodes()]).toEqual([inner]);
+
+    // one at the top leaves the composite
+    dots()[2]?.click();
+    await settle();
+    expect(store.path()).toEqual([]);
+    expect([...selection.nodes()]).toEqual([files]);
+  });
+
+  it('has no button on the dots of a generation that does not say where its workflow is', () => {
+    generations.open.set(true);
+    send({ type: 'update', now: 1, generation: generation('a', { status: 'running', startedAt: 1, steps: [step('Files', 'completed')] }) });
+    expect(page.querySelector('li .dot')).not.toBeNull();
+    expect(page.querySelector('li button.go')).toBeNull();
+  });
+
   it('formats durations', () => {
     expect([400, 9940, 42_300, 185_000, 3_725_000].map(formatDuration)).toEqual(['0.4 s', '9.9 s', '42 s', '3 min 05 s', '1 h 02 min']);
   });

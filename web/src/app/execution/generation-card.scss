@@ -158,6 +158,23 @@ button.name {
     background: var(--fill-hover);
   }
 }
+// the dot, where the workflow is known: shows the step in it (above the row's own button, which covers the row)
+.go {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  margin: -0.2rem;
+  padding: 0.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--fill-hover);
+  }
+}
 .message {
   @include detail;
   @include verbatim;

@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { isFinished, type Generation, type GenerationStep, type StepStatus } from '@fasterism/shared/generation';
 import { EDITOR_ROUTE } from '../files/workflow-file';
+import { GoToStep } from '../workflow/go-to-step';
 import { formatDuration } from './duration';
 import { Generations } from './generations';
 import { StatusDot } from './status-dot';
@@ -38,6 +39,7 @@ interface StepRow {
  * went, how long), which opens on a click. The workflow's name, under the step's across the whole card, is a
  * link to it, when the request said where it is (Generation.file). A step that was
  * done by Siril or another program opens what that printed meanwhile, the step's log (StepLog), on a click.
+ * Where the workflow is known, the dot of a step is a button that shows the step in it (GoToStep).
  */
 @Component({
   selector: 'app-generation',
@@ -49,6 +51,8 @@ interface StepRow {
 })
 export class GenerationCard {
   private readonly generations = inject(Generations);
+  private readonly router = inject(Router);
+  private readonly goToStep = inject(GoToStep);
   readonly generation = input.required<Generation>();
 
   protected readonly editor = EDITOR_ROUTE;
@@ -92,6 +96,12 @@ export class GenerationCard {
 
   protected toggle(): void {
     this.chosen.set(!this.expanded());
+  }
+
+  /** Opens the workflow at `file`, if it is not open already, and shows the step there. */
+  protected goTo(file: string, step: GenerationStep): void {
+    this.goToStep.ask({ file, id: step.id });
+    void this.router.navigate([this.editor], { queryParams: { path: file } });
   }
 
   protected cancel(): void {

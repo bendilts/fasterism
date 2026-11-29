@@ -42,6 +42,14 @@ and EditRequest, as does the assistant's `generate`), and the server keeps it wi
 (`Generation.file`). A generation asked for without it shows only the name. The link is where the workflow was
 then: one moved since leads to nothing.
 
+**Going to a step.** Where the card knows the workflow (`Generation.file`), the dot of each of its steps is a
+button that shows that step: the workflow is opened if another is on the canvas (`GoToStep` in
+`web/src/app/workflow/go-to-step.ts` holds what was asked for until the editor has it open), the composites the
+step is inside of are entered (its `id` is their ids and its own), and the step is selected and put at actual
+size in the middle of the window, or, where it is taller than the window less 16 pixels above and below, with
+its top 16 pixels below the window's (`showStep` in `editor.ts`). A step that is no longer there changes
+nothing but the workflow that is open.
+
 **On the canvas**, the dot in a step's title bar says whether the step is generated *as it is now*
 (`web/src/app/execution/step-statuses.ts`):
 
