@@ -202,11 +202,14 @@ The principles it is built on:
   the threads it may take, and is also written beside the work as `script.ssf`, for whoever wants to see what
   was run. A run succeeded when Siril said that the script finished successfully; otherwise the step fails
   with what Siril complained of last (`complaint`). What Siril prints goes to the step's log, its progress
-  lines left out. The input is not closed, which is what ends Siril, until Siril's own Python is there: Siril
-  starts a Python of its own a moment after it starts, whatever it is asked to do, and on macOS a Siril that
-  has ended before then has the system kill that Python as it starts, with a crash report on the user's
-  screen. So `run` waits for Siril to say its Python module is there (up to 3 seconds for it to begin, and 20
-  more once it has begun), and the check of the Settings page does the same (`server/src/sirilapi.ts`). A
+  lines left out. Siril is given only those first lines until its own Python is there: Siril starts a Python
+  of its own a moment after it starts (about 0.2 s), whatever it is asked to do, and on macOS a Siril that has
+  ended before then has the system kill that Python as it starts, with a crash report on the user's screen. A
+  script that fails ends Siril at once, input open or not (a `load` of a file that is not there, within a few
+  milliseconds), so the step's own lines, and the end of the input that ends Siril, wait until Siril says its
+  Python module is there (up to 3 seconds for it to begin, and 20 more once it has begun). That costs a step
+  about 0.3 s. The check of the Settings page also waits before ending its script, which cannot fail
+  (`server/src/sirilapi.ts`). A
   cancelled job waits for the same before it ends a Siril (`stop`): a preview overtaken by the next is cancelled
   often within the moment its Siril is starting.
 - **A Siril step** (`server/worker/ops_siril.py`, the operation `siril`): the runner makes the lines Siril is

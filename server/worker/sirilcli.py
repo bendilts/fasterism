@@ -45,9 +45,11 @@ def header_lines(env):
 # Siril starts a Python of its own a moment after it starts, whatever it is asked to do, to see that its
 # scripting module is up to date. On macOS that Python may only be started while Siril itself is running: when a
 # short script has Siril gone before then, the system kills the Python as it starts and files a crash report,
-# with a dialog on the user's screen. So Siril is given its script on standard input, which it runs line by
-# line as it arrives, and the input is not closed (which is what ends Siril) until its Python has said it is
-# there; or has been given time enough to, where it says nothing.
+# with a dialog on the user's screen. A script that fails ends Siril just as soon, input or not (a `load` of a
+# file that is not there, within a few milliseconds). So Siril is given its script on standard input, which it
+# runs line by line as it arrives: the header lines first, which do not fail, and the step's own lines, then the
+# end of the input (which is what ends Siril), only once its Python has said it is there; or has been given time
+# enough to, where it says nothing.
 PYTHON_READY = ("Python module is up-to-date", "Python module updated", "Failed to", "python is not", "Python scripts will be unavailable")
 PYTHON_STARTING = "Preparing python virtual environment"
 WAIT_FOR_START = 3.0  # how long Siril is given to begin starting its Python at all
@@ -100,7 +102,9 @@ def run(env, lines, cwd, log=None, name="script"):
     binary = env.get("siril")
     if not binary or not os.path.exists(binary):
         raise SirilError(f"Siril was not found at {binary}: say where it is in Settings › Siril")
-    text = "\n".join(header_lines(env) + list(lines)) + "\n"
+    header = "\n".join(header_lines(env)) + "\n"
+    body = "".join(line + "\n" for line in lines)
+    text = header + body
     # (kept beside the work for whoever wants to see what was run; Siril reads it from its input)
     with open(os.path.join(cwd, f"{name}.ssf"), "w", encoding="utf-8") as out:
         out.write(text)
@@ -122,17 +126,24 @@ def run(env, lines, cwd, log=None, name="script"):
         _runs.append(run_state)
     lock = threading.Lock()
 
-    def close_input():
+    def finish_input():
+        # the step's own lines, and the end of the input (only the end, if Siril is gone already)
         with lock:
             if not state["closed"]:
                 state["closed"] = True
+                try:
+                    if child.poll() is None:
+                        child.stdin.write(body)
+                        child.stdin.flush()
+                except OSError:
+                    pass
                 try:
                     child.stdin.close()
                 except OSError:
                     pass
 
     def watch():
-        # closes the input once Siril's Python is there, or has had its time
+        # gives Siril the rest of its script once its Python is there, or has had its time
         while child.poll() is None and not state["closed"]:
             now = time.monotonic()
             if state["ready"]:
@@ -142,10 +153,10 @@ def run(env, lines, cwd, log=None, name="script"):
             if state["starting"] is not None and now - state["starting"] > WAIT_FOR_READY:
                 break
             time.sleep(0.02)
-        close_input()
+        finish_input()
 
     try:
-        child.stdin.write(text)
+        child.stdin.write(header)
         child.stdin.flush()
     except OSError:
         pass
@@ -171,7 +182,7 @@ def run(env, lines, cwd, log=None, name="script"):
     finally:
         if sink:
             sink.close()
-        close_input()
+        finish_input()
     code = child.wait()
     with _runs_lock:
         _runs.remove(run_state)
