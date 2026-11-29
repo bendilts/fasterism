@@ -1,0 +1,153 @@
+@use 'mixins' as *;
+
+.wizard {
+  @include column;
+  box-sizing: border-box;
+  width: min(46rem, calc(100vw - 4rem));
+}
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.1rem;
+}
+h3 {
+  margin: 1.25rem 0 0.4rem;
+  font-size: 1rem;
+}
+.why {
+  margin: 0 0 0.75rem;
+  line-height: 1.45;
+}
+.folder {
+  @include mono;
+}
+.label {
+  margin: 0 0 0.35rem;
+  font-weight: 600;
+}
+.hint {
+  margin: 0.35rem 0 0;
+  font-size: 0.85rem;
+  opacity: 0.75;
+}
+.meta {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+.folders {
+  @include plain-list;
+  @include column(0.15rem);
+  max-height: 40vh;
+  overflow: auto;
+
+  button {
+    @include ghost-button(0.35rem 0.5rem);
+    @include row(0.5rem);
+    width: 100%;
+    text-align: left;
+  }
+  .name {
+    @include mono;
+    @include ellipsis;
+    flex: 1;
+    min-width: 0;
+  }
+}
+.act {
+  @include row(0.75rem);
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+
+  .hint {
+    margin: 0;
+  }
+}
+.problem {
+  margin: 0.5rem 0 0;
+  color: var(--error-text);
+}
+.warning {
+  @include row(0.35rem, flex-start);
+  margin: 0 0 0.5rem;
+  color: var(--warning-text);
+  line-height: 1.4;
+}
+.filters {
+  border-collapse: collapse;
+  width: 100%;
+
+  th {
+    padding: 0 0.75rem 0.25rem 0;
+    font-size: 0.85rem;
+    font-weight: normal;
+    text-align: left;
+    opacity: 0.75;
+  }
+  td {
+    padding: 0.2rem 0.75rem 0.3rem 0;
+    vertical-align: top;
+  }
+  tr.unknown {
+    opacity: 0.6;
+  }
+  select {
+    max-width: 22rem;
+    padding: 0.25rem 0.3rem;
+    font: inherit;
+  }
+}
+.use {
+  @include row(0.4rem);
+}
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+  gap: 0.5rem;
+}
+.card {
+  @include column(0.2rem);
+  position: relative;
+  padding: 0.5rem 0.75rem 0.5rem 2rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+
+  input {
+    position: absolute;
+    top: 0.6rem;
+    left: 0.6rem;
+    margin: 0;
+  }
+  span {
+    font-size: 0.85rem;
+    opacity: 0.75;
+  }
+  &.chosen {
+    border-color: var(--accent);
+  }
+}
+.choice {
+  @include column(0.3rem);
+
+  label {
+    @include row(0.4rem);
+  }
+}
+.outline {
+  margin: 0;
+  padding-left: 1.4rem;
+  line-height: 1.45;
+}
+.notes {
+  margin: 0.5rem 0 0;
+  padding: 0.4rem 0.75rem 0.4rem 1.6rem;
+  border-left: 3px solid var(--accent);
+  font-size: 0.9rem;
+  line-height: 1.45;
+}
+.nav {
+  @include row;
+  justify-content: space-between;
+  margin-top: 1.25rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}

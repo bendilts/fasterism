@@ -20,6 +20,13 @@
     </div>
   } @else if (file.loading()) {
     <div class="notice" role="status"><p>Opening the workflow…</p></div>
+  } @else if (blank() && !starting()) {
+    <div class="start-from-frames">
+      <p>An empty canvas: add a first step with its +, or let Fasterism build a workflow from a folder of your lights.</p>
+      <button type="button" class="primary" [disabled]="starterFilters() === undefined" (click)="starting.set(true)">
+        <span data-icon="auto_awesome" aria-hidden="true"></span> Start from your frames…
+      </button>
+    </div>
   }
   <!-- as large as the grid is drawn: a transform does not change the size the scroller makes room for -->
   <div class="sizer" #sizer>
@@ -123,3 +130,8 @@
   />
 }
 <app-workflow-conflict />
+@if (starting() && blank()) {
+  @if (starterFilters(); as filters) {
+    <app-starter-wizard [filters]="filters" (built)="startFrom($event)" (cancelled)="starting.set(false)" />
+  }
+}

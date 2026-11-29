@@ -55,6 +55,7 @@ without a build step. In dev the browser does not reload by itself after a rebui
 | --- | --- |
 | [canvas.md](canvas.md) | The canvas principle: a graph plus a layout of columns and rows, no free x/y; ids; rows of one height and the rows a step spans; frames around areas of the canvas |
 | [workflow-files.md](workflow-files.md) | The library of workflows on disk, the start page, saving, the trash, history, several editors at once, rebasing, live updates |
+| [starting.md](starting.md) | Start from your frames: the scan of a folder of lights, the choices, the plan, and the workflow built of it |
 | [composites.md](composites.md) | Saved composites: the library of composites and how one is reused |
 | [assistant.md](assistant.md) | AI assistants on the same workflows (`npm run workflow`), the knowledge base and the skill, and the Claude panel |
 | [editor.md](editor.md) | The editor: a step on screen, the steps with editors of their own and their live pictures, selecting, copying, moving, lines, the keyboard |

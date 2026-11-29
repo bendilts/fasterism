@@ -115,6 +115,15 @@ app-link-overlay {
   box-shadow: inset 0 0 0 3px var(--history);
 }
 /* In place of the canvas while the workflow is being read, or when it could not be. */
+.start-from-frames {
+  @include row(1rem);
+  flex-wrap: wrap;
+  padding: 1.5rem 2rem 0;
+
+  p {
+    margin: 0;
+  }
+}
 .notice {
   @include column(0.5rem);
   align-items: flex-start;

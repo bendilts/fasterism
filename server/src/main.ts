@@ -14,6 +14,7 @@ import { registerGenerationRoutes } from "./generationsapi.ts";
 import { registerLibraryRoutes } from "./libraryapi.ts";
 import { registerSettingsRoutes } from "./settingsapi.ts";
 import { registerSetupRoutes } from "./setupapi.ts";
+import { registerStarterRoutes } from "./starterapi.ts";
 import { defaultSettingsPath, loadSettings } from "./settingsfile.ts";
 import { registerSirilRoutes } from "./sirilapi.ts";
 import { service, upgrade } from "./service.ts";
@@ -43,6 +44,7 @@ registerSetupRoutes(settingsPath);
 registerSirilRoutes(settingsPath);
 const live = registerLibraryRoutes(settingsPath);
 registerCompositeRoutes(settingsPath);
+registerStarterRoutes(settingsPath);
 const generations = registerGenerationRoutes(settingsPath);
 
 const server = createServer(service({ webDir, loopbackOnly: isLoopback(values.host) }));

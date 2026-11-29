@@ -1,0 +1,204 @@
+<app-modal label="Start from your frames" (dismissed)="cancelled.emit()">
+  <section class="wizard">
+    <h2>Start from your frames</h2>
+    @switch (page()) {
+      @case ('folder') {
+        <p class="why">
+          Choose the folder of the lights you want to process. Fasterism reads their headers, finds flats and darks for them, and builds a
+          workflow that takes them all the way to a first image, for you to adjust from there.
+        </p>
+        @if (foldersError(); as message) {
+          <p class="problem" role="alert">{{ message }}</p>
+        }
+        @let found = folders();
+        @if (found === undefined && !foldersError()) {
+          <p class="hint" role="status">Looking for your lights…</p>
+        } @else if (found && found.length > 0) {
+          <p class="label">Folders of lights, the newest first</p>
+          <ul class="folders">
+            @for (one of found; track one.folder) {
+              <li>
+                <button type="button" [disabled]="scanning() !== undefined" (click)="choose(one.folder)">
+                  <span data-icon="folder" aria-hidden="true"></span>
+                  <span class="name">{{ one.folder }}</span>
+                  <span class="meta">{{ one.files }} files · {{ written(one.written) }}</span>
+                </button>
+              </li>
+            }
+          </ul>
+        } @else if (found) {
+          <p class="hint">No folder of your home folder holds lights yet.</p>
+        }
+        <div class="act">
+          <button type="button" [disabled]="scanning() !== undefined" (click)="browsing.set(true)">Another folder…</button>
+          @if (scanning(); as folder) {
+            <span class="hint" role="status">Reading {{ folder }}…</span>
+          }
+        </div>
+        @if (scanError(); as message) {
+          <p class="problem" role="alert">{{ message }}</p>
+        }
+        <div class="nav">
+          <button type="button" (click)="cancelled.emit()">Start with a blank canvas</button>
+          <span></span>
+        </div>
+      }
+      @case ('choices') {
+        @let s = scan();
+        @let c = choices();
+        @if (s && c) {
+          <p class="why">
+            <span class="folder">{{ s.folder || '(the home folder)' }}</span>
+            @if (s.date) {
+              · lights taken {{ s.date }} (UTC)
+            }
+          </p>
+          @for (warning of s.warnings; track warning) {
+            <p class="warning" role="alert"><span data-icon="warning" aria-hidden="true"></span> {{ warning }}</p>
+          }
+
+          <h3>Filters</h3>
+          <table class="filters">
+            <thead>
+              <tr>
+                <th scope="col">Use</th>
+                <th scope="col">Lights</th>
+                <th scope="col">Flats</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (light of lights(); track light.filter) {
+                <tr [class.unknown]="!light.known">
+                  <td>
+                    <label class="use">
+                      <input
+                        #use
+                        type="checkbox"
+                        [disabled]="!light.known"
+                        [checked]="c.channels.includes(light.filter)"
+                        (change)="toggle(light.filter, use.checked)"
+                      />
+                      <strong>{{ light.label }}</strong>
+                    </label>
+                  </td>
+                  <td>
+                    {{ light.exposure }} <span class="meta">({{ light.time }})</span>
+                    @if (!light.known) {
+                      <div class="meta">Not among your filters: add it on the Settings page.</div>
+                    } @else if (light.unmatchedDarks.length > 0) {
+                      <div class="meta">No darks of {{ light.unmatchedDarks.join(' s, ') }} s</div>
+                    }
+                  </td>
+                  <td>
+                    <select
+                      #flats
+                      [attr.aria-label]="'Flats of ' + light.label"
+                      [disabled]="!light.known"
+                      (change)="setFlats(light.filter, flats.value)"
+                    >
+                      @for (folder of light.flatFolders; track folder.folder) {
+                        <option [value]="folder.folder" [selected]="c.flats[light.filter] === folder.folder">
+                          {{ folder.folder }}{{ folder.date ? ' (' + folder.date + ')' : '' }}
+                        </option>
+                      }
+                      <option value="" [selected]="!c.flats[light.filter]">No flats</option>
+                    </select>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          <p class="hint">
+            Darks from {{ s.library.darks }} ({{ s.library.darkFrames }}), biases from {{ s.library.biases }} ({{ s.library.biasFrames }}):
+            the ones that match each channel's exposure and temperature are used.
+          </p>
+
+          <h3>The subject</h3>
+          <div class="cards" role="radiogroup" aria-label="The subject">
+            <label class="card" [class.chosen]="c.subject === 'surrounded'">
+              <input type="radio" name="subject" [checked]="c.subject === 'surrounded'" (change)="change({ subject: 'surrounded' })" />
+              <strong>Surrounded by stars</strong>
+              <span>A galaxy, a cluster, a nebula with dark sky around it.</span>
+            </label>
+            <label class="card" [class.chosen]="c.subject === 'fills'">
+              <input type="radio" name="subject" [checked]="c.subject === 'fills'" (change)="change({ subject: 'fills' })" />
+              <strong>Nebulosity fills the frame</strong>
+              <span>Little or no empty sky: a field within a large nebula.</span>
+            </label>
+          </div>
+          <h3>The sky</h3>
+          <div class="cards" role="radiogroup" aria-label="The sky">
+            <label class="card" [class.chosen]="c.sky === 'bright'">
+              <input type="radio" name="sky" [checked]="c.sky === 'bright'" (change)="change({ sky: 'bright' })" />
+              <strong>Light pollution or moon</strong>
+              <span>Or you are not sure: a gradient that is not a plane is taken out too.</span>
+            </label>
+            <label class="card" [class.chosen]="c.sky === 'dark'">
+              <input type="radio" name="sky" [checked]="c.sky === 'dark'" (change)="change({ sky: 'dark' })" />
+              <strong>A dark sky</strong>
+              <span>No glow from towns, no moon: what gradient there is is a plane.</span>
+            </label>
+          </div>
+
+          @if (palettes().length > 1) {
+            <h3>Palette</h3>
+            <div class="choice" role="radiogroup" aria-label="Palette">
+              @for (palette of palettes(); track palette.name) {
+                <label>
+                  <input type="radio" name="palette" [checked]="c.palette === palette.name" (change)="change({ palette: palette.name })" />
+                  <strong>{{ palette.name }}</strong> <span class="meta">{{ palette.description }}</span>
+                </label>
+              }
+            </div>
+          }
+
+          <h3>Sharpening and denoising</h3>
+          <label class="use">
+            <input #rc type="checkbox" [disabled]="!s.tools.rcAstro" [checked]="c.rcAstro" (change)="change({ rcAstro: rc.checked })" />
+            RC Astro's BlurXTerminator and NoiseXTerminator
+            @if (!s.tools.rcAstro) {
+              <span class="meta">(not installed: Siril's own Deconvolution and Denoise are used)</span>
+            }
+          </label>
+
+          <h3>What will be built</h3>
+          @let r = result();
+          @if (r && r.problems.length > 0) {
+            @for (problem of r.problems; track problem) {
+              <p class="problem" role="alert">{{ problem }}</p>
+            }
+          } @else {
+            <ol class="outline">
+              @for (line of outline(); track line) {
+                <li>{{ line }}</li>
+              }
+            </ol>
+          }
+          @if (r && r.notes.length > 0) {
+            <ul class="notes">
+              @for (note of r.notes; track note) {
+                <li>{{ note }}</li>
+              }
+            </ul>
+          }
+          <p class="hint">
+            Every setting starts where the blocks and tools start, to be adjusted to your data: the contrast pass and the curves do nothing
+            until you set them.
+          </p>
+          @if (buildError(); as message) {
+            <p class="problem" role="alert">{{ message }}</p>
+          }
+          <div class="nav">
+            <button type="button" [disabled]="building()" (click)="back()">Back</button>
+            <button type="button" class="primary" [disabled]="!r?.plan || building()" (click)="build()">
+              {{ building() ? 'Building…' : 'Build the workflow' }}
+            </button>
+          </div>
+        }
+      }
+    }
+  </section>
+</app-modal>
+@if (browsing()) {
+  <app-directory-browser (chosen)="choose($event)" (cancelled)="browsing.set(false)" />
+}

@@ -117,6 +117,14 @@ prints the names it knows (`spcc_list monosensor`, `spcc_list redfilter`, and so
 
 The start page is your library of workflows. **New workflow** makes an empty one and opens it on the canvas.
 
+- **From your frames**: an empty workflow offers **Start from your frames**. Choose the folder of a night's
+  lights (the newest are listed first). Fasterism reads their headers and finds the flats in your home folder
+  and the darks in its `calibration` folder that match them. It also warns you about lights of two targets in
+  one folder, or subs taken while the mount was not tracking. Say whether nebulosity fills the frame, how dark
+  your sky was and, for narrowband, the palette (SHO, HOO…). It builds the whole workflow, from the lights to a
+  JPEG, with every setting at a sensible starting point. **Generate** it to see a first image, then adjust it
+  from there. It is for a mono camera with filters: narrowband, R, G and B with or without L and Hα, or one
+  filter alone.
 - **By hand**: point at an empty cell of the canvas and click its **+**. The search box that opens lists the
   standard workflows and every tool. A good start is a **Files** step pointed at a night's folder, connected
   to the Lights and the Flats of a "Channel: calibrate, register, stack" block (it picks one filter's frames,

@@ -14,12 +14,14 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import type { UserFilter } from '@fasterism/shared/filters';
 import { isSettings, newStepUnder, type Settings } from '@fasterism/shared/settings';
 import { isOutputConnected } from '@fasterism/shared/workflow/connect';
 import {
   addStep,
   addStepConnected,
   connect,
+  EditError,
   insertStepInNewRow,
   insertStepInRow,
   landing,
@@ -29,6 +31,7 @@ import {
 import type { OutputRef } from '@fasterism/shared/workflow/graph';
 import { isFrameId, isNodeId, type FrameId, type NodeId } from '@fasterism/shared/workflow/ids';
 import { cellKey, frameAt, occupants, spanOf } from '@fasterism/shared/workflow/layout';
+import type { ReadonlyWorkflow } from '@fasterism/shared/workflow/workflow';
 import { apiGet } from '../api';
 import { SavedComposites } from '../composites/saved-composites';
 import { HistoryBanner } from '../files/history-banner';
@@ -54,6 +57,7 @@ import { Linking, type LinkTarget } from './linking';
 import { NodeFrame } from './node-frame';
 import { Selection } from './selection';
 import { reusing } from './stable';
+import { StarterWizard } from '../starter/starter-wizard';
 import { ToolPicker } from './tool-picker';
 import { WorkflowConflict } from './workflow-conflict';
 import { UserFilters } from './user-filters';
@@ -165,6 +169,7 @@ interface DropMark {
     LinkOverlay,
     NodeFrame,
     RouterLink,
+    StarterWizard,
     ToolPicker,
     WorkflowConflict,
   ],
@@ -212,6 +217,25 @@ export class EditorPage {
 
   /** The app's settings, once they have arrived: what a new step is made under (newStepUnder). Without them a step has its tool's defaults. */
   private settings: Settings | undefined;
+
+  /** The user's filters, once the settings have arrived: what "Start from your frames" needs to plan with. */
+  protected readonly starterFilters = signal<readonly UserFilter[] | undefined>(undefined);
+  /**
+   * Whether the canvas is the empty top of a workflow that can be changed: where "Start from your frames"
+   * (docs/starting.md) is offered.
+   */
+  protected readonly blank = computed(
+    () =>
+      !this.file.loading() &&
+      this.file.loadError() === undefined &&
+      !this.store.readOnly() &&
+      this.store.path().length === 0 &&
+      Object.keys(this.store.document().graph.nodes).length === 0,
+  );
+  /** "Start from your frames" is open. */
+  protected readonly starting = signal(false);
+  /** The workflow "Start from your frames" opened by itself for: once for each workflow opened empty. */
+  #offeredFor: string | undefined;
 
   /** The tool search is open: where, and what picking a tool does. */
   protected readonly picking = signal<Picking | undefined>(undefined);
@@ -335,9 +359,23 @@ export class EditorPage {
       (settings) => {
         this.settings = settings;
         this.userFilters.set(settings.filters);
+        this.starterFilters.set(settings.filters);
       },
       () => undefined,
     );
+    // a workflow that opens empty is offered "Start from your frames" at once, once (docs/starting.md)
+    effect(() => {
+      const path = this.path();
+      if (!this.blank() || this.starterFilters() === undefined || path === undefined || this.#offeredFor === path) return;
+      this.#offeredFor = path;
+      untracked(() => this.starting.set(true));
+    });
+    effect(() => {
+      const furthest = this.view.minZoom();
+      if (furthest >= 1 || performance.now() > this.#fitUntil) return;
+      this.#fitUntil = 0;
+      untracked(() => this.view.glideTo(furthest));
+    });
     const destroyRef = inject(DestroyRef);
     const scroller = () => this.scroller().nativeElement;
     const grid = () => this.grid().nativeElement;
@@ -525,6 +563,25 @@ export class EditorPage {
    * between it and the occupied cell to its right or below it, where adding first makes room: in that row
    * only, or with a whole new row.
    */
+  /**
+   * Puts what "Start from your frames" built on the canvas, as one edit (undone like any other), under the
+   * workflow's own title. Only onto an empty canvas: one that gained steps meanwhile (in another window) is left.
+   */
+  protected startFrom(built: ReadonlyWorkflow): void {
+    this.starting.set(false);
+    this.store.apply((current) => {
+      if (Object.keys(current.graph.nodes).length > 0) throw new EditError('the canvas is not empty any more');
+      return { workflow: { ...built, title: current.title }, label: 'Start from your frames' };
+    });
+    this.selection.clear();
+    this.view.home();
+    // the whole of what was built, to see its shape: as far out as the canvas goes, once it has been measured
+    // (which is after it is drawn), and only for a moment after building
+    this.#fitUntil = performance.now() + 2000;
+  }
+  /** Until when the canvas is to be zoomed out to all of it once it has been measured: just after "Start from your frames" built. */
+  #fitUntil = 0;
+
   protected pick(cell: Cell, where: PickPlace, target: HTMLElement, gap?: GapAdd): void {
     const { left, top } = target.getBoundingClientRect();
     const at = { column: cell.column, row: cell.row };

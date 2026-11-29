@@ -359,6 +359,10 @@ run things once they have chosen a finished image: that choice is the permission
    gain, exposure and temperature as the lights. Note what is missing; do not paper over it. Then run check 1
    of "Quality checks, phase by phase" on what it printed.
 3. **Decide the shape.**
+   - **A workflow the user built with the editor's "Start from your frames"** (its first save in the history is
+     "Start from your frames"; its frames are "Calibrate, stack, crop", a lane per channel, the combination, the
+     stretch, "Finish and export") is already the first draft below, built from what its folder holds. Tune it
+     with the quality checks rather than building it again.
    - **When the user asks for their usual way** ("my common patterns", "like the others"), or has workflows of
      the same kind of data (same filters, same camera): `list`, `show` the most recent ones, and **`copy` the
      closest**, rather than building from the standard blocks. Then go through what belongs to the old target
