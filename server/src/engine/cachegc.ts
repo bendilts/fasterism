@@ -12,6 +12,11 @@
 // When an entry was last used is the modification time of its directory: the engine sets it when it writes the
 // entry, when a generation takes the entry from the cache, and when it hands out the entry's files (touchEntry).
 //
+// What the JPEG, TIFF and Write-up steps of the library's workflows gave is never touched, while it is still what
+// they give as the workflows are now (`keep`: librarypictures.ts, libraryOutputs): it is what the workflows are
+// made for, and what the library shows of them, and it is small. Once a workflow is edited upstream of such a step,
+// or is deleted, what it gave goes as any other entry does. Only clearing the whole cache removes it all the same.
+//
 // Nothing is removed while a generation runs (the steps of one read what the steps before them gave), nor an
 // entry used in the last few minutes: a real preview, or a download, may be reading its files.
 //
@@ -110,9 +115,13 @@ export interface CollectOptions {
   readonly graceMs?: number;
   /** Asked before each removal: true stops the collection there (a generation has started). */
   readonly stop?: () => boolean;
+  /** The cache keys of the entries left as they are whatever the limits say (libraryOutputs). */
+  readonly keep?: ReadonlySet<string>;
 }
 
 interface Entry {
+  /** Its cache key. */
+  readonly name: string;
   readonly directory: string;
   readonly used: number;
   /** All of it, the record included. */
@@ -163,6 +172,7 @@ async function entriesOf(root: string): Promise<Entry[]> {
     const used = await lastUsed(directory);
     if (used !== undefined)
       entries.push({
+        name,
         directory,
         used,
         bytes: await sizeOf(directory),
@@ -232,6 +242,7 @@ export async function collectGarbage(root: string, limits: CacheLimits, options:
   let stopped = false;
   /** Whether `entry` may be touched now: not used since it was looked at, nor so recently that something may be reading it. Forgets one that is gone. */
   const mayGo = async (entry: Entry): Promise<boolean> => {
+    if (options.keep?.has(entry.name) === true) return false;
     if (options.stop?.() === true) {
       stopped = true;
       return false;
@@ -301,6 +312,8 @@ export interface JanitorOptions {
   limits(): Promise<CacheLimits>;
   /** Whether a generation is running: nothing is removed then. */
   busy(): boolean;
+  /** The cache keys of the entries to leave alone (CollectOptions.keep); throws when they cannot be known: nothing is done then. */
+  keep?(): Promise<ReadonlySet<string>>;
   /** Taken for each look, when there is one: the cache is the compactor's too (compactor.ts). */
   readonly lock?: CacheLock;
   readonly intervalMs?: number;
@@ -362,7 +375,11 @@ export class CacheJanitor {
       return; // no home directory yet, or settings that the other routes say are unusable
     }
     try {
-      const collect = (): Promise<CacheCleanup> => collectGarbage(root, limits, { stop: busy });
+      const collect = async (): Promise<CacheCleanup> => {
+        // (asked once it is this one's turn: what the workflows give may have changed while it waited)
+        const keep = this.#options.keep ? await this.#options.keep() : undefined;
+        return collectGarbage(root, limits, { stop: busy, ...(keep === undefined ? {} : { keep }) });
+      };
       const { removed, emptied, freedBytes, bytes } = await (this.#options.lock ? this.#options.lock.exclusive(collect) : collect());
       if (removed > 0 || emptied > 0)
         console.log(

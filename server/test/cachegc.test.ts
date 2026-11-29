@@ -139,6 +139,24 @@ test("an entry used in the last minutes stays, whatever the limits; a cache that
   });
 });
 
+test("what is to be kept is neither removed nor let go of its files, however old, while the rest goes", async () => {
+  const root = engineWith({ kept: { bytes: 100, daysAgo: 30 }, old: { bytes: 100, daysAgo: 30 }, big: { bytes: 100, daysAgo: 1 } });
+  await collectGarbage(root, { maxBytes: 0, maxAgeMs: 7 * DAY }, { now: NOW, keep: new Set(["kept"]) });
+  assert.deepEqual(left(root), ["kept"]);
+  assert.deepEqual(withFiles(root), ["kept"]);
+  // (the janitor asks what to keep each time it looks; clearing the cache keeps nothing)
+  const janitor = new CacheJanitor({
+    root: () => Promise.resolve(root),
+    limits: () => Promise.resolve({ maxBytes: 0, maxAgeMs: 0 }),
+    busy: () => false,
+    keep: () => Promise.resolve(new Set(["kept"])),
+  });
+  await janitor.request();
+  assert.deepEqual(left(root), ["kept"]);
+  await clearCache(root);
+  assert.deepEqual(left(root), []);
+});
+
 test("nothing is removed while a generation runs", async () => {
   const root = engineWith({ a: { bytes: 100, daysAgo: 30 } });
   let busy = true;

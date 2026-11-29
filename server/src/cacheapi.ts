@@ -12,8 +12,16 @@ import { ENGINE_DIRECTORY } from "./engine/engine.ts";
 import { isDirectory } from "./directories.ts";
 import { loadSettings } from "./settingsfile.ts";
 
-/** Adds the cache routes. `busy` says whether a generation is running; `lock` is the compactor's turn on the cache. */
-export function registerCacheRoutes(settingsPath: string, busy: () => boolean, lock?: CacheLock): void {
+/**
+ * Adds the cache routes. `busy` says whether a generation is running; `lock` is the compactor's turn on the cache;
+ * `keep` gives the entries that applying the limits leaves alone (CollectOptions.keep). Clearing the cache clears it all.
+ */
+export function registerCacheRoutes(
+  settingsPath: string,
+  busy: () => boolean,
+  lock?: CacheLock,
+  keep?: () => Promise<ReadonlySet<string>>,
+): void {
   const root = async (): Promise<string> => {
     const { homeDirectory } = await loadSettings(settingsPath);
     if (homeDirectory === null) throw new HttpError(503, "No home directory is set yet: the cache is kept in it");
@@ -51,7 +59,10 @@ export function registerCacheRoutes(settingsPath: string, busy: () => boolean, l
     const engine = await root();
     const limits = cacheLimits(await loadSettings(settingsPath));
     idle();
-    const collect = (): Promise<CacheCleanup> => collectGarbage(engine, limits, { stop: busy });
+    const collect = async (): Promise<CacheCleanup> => {
+      const kept = keep ? await keep() : undefined;
+      return collectGarbage(engine, limits, { stop: busy, ...(kept === undefined ? {} : { keep: kept }) });
+    };
     return lock ? lock.exclusive(collect) : collect();
   });
 }

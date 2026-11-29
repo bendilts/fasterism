@@ -35,7 +35,15 @@ The principles it is built on:
   been used for longer than the maximum age. While the cache is bigger than the maximum size, the files of
   entries go first and their records stay: first of the entries that a step after them read (a record names
   their hashes among what arrived), used longest ago first, then of the rest, and only then are entries
-  removed whole, used longest ago first. **A record without its files** still counts: it says by their hashes
+  removed whole, used longest ago first. **What a workflow is made for** is never touched by either: the
+  entries of what the JPEG, TIFF and Write-up steps of the library's workflows (not those in its trash) gave
+  when they were last done, while that is still what they give, the last attempt at the step as it is now (its
+  fingerprint ([generating.md](generating.md))) having completed or found it cached (`libraryOutputs` in
+  `server/src/librarypictures.ts`, the `keep` of `collectGarbage`). They are small, they are what the user
+  downloads, and they are what the start page pictures a workflow by: let go, the next generation of the workflow
+  would make them again from what is left upstream, and the start page would show nothing, or an image from
+  before the end, until then. An edit upstream of such a step, or deleting its workflow, makes its entry one
+  like any other; only "Clear cache" removes it all the same. **A record without its files** still counts: it says by their hashes
   what the step gave, which is all the steps after it need to be found cached. The files are needed by a step
   that has to run, and by what the generation is for (a step that nothing else in the plan reads): then the
   step that gave them is done again first (its status says it is making its files again), and as it gives the

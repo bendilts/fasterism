@@ -227,7 +227,7 @@ export function outputsId(key: string, writtenAt: number): string {
 }
 
 /** The cache key of an outputs id; also of a bare cache key, the id of a record made before ids had the time. */
-function cacheKeyOf(id: string): string | undefined {
+export function cacheKeyOf(id: string): string | undefined {
   return /^([0-9a-f]{64})(?:\.[0-9a-z]{1,12})?$/.exec(id)?.[1];
 }
 

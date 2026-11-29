@@ -30,9 +30,9 @@ setting `cache.imageFiles` below), and shows how big the cache is and how much o
 `{ entries, bytes, withoutFiles, uncompressedFiles, uncompressedBytes, freeBytes, diskBytes }`, `withoutFiles`
 being the entries of which only the record is kept, `uncompressedFiles` and `uncompressedBytes` the images that
 are still plain, which the page says while the setting is Compact: they are compressed in the background while
-nothing is being generated, "Compact image files" ([engine.md](engine.md))), and has "Apply limits now" (`POST /api/cache/apply-limits`, the saved limits: it is off while
-the limits on the page are not saved) and "Clear cache" (`POST /api/cache/clear`, every entry, once
-confirmed). Both answer `{ removed, emptied, freedBytes, entries, bytes }`, and 409 while a generation runs.
+nothing is being generated, "Compact image files" ([engine.md](engine.md))), and has "Apply limits now" (`POST /api/cache/apply-limits`, the saved limits, leaving what the library's workflows
+are made for alone ("What a workflow is made for" ([engine.md](engine.md))): it is off while the limits on the
+page are not saved) and "Clear cache" (`POST /api/cache/clear`, every entry, that too, once confirmed). Both answer `{ removed, emptied, freedBytes, entries, bytes }`, and 409 while a generation runs.
 `GET` / `PUT /api/settings` read and save them; `GET /api/directories?path=` lists folders for the page's
 folder chooser (`directory-browser.ts`), which goes where it is clicked, or to a path typed or pasted into the
 box on top (Enter); a path that cannot be shown is said so there, and the folder stays. "Up" goes to whatever

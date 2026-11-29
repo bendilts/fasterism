@@ -54,7 +54,7 @@ import { pictureDataRequest, pictureDataType } from "./engine/values.ts";
 import { GenerationQueue } from "./engine/queue.ts";
 import { runnerFor } from "./engine/runners.ts";
 import { StepStatuses } from "./engine/statuses.ts";
-import { libraryPictures } from "./librarypictures.ts";
+import { libraryOutputs, libraryPictures } from "./librarypictures.ts";
 import { registerPreviewRoutes } from "./previewsapi.ts";
 import { registerRegionRoutes } from "./regionstatistics.ts";
 import { sirilExecutable } from "./sirilpath.ts";
@@ -143,11 +143,14 @@ export function registerGenerationRoutes(
   // (the cleanup and the compactor take turns on the cache)
   const lock = new CacheLock();
   const root = async (): Promise<string> => join(await env.home(), ENGINE_DIRECTORY);
+  // (what the JPEG, TIFF and Write-up steps of the library give is left alone by the cleanup: docs/engine.md, "The cache")
+  const keep = async (): Promise<ReadonlySet<string>> => libraryOutputs(await env.home(), statuses);
   const janitor = cleanup
     ? new CacheJanitor({
         root,
         limits: async () => cacheLimits(await loadSettings(settingsPath)),
         busy: () => queue.busy,
+        keep,
         lock,
       })
     : undefined;
@@ -169,7 +172,7 @@ export function registerGenerationRoutes(
     queue.onIdle(() => void compactor.request());
     compactor.start();
   }
-  registerCacheRoutes(settingsPath, () => queue.busy, lock);
+  registerCacheRoutes(settingsPath, () => queue.busy, lock, keep);
   // the real previews are jobs of the same worker, and read what the generations gave
   registerPreviewRoutes(env, statuses);
   // (and so does the measuring of a region picked on a picture, at the image's size)

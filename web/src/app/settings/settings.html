@@ -199,8 +199,8 @@
             What every step gave is kept, so that it is not generated again. What has not been used for longer than the maximum age is
             removed. While the cache is bigger than the maximum size, the files of what was used longest ago go first, those that a later
             step has read before the rest, and what each step gave is still known without them: the steps after it stay cached, and it is
-            done again only when its files are needed. Checked every hour and after each generation; nothing is removed while a generation
-            runs.
+            done again only when its files are needed. What the JPEG, TIFF and Write-up steps of your workflows gave is never removed while
+            it is still what they give. Checked every hour and after each generation; nothing is removed while a generation runs.
           </p>
           <div class="limits">
             <label class="sub" for="cache-size">Maximum size (GB)</label>
