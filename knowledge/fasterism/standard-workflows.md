@@ -79,8 +79,13 @@ What to know before relying on it (each read from the code or seen with Siril 1.
 **Common crop** (`standard_common_crop`). In: Image 1 to Image 8. Out: Cropped 1 to Cropped 8. Eight Auto crop
 steps, each listing the other seven as Others, so every master is cut to the area all share. Unused slots stay
 empty and do not run; the block shows the images in use and one more, but all sixteen ports exist. Fill the
-slots from Image 1 down, without gaps. Shown: Minimum coverage of a row or column, Extra margin (px). The
-masters must be on one grid (the Channel blocks' Reference frames).
+slots from Image 1 down, without gaps. After each Auto crop, a Crop step (`tool_siril_crop`, "Crop 1" to "Crop
+8") with the same margins for all, none at first: a crop of the user's own, made to every channel alike so they
+still fit on one another, before the gradient is taken out. Shown: Minimum coverage of a row or column, Extra
+margin (px), and Crop: left, top, right and bottom margin and Crop: margins are, each one control for all eight
+Crop steps. Using one of the crop controls on the block opens the picture of the image arriving at Crop 1, on
+which the crop is drawn as on a Crop step; what is drawn there is set on all eight. The masters must be on one
+grid (the Channel blocks' Reference frames).
 
 **Starless gradient removal** (`standard_starless_gradient`). In: Image (a linear master, cropped), Sky mask
 (optional: another channel's). Out: Corrected, Sky mask. For gradients a plane cannot take out (corners brighter

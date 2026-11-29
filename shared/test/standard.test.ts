@@ -462,13 +462,28 @@ test("Common crop crops each of up to eight images to what all of them cover", (
       into(`node_crop_${slot}`, "in_others"),
       slots.filter((other) => other !== slot).map((other) => `node_image_${other}`),
     );
-    assert.deepEqual(into(`node_cropped_${slot}`, "in_value"), [`node_crop_${slot}`]);
+    assert.deepEqual(into(`node_trim_${slot}`, "in_image"), [`node_crop_${slot}`]);
+    assert.deepEqual(into(`node_cropped_${slot}`, "in_value"), [`node_trim_${slot}`]);
   }
   // one setting for all the crops, which have to agree to give the same box
   assert.deepEqual(
     promotedSettings(standard.step.params).map((setting) => `${setting.field.label} = ${JSON.stringify(setting.value)}`),
-    ["Minimum coverage of a row or column = 0.95", "Extra margin (px) = 8"],
+    [
+      "Minimum coverage of a row or column = 0.95",
+      "Extra margin (px) = 8",
+      "Crop: left margin = 0",
+      "Crop: top margin = 0",
+      "Crop: right margin = 0",
+      "Crop: bottom margin = 0",
+      'Crop: margins are = "RelativeMargins"',
+    ],
   );
+  // and the crop by hand is one setting for all of them too: each control stands for every image's crop
+  for (const setting of standard.step.params.promoted.slice(2))
+    assert.deepEqual(
+      setting.targets.map((target) => target.node),
+      slots.map((slot) => `node_trim_${slot}`),
+    );
 });
 
 /**

@@ -17,8 +17,8 @@ searches saved composites, standard workflows and tools together. A standard wor
 (`shared/src/workflow/standard.ts`) is a ready-made composite step for a stage nearly every image goes
 through. There are eleven: "Channel: calibrate, register, stack", one filter's lights and flats to a linear
 master, which also drops the bad subs with Select subframes; "Common crop", which crops the masters of up to
-eight channels to the area they all cover: the one step that needs every channel, kept out of the blocks after
-it so that they need no lines to one another; "Starless gradient removal", which has StarNet make a starless
+eight channels to the area they all cover, then by a crop of the user's own drawn once for all of them: the
+one step that needs every channel, kept out of the blocks after it so that they need no lines to one another; "Starless gradient removal", which has StarNet make a starless
 copy, finds its sky with Background mask (or takes the sky mask another channel's block gives it), flattens the
 copy with the app's Background model, a spline fitted to samples of that sky alone, and takes what that removed
 out of the original with Pixel math; "Linear channel (RC Astro)", a mono master with its gradient taken out (the

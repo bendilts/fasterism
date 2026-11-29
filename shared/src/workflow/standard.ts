@@ -419,22 +419,39 @@ const SPECS: Spec[] = [
       "The masters of up to eight channels, each cropped to the area that all of them cover, so that they still fit on one " +
       "another afterwards: the borders that registration left without data in any one of them are cut from every one. Each " +
       "'Image' comes out as the 'Cropped' of the same number, and the block shows the ones in use and one more. The masters have to be " +
-      "registered to the same frame (the Channel blocks' 'Reference frames'). It goes between the Channel blocks and the " +
-      "Linear channel blocks.",
+      "registered to the same frame (the Channel blocks' 'Reference frames'). Then a crop of the block's own, the same for " +
+      "every image: set its margins on the block, or draw it on the picture that opens beside the block when one of them is " +
+      "used; none at first. It goes between the Channel blocks and the Linear channel blocks.",
     // (the block shows the images in use and one more, each with its "Cropped": shown.ts)
     inputs: CROP_SLOTS.map((slot) => ({ id: `image_${slot}`, label: `Image ${slot}`, ...(slot > 1 ? { progressive: true } : {}) })),
-    outputs: CROP_SLOTS.map((slot) => ({ id: `cropped_${slot}`, label: `Cropped ${slot}`, from: `crop_${slot}.out_image` })),
-    // every crop comes out the same size, so one status line says it
-    display: { image: "crop_1.out_image", status: ["crop_1.out_image"] },
-    steps: CROP_SLOTS.map((slot) => ({
-      id: `crop_${slot}`,
-      tool: "tool_app_autocrop",
-      label: `Cropped ${slot}`,
-      inputs: { in_image: [`image_${slot}`], in_others: CROP_SLOTS.filter((other) => other !== slot).map((other) => `image_${other}`) },
-    })),
+    outputs: CROP_SLOTS.map((slot) => ({ id: `cropped_${slot}`, label: `Cropped ${slot}`, from: `trim_${slot}.out_image` })),
+    // every crop comes out the same size, so one status line says it: what the automatic crop cut
+    display: { image: "trim_1.out_image", status: ["crop_1.out_image"] },
+    steps: [
+      ...CROP_SLOTS.map((slot) => ({
+        id: `crop_${slot}`,
+        tool: "tool_app_autocrop",
+        label: `Cropped ${slot}`,
+        inputs: { in_image: [`image_${slot}`], in_others: CROP_SLOTS.filter((other) => other !== slot).map((other) => `image_${other}`) },
+      })),
+      // the crop chosen by hand, after the automatic one: the same margins for all, so that the images still fit on
+      // one another (each comes out of its Auto crop the same size), set by one control each on the block; a crop
+      // drawn on the picture of the first is made to all of them (edit.ts, insideCompositeTogether)
+      ...CROP_SLOTS.map((slot) => ({
+        id: `trim_${slot}`,
+        tool: siril("crop"),
+        label: `Crop ${slot}`,
+        inputs: { in_image: [`crop_${slot}.out_image`] },
+      })),
+    ],
     promoted: [
       { label: "Minimum coverage of a row or column", of: CROP_SLOTS.map((slot) => `crop_${slot}.coverage`) },
       { label: "Extra margin (px)", of: CROP_SLOTS.map((slot) => `crop_${slot}.margin`) },
+      { label: "Crop: left margin", of: CROP_SLOTS.map((slot) => `trim_${slot}.leftMargin`) },
+      { label: "Crop: top margin", of: CROP_SLOTS.map((slot) => `trim_${slot}.topMargin`) },
+      { label: "Crop: right margin", of: CROP_SLOTS.map((slot) => `trim_${slot}.rightMargin`) },
+      { label: "Crop: bottom margin", of: CROP_SLOTS.map((slot) => `trim_${slot}.bottomMargin`) },
+      { label: "Crop: margins are", of: CROP_SLOTS.map((slot) => `trim_${slot}.mode`) },
     ],
   },
   {
