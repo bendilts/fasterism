@@ -584,7 +584,11 @@ generate that step again (cached: it costs nothing).
 For anything it does not cover, `output` saves the image file itself (a 32-bit FITS file, plain as the step
 wrote it, or tile-compressed once the app has compressed it in the background, unless the user's Settings ›
 Cache › Image files say Original: astropy's `fits.open` and Siril read either, the image in the first extension
-of a compressed one).
+of a compressed one). Read it with the Python of the app's own environment, which has numpy and astropy:
+`python/bin/python` in the app's configuration directory (`~/.config/fasterism/`, or `$XDG_CONFIG_HOME/fasterism/`;
+`%APPDATA%\fasterism\python\Scripts\python.exe` on Windows). Never run Siril's own Python, nor the one of its
+virtual environment: on macOS only Siril may start it, and the system kills it as it starts, with a crash report
+on the user's screen each time.
 
 ## Several targets, or several assistants at once
 
