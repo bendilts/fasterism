@@ -419,7 +419,8 @@ const SPECS: Spec[] = [
       "The masters of up to eight channels, each cropped to the area that all of them cover, so that they still fit on one " +
       "another afterwards: the borders that registration left without data in any one of them are cut from every one. Each " +
       "'Image' comes out as the 'Cropped' of the same number, and the block shows the ones in use and one more. The masters have to be " +
-      "registered to the same frame (the Channel blocks' 'Reference frames'). Then a crop of the block's own, the same for " +
+      "registered to the same frame (the Channel blocks' 'Reference frames'). With 'Only what every sub covers' off, each " +
+      "is cut to wherever any of its subs reaches instead: more of the frame, noisier at the edges. Then a crop of the block's own, the same for " +
       "every image: set its margins on the block, or draw it on the picture that opens beside the block when one of them is " +
       "used; none at first. It goes between the Channel blocks and the Linear channel blocks.",
     // (the block shows the images in use and one more, each with its "Cropped": shown.ts)
@@ -445,6 +446,7 @@ const SPECS: Spec[] = [
       })),
     ],
     promoted: [
+      { label: "Only what every sub covers", of: CROP_SLOTS.map((slot) => `crop_${slot}.everySub`) },
       { label: "Minimum coverage of a row or column", of: CROP_SLOTS.map((slot) => `crop_${slot}.coverage`) },
       { label: "Extra margin (px)", of: CROP_SLOTS.map((slot) => `crop_${slot}.margin`) },
       { label: "Crop: left margin", of: CROP_SLOTS.map((slot) => `trim_${slot}.leftMargin`) },

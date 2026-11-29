@@ -317,7 +317,10 @@ The principles it is built on:
   master's rectangle from its sidecar, where it has one, rather than from where the master is not 0 (its
   coverage and threshold are then not used, its margin is), and crops to what the image and its Others all
   share: a Common crop of every channel's master is so the area every sub of every filter covers. It takes no
-  sidecar of an image of another size, as one cropped or scaled since.
+  sidecar of an image of another size, as one cropped or scaled since. Its setting "Only what every sub
+  covers" (`everySub`, on by default, and shown on the Common crop block) turned off, it reads no sidecar and
+  crops every image to where it is not 0: wherever any sub reaches, for a subject that the subs pointed off
+  would cut into.
 - **The programs** a job is done with are worked out for each job from the settings as they are then
   (`environment.ts`), so a Siril named on the Settings page is the one the next step runs in. Siril is the
   setting `siril.path`, else `SIRIL_BIN`, else where its installer puts it (`server/src/sirilpath.ts`: the

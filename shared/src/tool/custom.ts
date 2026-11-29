@@ -214,6 +214,8 @@ export const AUTO_CROP = defineTool({
   ],
   outputs: [{ id: "out_image", label: "Image", kind: "file" }],
   fields: {
+    // (gained after steps of it were made; at true it does what they did: fingerprint.ts keyedParams)
+    everySub: { type: "boolean", label: "Only what every sub covers", default: true },
     coverage: { type: "number", label: "Minimum coverage", integer: false, min: 0, max: 1, slider: {}, default: 0.95 },
     margin: { type: "number", label: "Extra margin (px)", integer: true, min: 0, default: 8 },
     threshold: { type: "number", label: "Empty at or below", integer: false, min: 0, max: 1, default: 0 },

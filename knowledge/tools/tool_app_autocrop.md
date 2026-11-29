@@ -39,9 +39,14 @@ all of them.
 
 ## Settings that matter
 
+- `everySub` (Only what every sub covers): on (the default), a master from the app's Stack is cut to what
+  every one of its subs covers. Off, it is cut like any other image, to where it holds data (by `coverage`
+  and `threshold`): wherever any sub reaches. Turn it off when the area every sub covers cuts into the
+  subject; the edges kept then had fewer subs, so are noisier and can be darker, and a gradient removal or
+  a hand crop afterwards deals with them.
 - `coverage` (Minimum coverage): the share of a row or column that must hold data for it to be kept. 0.95
   tolerates a few stray empty pixels; lower it when a notch at one corner makes the step cut far in. Not used
-  for a master from the app's Stack, nor is `threshold`.
+  for a master from the app's Stack while `everySub` is on, nor is `threshold`.
 - `margin` (Extra margin, px): cut this much more on every side. 8 clears the soft edge of the subs; raise it
   when a dim strip survives.
 - `threshold` (Empty at or below): what counts as no data. 0 is right for the app's own masters, whose
@@ -58,7 +63,7 @@ image.
 
 - Of a master from the app's Stack it cuts to what every sub covers, so a few subs pointed far off cost the
   whole master that much of its frame: the Stack's status line says the size every sub covers ("all cover W ×
-  H px of …"). Drop those subs, or crop by hand, where that is too much.
+  H px of …"). Drop those subs, or turn `everySub` off, where that is too much.
 - Of an image from elsewhere it finds borders with no data, not borders with little: the strip where only half
   the subs overlap is noisier than the middle and stays unless `margin` covers it.
 - A master whose border is not 0 (rescaled, or stacked with an output normalization) shows nothing to trim:

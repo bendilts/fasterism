@@ -20,9 +20,11 @@ import type { FlatStep } from "./plan.ts";
 /**
  * Settings that tools gained after steps of them had been made, each with the value at which the tool does what
  * it did before: a step that holds that value is keyed as if it did not hold the setting at all, so that the
- * steps saved before keep their fingerprints and cache keys. None so far: add one whenever a tool gets a setting.
+ * steps saved before keep their fingerprints and cache keys. Add one whenever a tool gets a setting.
  */
-const GAINED_SETTINGS: readonly { readonly tool?: string; readonly field: string; readonly value: unknown }[] = [];
+const GAINED_SETTINGS: readonly { readonly tool?: string; readonly field: string; readonly value: unknown }[] = [
+  { tool: "tool_app_autocrop", field: "everySub", value: true },
+];
 
 /**
  * The settings of a step of `tool` as they identify it: in its fingerprint here, in its cache key (the engine),

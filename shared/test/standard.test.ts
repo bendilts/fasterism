@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { keyedParams } from "../src/execution/fingerprint.ts";
 import { defaultFilters } from "../src/filters.ts";
 import { surveyOf, surveyOfFilter } from "../src/tool/custom.ts";
 import { defaultParams } from "../src/tool/definition.ts";
@@ -515,6 +516,7 @@ test("Common crop crops each of up to eight images to what all of them cover", (
   assert.deepEqual(
     promotedSettings(standard.step.params).map((setting) => `${setting.field.label} = ${JSON.stringify(setting.value)}`),
     [
+      "Only what every sub covers = true",
       "Minimum coverage of a row or column = 0.95",
       "Extra margin (px) = 8",
       "Crop: left margin = 0",
@@ -525,7 +527,7 @@ test("Common crop crops each of up to eight images to what all of them cover", (
     ],
   );
   // and the crop by hand is one setting for all of them too: each control stands for every image's crop
-  for (const setting of standard.step.params.promoted.slice(2))
+  for (const setting of standard.step.params.promoted.slice(3))
     assert.deepEqual(
       setting.targets.map((target) => target.node),
       slots.map((slot) => `node_trim_${slot}`),
@@ -557,4 +559,11 @@ test("a survey block's filter chooses the survey: an NSNS line for narrowband, t
   assert.equal(surveyOfFilter(0, 0, false), "nsns_halpha");
   assert.equal(surveyOf({ survey: "dss2red", filterWavelength: 500.7, filterBandwidth: 3, filterNarrowband: true }), "dss2red");
   assert.equal(surveyOf({ survey: "filter", filterWavelength: 500.7, filterBandwidth: 3, filterNarrowband: true }), "nsns_oiii");
+});
+
+test("Auto crop's Only what every sub covers, on as before it was a setting, leaves a step keyed as it was", () => {
+  const before = { coverage: 0.95, margin: 8, threshold: 0 };
+  assert.deepEqual(keyedParams("tool_app_autocrop", { ...before, everySub: true }), before);
+  const off = { ...before, everySub: false };
+  assert.equal(keyedParams("tool_app_autocrop", off), off);
 });

@@ -81,8 +81,9 @@ steps, each listing the other seven as Others, so every master is cut to the are
 empty and do not run; the block shows the images in use and one more, but all sixteen ports exist. Fill the
 slots from Image 1 down, without gaps. After each Auto crop, a Crop step (`tool_siril_crop`, "Crop 1" to "Crop
 8") with the same margins for all, none at first: a crop of the user's own, made to every channel alike so they
-still fit on one another, before the gradient is taken out. Shown: Minimum coverage of a row or column, Extra
-margin (px), and Crop: left, top, right and bottom margin and Crop: margins are, each one control for all eight
+still fit on one another, before the gradient is taken out. Shown: Only what every sub covers (on: the area
+every sub of every filter covers; off: wherever any sub reaches, for a subject that would be cut into), Minimum
+coverage of a row or column, Extra margin (px), and Crop: left, top, right and bottom margin and Crop: margins are, each one control for all eight
 Crop steps. Using one of the crop controls on the block opens the picture of the image arriving at Crop 1, on
 which the crop is drawn as on a Crop step; what is drawn there is set on all eight. The masters must be on one
 grid (the Channel blocks' Reference frames).

@@ -89,7 +89,7 @@ describe('the Auto crop step', () => {
 
   it('keeps the generic settings, and says before a run that the rectangle comes with one', async () => {
     const labels = [...(step()?.querySelectorAll('app-field .name') ?? [])].map((name) => name.textContent.trim());
-    expect(labels).toEqual(['Minimum coverage', 'Extra margin (px)', 'Empty at or below']);
+    expect(labels).toEqual(['Only what every sub covers', 'Minimum coverage', 'Extra margin (px)', 'Empty at or below']);
     expect(preview()).toBeNull();
     await touch();
     expect(preview()?.textContent).toContain('Generate the step to see here the part of the image it keeps');
