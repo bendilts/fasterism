@@ -190,7 +190,7 @@ export class CompositePicture {
       };
       let links: ChainLink[];
       try {
-        // (a live stage keeps the channels it is given: those after the first are told the image's, and nothing else of it)
+        // (those after the first are told the channels of the image they read, and nothing else of it: linksOf)
         const channels: PictureStatistics = { channels: image.statistics.channels, stretch: null };
         links = linksOf(steps, { image, masks, others, flows, stars }, channels, whole);
       } catch (error) {
@@ -252,9 +252,27 @@ export function linksOf(
   const flowOf: ChainInput[] = [];
   const drawings: ChainLink[] = [];
   const lanes = new Map<number, number>();
+  // (how many channels each link's result has: its own `channels`, else as many as its first image, as
+  // Sketcher.drawChain counts them; a Colourize, or a blend of a grey image with a colour one, makes three of one)
+  const counts: number[] = [];
+  const countOf = (input: ChainInput | undefined): number =>
+    input === undefined || input === -1
+      ? source.image.values.channels.length
+      : typeof input === 'number'
+        ? (counts[input] ?? source.image.values.channels.length)
+        : input.values.channels.length;
   // (what a step is told of an image that is a step of the chain: its channels, and nothing else of it)
-  const told: ValuedPicture = { values: { ...source.image.values, channels: source.image.values.channels }, statistics: channels };
-  const push = (link: ChainLink): number => links.push(link) - 1;
+  const toldOf = (input: ChainInput): PictureStatistics => {
+    const count = countOf(input);
+    const [first] = channels.channels;
+    if (count === channels.channels.length || !first) return channels;
+    return { channels: Array.from({ length: count }, (_, c) => channels.channels[c] ?? first), stretch: null };
+  };
+  const told = (input: ChainInput): ValuedPicture => ({ values: source.image.values, statistics: toldOf(input) });
+  const push = (link: ChainLink): number => {
+    counts.push(link.channels ?? countOf(link.inputs?.[0]));
+    return links.push(link) - 1;
+  };
   const inputOf = (ref: ChainRef): number => (ref.stars ? laneOf(ref.step) : (main[ref.step] ?? -1));
   const laneOf = (index: number): number => {
     const known = lanes.get(index);
@@ -297,8 +315,9 @@ export function linksOf(
     const others = (step.others ?? []).map((_, slot) => {
       const lane = step.lanes?.[slot];
       if (lane) {
-        inputs.push(inputOf(lane));
-        return told;
+        const input = inputOf(lane);
+        inputs.push(input);
+        return told(input);
       }
       const picture = loaded[slot];
       if (picture) inputs.push(picture);
@@ -309,7 +328,7 @@ export function linksOf(
       step,
       source.masks[index],
       arriving,
-      channels,
+      toldOf(flow),
       index === 0 ? whole : undefined,
       others,
       index === 0 ? source.image.place : undefined,

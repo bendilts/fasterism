@@ -499,6 +499,9 @@ formula with `med(I1)`: `readsStatistics` in `sketch/stages.ts`) is made from th
 (`ChainLink.given`): the step before is measured where its result is, all five statistics at full size
 (`channelStatistics` in `plan.ts`: the extent pass, which adds up the samples as well, then the median and MAD
 search), on the GPU over the buffer kept there. No histogram and no copy of the image is made between steps.
+A step whose drawing does not depend on them is told only how many channels its image has: those of the step
+before it, not of the image the chain is drawn on (`linksOf` in `composite-picture.ts` counts them link by link
+as `drawChain` does), so a blend after a Colourize of a grey image blends the three channels it made.
 `chain.gpu-spec.ts` holds the GPU's chains to the workers'. **What a step finds of the whole image arriving**
 other than those five (a formula's `noise(I1)` or `med(I1)` as Siril works them out, Saturation's background
 threshold, the backgrounds of a Background neutralization in a region of the image: `readsWhole` in

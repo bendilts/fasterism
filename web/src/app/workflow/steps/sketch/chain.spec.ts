@@ -5,7 +5,9 @@ import { removeGreenSettingsOf } from '../rmgreen/rmgreen';
 import { picture, testImage } from './gpu-testing';
 import { reducedSize, reductionFactor } from './reduce';
 import { automaticGhs } from './chain-testing';
-import { BLEND } from '@fasterism/shared/tool/custom';
+import { BLEND, COLORIZE } from '@fasterism/shared/tool/custom';
+import { linksOf, type Source } from '../composite-picture';
+import type { ChainStep } from '../live-arriving';
 import { PM } from '@fasterism/shared/tool/siril';
 import { liveStageOf } from './stages';
 import { Sketcher, type ChainLink } from './sketcher';
@@ -180,6 +182,48 @@ describe('steps in a row drawn as one picture', () => {
       size,
     );
     expect(viaB.shown.map((channel) => [...channel])).toEqual(viaA.shown.map((channel) => [...channel]));
+  });
+  it('tell a step after a Colourize the three channels it made of a grey image (linksOf)', async () => {
+    // a grey image coloured red, and grey stars screened back onto it
+    const grey = picture(WIDTH, HEIGHT, testImage(WIDTH, HEIGHT, [0.9]));
+    const stars = picture(WIDTH, HEIGHT, [Float32Array.from({ length: WIDTH * HEIGHT }, (_, i) => (i % 97 === 0 ? 0.9 : 0))]);
+    const steps: ChainStep[] = [
+      { tool: COLORIZE.id, params: { hue: 0, saturation: 1 }, mask: undefined, kind: 'stretched' },
+      {
+        tool: BLEND.id,
+        params: { mode: 'screen', wa: 1, wb: 1 },
+        mask: undefined,
+        kind: 'stretched',
+        others: [undefined, undefined, undefined, undefined, undefined, undefined, undefined],
+      },
+    ];
+    const source: Source = {
+      image: grey,
+      masks: [undefined, undefined],
+      others: [[], [stars]],
+      flows: [undefined, undefined],
+      stars: [undefined, undefined],
+    };
+    const links = linksOf(steps, source, { channels: grey.statistics.channels, stretch: null }, undefined);
+    const drawn = await new Sketcher({ gpu: false }).drawChain(grey, links, size);
+    // drawn one by one: the Colourize at full size, then the blend of what it gave and the stars
+    const [colorize] = links;
+    const first = await new Sketcher({ gpu: false }).draw({ ...(colorize as ChainLink), images: [grey] } as never, {
+      width: WIDTH,
+      height: HEIGHT,
+    });
+    const between = picture(
+      WIDTH,
+      HEIGHT,
+      first.shown.map((channel) => channel.slice()),
+    );
+    const request = liveStageOf(BLEND.id)?.request({ mode: 'screen', wa: 1, wb: 1 }, between.statistics, undefined, [stars.statistics]);
+    if (!request) throw new Error('Blend is drawn live');
+    const expected = await new Sketcher({ gpu: false }).draw({ ...request, images: [between, stars] } as never, size);
+    expect(drawn.shown.length).toBe(3);
+    expect(drawn.shown.map((channel) => [...channel])).toEqual(expected.shown.map((channel) => [...channel]));
+    // (green is not left at 0: the bright parts of the red fade to white, and the stars are white)
+    expect(Math.max(...(drawn.shown[1] ?? []))).toBeGreaterThan(0.5);
   });
 });
 
