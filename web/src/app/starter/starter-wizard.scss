@@ -132,6 +132,10 @@ h3 {
     @include row(0.4rem);
   }
 }
+.made {
+  margin: 0;
+  line-height: 1.45;
+}
 .outline {
   margin: 0;
   padding-left: 1.4rem;

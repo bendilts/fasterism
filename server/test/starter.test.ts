@@ -125,7 +125,8 @@ test("every kind of plan builds into a workflow wired from the lights to the JPE
   const settings = { ...defaultSettings(), filters };
   const cases: [string, FrameScan, Partial<StarterChoices>][] = [
     ["SHO", scanOf({ S: 30, H: 40, O: 35 }), {}],
-    ["HOO of three", scanOf({ S: 30, H: 40, O: 35 }), { palette: "HOO" }],
+    ["HSO", scanOf({ S: 30, H: 40, O: 35 }), { palette: "HSO" }],
+    ["HOO of three, SII left out", scanOf({ S: 30, H: 40, O: 35 }), { channels: ["H", "O"], palette: "HOO" }],
     ["HOO survey, Siril", scanOf({ H: 40, O: 35 }), { subject: "fills", rcAstro: false }],
     ["HSS plane", scanOf({ H: 40, S: 35 }), { sky: "dark" }],
     ["HSS with L", scanOf({ H: 40, S: 35, L: 20 }), { channels: ["H", "S", "L"], subject: "fills" }],

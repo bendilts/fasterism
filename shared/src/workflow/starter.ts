@@ -191,30 +191,43 @@ function letterOf(name: string, filters: readonly UserFilter[]): string {
 
 const wavelengthOf = (name: string, filters: readonly UserFilter[]): number => filters.find((one) => one.name === name)?.wavelength ?? 0;
 
+/** A palette in words, of the labels of what is on red, green and blue: "SII red, Hα green, OIII blue". */
+function paletteInWords(r: string, g: string, b: string): string {
+  return g === b ? `${r} red, ${g} green and blue` : r === g ? `${r} red and green, ${b} blue` : `${r} red, ${g} green, ${b} blue`;
+}
+
 /**
- * The palettes the narrowband filters among `channels` can be combined in, the usual one first. Three lines:
- * each on the colour nearest its own, the longest wavelength red (SII, Hα, OIII: SHO), and Hα with OIII alone
- * (HOO). Two: Hα (or the longer line) red and the other on green and blue. One or none: no palette.
+ * The palettes the narrowband filters among `channels` can be combined in, the usual one first: every one of
+ * them uses every line it is given (a palette of fewer lines is had by choosing fewer filters). Three lines: each
+ * on the colour nearest its own, the longest wavelength red (SII, Hα, OIII: SHO), and, where Hα is one of them,
+ * Hα red with the other two on green and blue either way round (HSO, HOS). Of more than three, Hα, OIII and SII
+ * where all are there, else the three longest. Two: Hα (or the longer line) red and the other on green and
+ * blue. One or none: no palette.
  */
 export function palettesFor(channels: readonly string[], filters: readonly UserFilter[]): Palette[] {
   const lines = channels.filter((name) => isLine(filterKind(name, filters)));
   const label = (name: string): string => channelLabel(name, filters);
-  const palette = (r: string, g: string, b: string): Palette => {
-    const description =
-      g === b
-        ? `${label(r)} red, ${label(g)} green and blue`
-        : r === g
-          ? `${label(r)} red and green, ${label(b)} blue`
-          : `${label(r)} red, ${label(g)} green, ${label(b)} blue`;
-    return { name: [r, g, b].map((one) => letterOf(one, filters)).join(""), r, g, b, description };
-  };
-  const byWavelength = [...lines].sort((a, b) => wavelengthOf(b, filters) - wavelengthOf(a, filters));
-  const ha = lines.find((name) => filterKind(name, filters) === "Ha");
-  const oiii = lines.find((name) => filterKind(name, filters) === "OIII");
+  const palette = (r: string, g: string, b: string): Palette => ({
+    name: [r, g, b].map((one) => letterOf(one, filters)).join(""),
+    r,
+    g,
+    b,
+    description: paletteInWords(label(r), label(g), label(b)),
+  });
+  const longestFirst = (names: readonly string[]): string[] =>
+    [...names].sort((a, b) => wavelengthOf(b, filters) - wavelengthOf(a, filters));
+  const ofKind = (kind: FilterKind): string | undefined => lines.find((name) => filterKind(name, filters) === kind);
+  const [ha, oiii, sii] = [ofKind("Ha"), ofKind("OIII"), ofKind("SII")];
+  const byWavelength = longestFirst(lines);
   if (byWavelength.length >= 3) {
-    const [r = "", g = "", b = ""] = byWavelength;
+    const three = ha !== undefined && oiii !== undefined && sii !== undefined ? longestFirst([ha, oiii, sii]) : byWavelength.slice(0, 3);
+    const [r = "", g = "", b = ""] = three;
     const found = [palette(r, g, b)];
-    if (ha !== undefined && oiii !== undefined) found.push(palette(ha, oiii, oiii));
+    if (ha !== undefined && three.includes(ha)) {
+      const [longer = "", shorter = ""] = three.filter((name) => name !== ha);
+      for (const other of [palette(ha, longer, shorter), palette(ha, shorter, longer)])
+        if (!found.some((one) => one.name === other.name)) found.push(other);
+    }
     return found;
   }
   if (byWavelength.length === 2) {
@@ -290,7 +303,8 @@ export function starterPlan(scan: FrameScan, choices: StarterChoices, filters: r
   const problems: string[] = [];
   const notes: string[] = [];
   const label = (name: string): string => channelLabel(name, filters);
-  if (scan.lights.length === 0) problems.push("There are no lights in this folder.");
+  if (scan.lights.length === 0)
+    problems.push("There are no lights in this folder: no image file of it says it is a light frame (IMAGETYP).");
   if (scan.colourLights > 0)
     problems.push("These lights are a colour camera's (their headers have a Bayer pattern): the wizard builds for a mono camera only.");
   const present = new Set(scan.lights.map(({ filter }) => filter));
@@ -301,6 +315,11 @@ export function starterPlan(scan: FrameScan, choices: StarterChoices, filters: r
       `${listed(unknown.map((name) => (name === "" ? "(no filter)" : `"${name}"`)))}: not among your filters. Add it on the Settings page first.`,
     );
   const used = chosen.filter((name) => filterKind(name, filters) !== undefined);
+  const anyKnown = scan.lights.some(({ filter }) => filterKind(filter, filters) !== undefined);
+  if (scan.lights.length > 0 && !anyKnown && unknown.length === 0)
+    problems.push(
+      `None of the filters of these lights (${listed(scan.lights.map(({ filter }) => (filter === "" ? "no filter" : `"${filter}"`)))}) is among your filters. Add them on the Settings page, each named as the FILTER header has it.`,
+    );
   if (used.length === 0 && problems.length === 0) problems.push("Choose at least one filter.");
 
   const ofKind = (kind: FilterKind): string | undefined => used.find((name) => filterKind(name, filters) === kind);
@@ -330,6 +349,11 @@ export function starterPlan(scan: FrameScan, choices: StarterChoices, filters: r
       const unused = lines.filter((name) => !roles.has(name));
       if (unused.length > 0)
         notes.push(`${listed(unused.map(label))} ${unused.length === 1 ? "is" : "are"} not in the ${picked.name} palette, and not used.`);
+      const colours = broad.filter((name) => name !== lum);
+      if (colours.length > 0)
+        notes.push(
+          `${listed(colours.map(label))} ${colours.length === 1 ? "is" : "are"} not used: broadband colour takes R, G and B, a filter of each.`,
+        );
     }
   } else if (lines.length === 1) {
     roles.set(lines[0] ?? "", "line");
@@ -416,7 +440,8 @@ export function starterPlan(scan: FrameScan, choices: StarterChoices, filters: r
   }
 
   if (problems.length > 0) return { problems, notes };
-  const removeGreen = palette !== null && new Set([palette.r, palette.g, palette.b]).size === 3;
+  // green noise: where the strongest line is on green (SHO), which it then floods
+  const removeGreen = palette !== null && new Set([palette.r, palette.g, palette.b]).size === 3 && palette.g === matchTo;
   return {
     plan: {
       lights: scan.folder,
@@ -440,6 +465,26 @@ export function starterPlan(scan: FrameScan, choices: StarterChoices, filters: r
     problems,
     notes,
   };
+}
+
+/**
+ * What the colour of the plan's image comes from, in a sentence: what the wizard says the filters chosen make,
+ * where there is nothing to choose ("HOO: Hα red, OIII green and blue.").
+ */
+export function planColour(plan: StarterPlan): string {
+  const labelOf = (filter: string): string => plan.channels.find((channel) => channel.filter === filter)?.label ?? filter;
+  const ofRole = (role: ChannelRole): string | undefined => plan.channels.find((channel) => channel.role === role)?.label;
+  const lum = ofRole("luminance");
+  const haRed = ofRole("redFromHa");
+  const over = lum === undefined ? "" : `, with ${lum} as the luminance`;
+  if (plan.colour === "palette" && plan.palette !== null) {
+    const { name, r, g, b } = plan.palette;
+    return `${name}: ${paletteInWords(labelOf(r), labelOf(g), labelOf(b))}${over}.`;
+  }
+  if (plan.colour === "rgb")
+    return `Broadband colour: ${listed([ofRole("red") ?? "", ofRole("green") ?? "", ofRole("blue") ?? ""])} as red, green and blue${over}${haRed === undefined ? "" : `${lum === undefined ? ", with" : " and"} ${haRed} added into red`}.`;
+  const only = plan.channels[0]?.label ?? "";
+  return plan.hue !== null ? `${only} alone, shown in a colour of its own.` : `${only} alone, in grey.`;
 }
 
 /** What the plan builds, stage by stage, in words: what the wizard shows before it builds. */
@@ -470,7 +515,9 @@ export function planOutline(plan: StarterPlan): string[] {
       .filter((channel) => channel.role === "line" && channel.filter !== plan.matchTo)
       .map((channel) => channel.label);
     const to = plan.channels.find((channel) => channel.filter === plan.matchTo)?.label ?? "";
-    lines.push(`Match ${listed(others)} to ${to}, and combine them as ${plan.palette.name}.`);
+    const labelOf = (filter: string): string => plan.channels.find((channel) => channel.filter === filter)?.label ?? filter;
+    const { name, r, g, b } = plan.palette;
+    lines.push(`Match ${listed(others)} to ${to}, and combine them as ${name}: ${paletteInWords(labelOf(r), labelOf(g), labelOf(b))}.`);
   } else if (plan.colour === "rgb")
     lines.push(
       `Combine ${listed(labels("red").concat(labels("green"), labels("blue")))}, plate solve and calibrate the colour against star spectra.`,

@@ -88,16 +88,29 @@ describe('Start from your frames', () => {
     const rows = [...dialog().querySelectorAll('.filters tbody tr')].map((row) => row.querySelector('strong')?.textContent?.trim());
     expect(rows).toEqual(['Hα', 'OIII', 'SII']);
     expect(dialog().querySelector('.filters tbody tr:nth-child(3)')?.textContent).toContain('No darks of 120 s');
-    expect(outline()[2]).toBe('Match OIII and SII to Hα, and combine them as SHO.');
+    expect(outline()[2]).toBe('Match OIII and SII to Hα, and combine them as SHO: SII red, Hα green, OIII blue.');
     expect(outline()[1]).toContain("Siril's Denoise and Deconvolution");
-    // another palette, and the plan follows
-    const hoo = [...dialog().querySelectorAll<HTMLInputElement>('input[name="palette"]')][1];
-    hoo?.click();
+    // the palettes of three lines all use the three; another, and the plan follows
+    const palettes = () => [...dialog().querySelectorAll<HTMLInputElement>('input[name="palette"]')];
+    expect(palettes().map((one) => one.closest('label')?.querySelector('strong')?.textContent)).toEqual(['SHO', 'HSO', 'HOS']);
+    palettes()[1]?.click();
     await settle();
-    expect(outline()[2]).toBe('Match OIII to Hα, and combine them as HOO.');
-    expect([...dialog().querySelectorAll('.notes li')].map((note) => note.textContent?.trim())).toContain(
-      'SII is not in the HOO palette, and not used.',
-    );
+    expect(outline()[2]).toBe('Match OIII and SII to Hα, and combine them as HSO: Hα red, SII green, OIII blue.');
+    // SII left out: one palette, which is said and not asked, and how to have the three back
+    const sii = dialog().querySelector<HTMLInputElement>('.filters tbody tr:nth-child(3) input[type="checkbox"]');
+    sii?.click();
+    await settle();
+    expect(palettes()).toEqual([]);
+    expect(dialog().querySelector('.made')?.textContent).toBe('HOO: Hα red, OIII green and blue.');
+    expect(dialog().querySelector('.made + .hint')?.textContent).toBe('Tick SII above for SHO.');
+    expect(outline()[2]).toBe('Match OIII to Hα, and combine them as HOO: Hα red, OIII green and blue.');
+    // where nebulosity fills the frame the sky decides nothing, and is not asked
+    const subject = () => [...dialog().querySelectorAll<HTMLInputElement>('input[name="subject"]')];
+    subject()[1]?.click();
+    await settle();
+    expect(dialog().querySelector('input[name="sky"]')).toBeNull();
+    subject()[0]?.click();
+    await settle();
     // a dark sky round the subject: a plane
     const dark = [...dialog().querySelectorAll<HTMLInputElement>('input[name="sky"]')][1];
     dark?.click();
@@ -121,6 +134,7 @@ describe('Start from your frames', () => {
     button('M42/night/lights').click();
     await settle();
     expect(dialog().querySelector('.problem')?.textContent).toContain("a colour camera's");
+    expect(dialog().querySelector('.filters')).toBeNull();
     expect(button('Build the workflow').disabled).toBe(true);
     button('Back').click();
     await settle();

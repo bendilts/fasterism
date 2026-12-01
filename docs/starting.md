@@ -57,11 +57,23 @@ bandwidth, not by its name):
   − med(I2) − 1.4826·mad(I2))` in red, clamped to 0–1, k 0.4, which adds what Hα has above its own sky and
   noise and nothing of its background. Without StarNet, Hα is left out, and said so. Other lines with broadband
   colour are not used.
-- **Two or three narrowband lines: a palette** (`palettesFor`). Three: each on the colour nearest its own
-  wavelength (SII, Hα, OIII: SHO), or Hα with OIII alone (HOO). Two: Hα, or the longer line, on red and the
-  other on green and blue (HOO, HSS). L with them, if chosen, is the luminance as above.
+- **Two or three narrowband lines: a palette** (`palettesFor`). Every palette offered uses every line chosen:
+  a palette of fewer lines is had by unticking a filter, never by a palette that drops one. Three: each on the
+  colour nearest its own wavelength (SII, Hα, OIII: SHO), or, where Hα is one of them, Hα on red with the other
+  two on green and blue either way round (HSO, HOS). Of more than three lines, Hα, OIII and SII where all are
+  there, else the three of the longest wavelengths; the rest are noted as unused. Two: Hα, or the longer line,
+  on red and the other on green and blue (HOO, HSS). L with them, if chosen, is the luminance as above; R, G or
+  B short of all three are noted as unused.
 - **One filter alone**: an image of it, shown in a hue of its own wavelength where it is a line (Colourize,
   `hueOfWavelength`: Hα and SII red, OIII 148°), grey where it is broadband.
+
+**What the wizard asks, and what it only says.** A question that decides nothing is not asked. The palette is
+a choice only where the lines chosen make more than one; otherwise what the filters make is said in a sentence
+(`planColour`: "HOO: Hα red, OIII green and blue.", "Broadband colour: R, G and B as red, green and blue, with
+L as the luminance.", "Hα alone, shown in a colour of its own."), and where a line with lights was unticked,
+that ticking it gives the palette of them all. The sky is asked only where sky surrounds the subject and
+StarNet is set up: elsewhere the gradient is the same under either answer. Of a folder nothing can be built of
+whatever is chosen (no lights, a colour camera's), the wizard shows why and the way back, and no choices.
 
 The registration reference, the channel every other is registered onto, is Hα (L, then R, with broadband
 colour, of which Hα is a part and fainter in stars), else L, else R, else the channel with the most frames. A
@@ -94,7 +106,7 @@ hue are not built in. Every setting is at the blocks' and the tools' own values 
   colour model `even` for a palette, `human` for broadband colour) and a contrast pass that does nothing until
   the user sets it; for narrowband the stars out first (Star removal, its "Stars, to screen" through the same
   stretches) and back after (Blend images, screen); green noise taken out after the stretch of a palette of
-  three lines;
+  three lines whose green is its strongest (SHO, not HSO or HOS);
 - Curves left straight, a JPEG and a Write-up.
 
 Each stage is in a frame of its own, as the author's workflows have them: "Calibrate, stack, crop" (grey), a

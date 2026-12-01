@@ -7,6 +7,7 @@ import {
   isFrameScan,
   isLightFolders,
   palettesFor,
+  planColour,
   planOutline,
   starterPlan,
   type FrameScan,
@@ -68,7 +69,39 @@ export class StarterWizard implements OnInit {
     const plan = this.result()?.plan;
     return plan ? planOutline(plan) : [];
   });
-  protected readonly palettes = computed(() => palettesFor(this.choices()?.channels ?? [], this.filters()));
+  /** The palettes to choose among: those of the filters chosen, where they make a palette at all. */
+  protected readonly palettes = computed(() =>
+    this.result()?.plan?.colour === 'palette' ? palettesFor(this.choices()?.channels ?? [], this.filters()) : [],
+  );
+  /** What the filters chosen make, in a sentence. */
+  protected readonly colour = computed(() => {
+    const plan = this.result()?.plan;
+    return plan ? planColour(plan) : undefined;
+  });
+  /** A line of the palette's that the filters chosen leave out, where a palette of two lines is made of a folder with more. */
+  protected readonly lineLeftOut = computed(() => {
+    const plan = this.result()?.plan;
+    const chosen = this.choices()?.channels ?? [];
+    if (plan?.colour !== 'palette' || this.palettes().length !== 1) return undefined;
+    const all = this.lights()
+      .filter((light) => light.known)
+      .map((light) => light.filter);
+    const more = palettesFor(all, this.filters())[0];
+    const left = more ? [more.r, more.g, more.b].filter((name) => !chosen.includes(name)) : [];
+    return left.length > 0 && more
+      ? { labels: left.map((name) => channelLabel(name, this.filters())).join(' and '), palette: more.name }
+      : undefined;
+  });
+  /** Whether nothing can be built of this folder whatever is chosen: no lights in it, or a colour camera's. */
+  protected readonly blocked = computed(() => {
+    const scan = this.scan();
+    return scan !== undefined && (scan.lights.length === 0 || scan.colourLights > 0);
+  });
+  /**
+   * Whether the sky is worth asking about: it decides between a plane and a model of the sky, which is a choice
+   * only where sky surrounds the subject and StarNet is there to make the starless copy.
+   */
+  protected readonly skyAsked = computed(() => this.choices()?.subject === 'surrounded' && this.scan()?.tools.starnet === true);
   /** The lights of the folder, each with what the table of filters says of it. */
   protected readonly lights = computed(() =>
     (this.scan()?.lights ?? []).map((light) => {
@@ -88,6 +121,11 @@ export class StarterWizard implements OnInit {
       ({ folders }) => this.folders.set(folders),
       (err: unknown) => this.foldersError.set(errorMessage(err)),
     );
+  }
+
+  /** A count of frames, in words: "no frames", "1 frame", "30 frames". */
+  protected frames(count: number): string {
+    return count === 0 ? 'no frames' : count === 1 ? '1 frame' : `${count} frames`;
   }
 
   /** When a folder's newest file was written, as a date. */

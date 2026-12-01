@@ -6,6 +6,7 @@ import {
   hueOfWavelength,
   isStarterPlan,
   palettesFor,
+  planColour,
   planOutline,
   starterPlan,
   type FrameScan,
@@ -47,7 +48,7 @@ const planOf = (found: FrameScan, changes: Partial<StarterChoices> = {}) => {
   return { plan: result.plan, notes: result.notes };
 };
 
-test("three narrowband lines make SHO, matched to Hα, which the others are registered onto; HOO is offered too", () => {
+test("three narrowband lines make SHO, matched to Hα, which the others are registered onto; every palette offered uses all three", () => {
   const { plan } = planOf(scan({ S: 30, H: 40, O: 35 }));
   assert.equal(plan.colour, "palette");
   assert.deepEqual(plan.palette, { name: "SHO", r: "S", g: "H", b: "O" });
@@ -67,18 +68,50 @@ test("three narrowband lines make SHO, matched to Hα, which the others are regi
     palettesFor(["S", "H", "O"], filters).map(({ name, description }) => [name, description]),
     [
       ["SHO", "SII red, Hα green, OIII blue"],
-      ["HOO", "Hα red, OIII green and blue"],
+      ["HSO", "Hα red, SII green, OIII blue"],
+      ["HOS", "Hα red, OIII green, SII blue"],
     ],
   );
-  // HOO leaves SII out, and says so; no green to take out of a palette whose green and blue are one line
-  const hoo = planOf(scan({ S: 30, H: 40, O: 35 }), { palette: "HOO" });
+  // Hα off green: no green noise to take out
+  const hso = planOf(scan({ S: 30, H: 40, O: 35 }), { palette: "HSO" });
+  assert.deepEqual(hso.plan.palette, { name: "HSO", r: "H", g: "S", b: "O" });
+  assert.equal(hso.plan.channels.length, 3);
+  assert.equal(hso.plan.removeGreen, false);
+  // a palette that is not offered (HOO of three lines) gives way to the first that is
+  assert.equal(planOf(scan({ S: 30, H: 40, O: 35 }), { palette: "HOO" }).plan.palette?.name, "SHO");
+  // HOO of these lights is had by leaving SII out; no green to take out where green and blue are one line
+  const hoo = planOf(scan({ S: 30, H: 40, O: 35 }), { channels: ["H", "O"] });
   assert.deepEqual(hoo.plan.palette, { name: "HOO", r: "H", g: "O", b: "O" });
-  assert.deepEqual(
-    hoo.plan.channels.map(({ filter }) => filter),
-    ["H", "O"],
-  );
   assert.equal(hoo.plan.removeGreen, false);
-  assert.ok(hoo.notes.some((note) => note.includes("SII is not in the HOO palette")));
+  // three lines without Hα: by wavelength alone; a fourth line beside SII, Hα and OIII is left out, and said so
+  const more = [...filters, { name: "N", wavelength: 658.4, bandwidth: 3, narrowband: true, spccName: "" }];
+  assert.deepEqual(
+    palettesFor(["S", "N", "O"], more).map(({ name }) => name),
+    ["SNO"],
+  );
+  assert.deepEqual(
+    palettesFor(["S", "N", "H", "O"], more).map(({ name }) => name),
+    ["SHO", "HSO", "HOS"],
+  );
+});
+
+test("what the colour comes from is said in a sentence", () => {
+  assert.equal(planColour(planOf(scan({ H: 40, O: 35 })).plan), "HOO: Hα red, OIII green and blue.");
+  assert.equal(
+    planColour(planOf(scan({ H: 40, S: 35, L: 20 }), { channels: ["H", "S", "L"] }).plan),
+    "HSS: Hα red, SII green and blue, with L as the luminance.",
+  );
+  assert.equal(planColour(planOf(scan({ R: 10, G: 10, B: 10 })).plan), "Broadband colour: R, G and B as red, green and blue.");
+  assert.equal(
+    planColour(planOf(scan({ H: 70, R: 10, G: 10, B: 10, L: 9 })).plan),
+    "Broadband colour: R, G and B as red, green and blue, with L as the luminance and Hα added into red.",
+  );
+  assert.equal(
+    planColour(planOf(scan({ H: 70, R: 10, G: 10, B: 10 })).plan),
+    "Broadband colour: R, G and B as red, green and blue, with Hα added into red.",
+  );
+  assert.equal(planColour(planOf(scan({ H: 40 })).plan), "Hα alone, shown in a colour of its own.");
+  assert.equal(planColour(planOf(scan({ L: 40 })).plan), "L alone, in grey.");
 });
 
 test("two lines put Hα on red and the other on green and blue", () => {
@@ -176,6 +209,10 @@ test("what cannot be built is said: a colour camera, filters not in the settings
   assert.match(problems(scan({ R: 10, G: 10 }))[0] ?? "", /R, G and B/);
   assert.match(problems(scan({ H: 10 }), { channels: [] })[0] ?? "", /at least one filter/);
   assert.match(problems(scan({}))[0] ?? "", /no lights/);
+  assert.match(problems(scan({ Ha7nm: 5, Oiii7nm: 5 }))[0] ?? "", /None of the filters of these lights \("Ha7nm" and "Oiii7nm"\)/);
+  // broadband filters short of R, G and B beside a palette are left out, and said so
+  const beside = starterPlan(scan({ H: 40, O: 35, R: 10 }), defaultChoices(scan({ H: 40, O: 35, R: 10 }), filters), filters);
+  assert.ok(beside.notes.some((note) => note.startsWith("R is not used")));
 });
 
 test("the flats, darks and exposures that want the user's attention are noted", () => {
@@ -218,7 +255,7 @@ test("the outline says what is built, stage by stage", () => {
   assert.deepEqual(planOutline(planOf(scan({ S: 30, H: 40, O: 35 })).plan), [
     "Calibrate, register and stack Hα, OIII and SII, all onto Hα's frames, with the flats of M42/2026-01-15/flats; crop the masters to what every sub covers.",
     "Model the gradient on the sky of a starless copy of each (Hα's sky mask lent to the others), then a plane and BlurXTerminator and NoiseXTerminator.",
-    "Match OIII and SII to Hα, and combine them as SHO.",
+    "Match OIII and SII to Hα, and combine them as SHO: SII red, Hα green, OIII blue.",
     "Stars out (StarNet), then a black point, an automatic stretch and a contrast pass left for you to set; green noise out; the stars back, stretched alike.",
     "Curves left straight for you, a JPEG and a write-up.",
   ]);
