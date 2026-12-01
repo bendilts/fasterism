@@ -30,7 +30,7 @@ const group = (title: string, ids: readonly (keyof Fields)[], note?: string): La
   ...(note === undefined ? {} : { note }),
 });
 
-/** The step's settings, the way they are shown: the limits first, the rest folded. `overrides` is the table's. */
+/** The step's settings, the way they are shown: the limits first, the rest under headings. `overrides` is the table's. */
 export const SUBFRAME_GROUPS: readonly LaidOutGroup[] = [
   group('', ['maxFwhm', 'maxEccentricity', 'minStars', 'minPsfSignal', 'maxNoise']),
   group(
@@ -101,7 +101,7 @@ const FRAMES = SELECT_SUBFRAMES.inputs[0].id;
     }
   `,
   template: `
-    <app-setting-groups [groups]="groups" [values]="step().params" (commit)="setParam($event.id, $event.value)" />
+    <app-setting-groups [groups]="limits" [values]="step().params" (commit)="setParam($event.id, $event.value)" />
     @for (problem of problems(); track problem) {
       <p class="problem" role="alert">{{ problem }}</p>
     }
@@ -139,6 +139,7 @@ const FRAMES = SELECT_SUBFRAMES.inputs[0].id;
         Table (CSV)
       </a>
     </div>
+    <app-setting-groups [groups]="rest" [values]="step().params" (commit)="setParam($event.id, $event.value)" />
     @if (viewing(); as start) {
       <app-frame-viewer
         [sources]="viewingSources()"
@@ -155,7 +156,9 @@ const FRAMES = SELECT_SUBFRAMES.inputs[0].id;
 export class SubframesStep extends StepBody<StepFor<typeof SELECT_SUBFRAMES.id>> {
   private readonly statuses = inject(StepStatuses);
 
-  protected readonly groups = SUBFRAME_GROUPS;
+  /** The limits, which come first; the other settings are after what the step shows of its frames, under their headings. */
+  protected readonly limits = SUBFRAME_GROUPS.slice(0, 1);
+  protected readonly rest = SUBFRAME_GROUPS.slice(1);
   private readonly path = computed(() => this.store.pathTo(this.nodeId()));
   protected readonly name = computed(() => this.step().label ?? SELECT_SUBFRAMES.name);
 

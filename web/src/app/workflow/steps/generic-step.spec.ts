@@ -1,5 +1,5 @@
 import { TestBed, type ComponentFixture } from '@angular/core/testing';
-import { everything, layoutOf } from '@fasterism/shared/tool/layout';
+import { layoutOf } from '@fasterism/shared/tool/layout';
 import { RL, SUBSKY } from '@fasterism/shared/tool/siril';
 import { addStep as addStepOfSpan, connect, removeItems, setParam, type NewStep } from '@fasterism/shared/workflow/edit';
 import { isEdgeId } from '@fasterism/shared/workflow/ids';
@@ -30,27 +30,16 @@ describe('the generic step of a tool with a layout', () => {
     return found;
   };
   const params = (): Record<string, unknown> => ({ ...store.workflow().graph.nodes['node_1']?.params });
-  /** The labels of the settings shown first: the ones outside the folded groups. */
+  /** The labels of the settings shown first: the ones before the headings. */
   const first = () => [...body().querySelectorAll(':scope > app-field .name')].map((name) => name.textContent.trim());
   const shown = () => [...body().querySelectorAll('app-field .name')].map((name) => name.textContent.trim());
-  const more = (): HTMLButtonElement => {
-    // (the button of the step's frame: the one there is for everything a step does not show, StepExpansion)
-    const button = page.querySelector<HTMLButtonElement>('app-node > .more');
-    if (!button) throw new Error('no button for the rest');
-    return button;
-  };
-  const headings = () => [...body().querySelectorAll<HTMLButtonElement>('app-setting-groups .heading')];
-  const titles = () => headings().map((button) => button.querySelector('.title')?.textContent);
-  const heading = (title: string): HTMLButtonElement => {
-    const found = headings().find((button) => button.querySelector('.title')?.textContent === title);
-    if (!found) throw new Error(`no group ${title}`);
-    return found;
-  };
-  const inside = (title: string) =>
-    [...(heading(title).closest('.group')?.querySelectorAll('app-field .name') ?? [])].map((name) => name.textContent.trim());
-  const click = async (element: HTMLElement) => {
-    element.click();
-    await settle();
+  const titles = () => [...body().querySelectorAll('app-setting-groups .heading')].map((heading) => heading.textContent.trim());
+  const inside = (title: string) => {
+    const group = [...body().querySelectorAll('app-setting-groups .group')].find(
+      (candidate) => candidate.querySelector('.heading')?.textContent.trim() === title,
+    );
+    if (!group) throw new Error(`no group ${title}`);
+    return [...group.querySelectorAll('app-field .name')].map((name) => name.textContent.trim());
   };
   /** The control of the setting with this label, among what is shown. */
   const control = <E extends HTMLElement>(label: string, selector: string): E => {
@@ -78,51 +67,24 @@ describe('the generic step of a tool with a layout', () => {
     await settle();
   });
 
-  it('shows the settings that decide the result first, and only those until it is asked for the rest', async () => {
+  it('lists the settings that decide the result first and the rest under headings, with nothing folded or held back', () => {
     expect(first()).toEqual(ESSENTIALS);
-    expect(shown()).toEqual(first());
-    expect(body().querySelector('app-setting-groups')).toBeNull();
-    // (every setting but "Invert mask", which the step's frame shows beside the mask)
-    const all = Object.keys(params()).length - 1;
-    expect(layoutOf(RL, params(), new Set()).total).toBe(all);
-    expect(more().textContent.trim()).toBe(`+${all - first().length} more`);
-    expect(more().getAttribute('aria-expanded')).toBe('false');
-  });
-
-  it('lists the rest under headings that fold, in the order of the tool, with every setting in reach', async () => {
-    await click(more());
-    expect(more().textContent.trim()).toBe('Show less');
-    expect(more().getAttribute('aria-expanded')).toBe('true');
-    // (the numbers of a PSF that is estimated blind or drawn from numbers are among what does not apply)
-    expect(titles()).toEqual(['Richardson-Lucy', 'PSF', 'Not applicable now']);
-    expect(titles()).toEqual(everything(layoutOf(RL, params(), new Set())).map((group) => group.title));
-    // all folded: the step is no longer than its headings
-    expect(headings().map((button) => button.getAttribute('aria-expanded'))).toEqual(Array(3).fill('false'));
-    expect(shown()).toEqual(first());
-
-    await click(heading('Richardson-Lucy'));
-    expect(shown().slice(first().length)).toEqual(inside('Richardson-Lucy'));
+    expect(titles()).toEqual(['Richardson-Lucy', 'PSF']);
     expect(inside('Richardson-Lucy')).toContain('Gradient descent step');
-    await click(heading('Richardson-Lucy'));
-    expect(shown()).toEqual(first());
-
-    // opened, the groups hold every setting of the tool exactly once
-    for (const button of headings()) await click(button);
-    expect(body().querySelectorAll('app-field').length).toBe(Object.keys(params()).length - 1);
-
-    await click(more());
-    expect(body().querySelector('app-setting-groups')).toBeNull();
-    expect(shown()).toEqual(first());
+    expect(inside('PSF')).toEqual(["PSF size (px, odd; 0 = Siril's own)", 'Symmetric PSF']);
+    // every setting that applies is there, once, and nothing in the body is a button that shows more
+    const layout = layoutOf(RL, params(), new Set());
+    expect(shown().length).toBe(layout.visible.length);
+    expect(shown()).toEqual([...first(), ...inside('Richardson-Lucy'), ...inside('PSF')]);
+    expect(body().querySelector('button[aria-expanded]')).toBeNull();
+    // (nothing is measured here, so nothing is cut off: the frame has no button either)
+    expect(page.querySelector('app-node > .more')).toBeNull();
   });
 
-  it('follows the controlling value inside a group too, and lists what does not apply at the end', async () => {
-    await click(more());
-    await click(heading('PSF'));
-    await click(heading('Not applicable now'));
-    expect(inside('PSF')).toEqual(["PSF size (px, odd; 0 = Siril's own)", 'Symmetric PSF']);
-    expect(inside('Not applicable now')).toContain('Blind method');
-    expect(heading('Not applicable now').closest('.group')?.querySelector('.note')?.textContent).toContain('They keep their values');
-
+  it('leaves out what does not apply, and has it back with the value that makes it apply', async () => {
+    // (the numbers of a PSF that is estimated blind are not there for one that is not)
+    expect(shown()).not.toContain('Blind method');
+    expect(Object.keys(params())).toContain('blindMethod');
     await choose('PSF', 'blind');
     expect(params()['psf']).toBe('blind');
     expect(inside('PSF')).toEqual([
@@ -131,8 +93,7 @@ describe('the generic step of a tool with a layout', () => {
       'Multi-scale estimate',
       'Regularisation constant (lambda)',
     ]);
-    expect(inside('Not applicable now')).not.toContain('Blind method');
-    expect(inside('Not applicable now')).toContain('Symmetric PSF');
+    expect(shown()).not.toContain('Symmetric PSF');
   });
 
   it('shows a setting that goes with a line to a port exactly while there is that line', async () => {
@@ -153,14 +114,12 @@ describe('the generic step of a tool with a layout', () => {
     expect(options).toEqual(['Richardson-Lucy', 'Split Bregman', 'Wiener']);
   });
 
-  it('has the toggle that shows a setting on a composite on every setting, folded away or not', async () => {
+  it('has the toggle that shows a setting on a composite on every setting, under a heading or not', async () => {
     store.apply(addStep('tool_app_composite', { column: 1, row: 0 }));
     store.enter('node_2');
     await settle();
     store.apply(addStep(DECONVOLUTION, { column: 0, row: 0 }));
     await settle();
-    await click(more());
-    await click(heading('Richardson-Lucy'));
     const fields = body().querySelectorAll('app-field');
     expect(fields.length).toBeGreaterThan(first().length);
     expect(body().querySelectorAll('app-field .hoist').length).toBe(fields.length);
@@ -264,5 +223,119 @@ describe('the generic step of a tool with no layout', () => {
     expect(body?.querySelectorAll('app-field').length).toBe(Object.keys(store.workflow().graph.nodes['node_1']?.params ?? {}).length);
     expect(page.querySelector('app-node > .more')).toBeNull();
     expect(body?.querySelector('app-setting-groups')).toBeNull();
+  });
+});
+
+describe('the button where a step is cut off', () => {
+  let fixture: ComponentFixture<EditorPage>;
+  let page: HTMLElement;
+  let store: WorkflowStore;
+  /** What the frames were told to look at again by: called, the sizes are read anew. */
+  let measure: (() => void)[];
+  /** How much of what is under a step's ports there is room for, in pixels; every setting is a row of 20. */
+  let room: number;
+
+  const settle = async () => {
+    await fixture.whenStable();
+    fixture.detectChanges();
+  };
+  const resized = async () => {
+    for (const again of measure) again();
+    await settle();
+  };
+  const button = () => page.querySelector<HTMLButtonElement>('app-node > .more');
+  const fields = () => [...page.querySelectorAll<HTMLElement>('app-node app-field')];
+
+  beforeEach(async () => {
+    measure = [];
+    room = 10_000;
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        constructor(callback: () => void) {
+          measure.push(callback);
+        }
+        observe(): void {}
+        disconnect(): void {}
+      },
+    );
+    // sizes as a browser would have them: a row of 20 pixels for each setting, and `room` of them in sight
+    const box = (top: number, height: number) => ({ top, bottom: top + height, height, left: 0, right: 0, width: 0, x: 0, y: top });
+    vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('inner') ? fields().length * 20 : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.classList.contains('content') ? room : 0;
+    });
+    vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockImplementation(function (this: HTMLElement) {
+      const row = fields().indexOf(this);
+      return { ...box(row < 0 ? 0 : row * 20, row < 0 ? room : 20), toJSON: () => ({}) };
+    });
+    fakeBackend(() => undefined);
+    await TestBed.configureTestingModule({ imports: [EditorPage] }).compileComponents();
+    store = TestBed.inject(WorkflowStore);
+    fixture = TestBed.createComponent(EditorPage);
+    page = fixture.nativeElement as HTMLElement;
+    store.apply(addStep(DECONVOLUTION, { column: 0, row: 0 }));
+    await settle();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('is there only while something does not fit, and counts the settings that are cut off', async () => {
+    await resized();
+    expect(button()).toBeNull();
+
+    room = 85; // four rows, and a part of the fifth
+    await resized();
+    expect(button()?.textContent.trim()).toBe(`${fields().length - 4} more settings`);
+    expect(button()?.getAttribute('aria-expanded')).toBe('false');
+
+    room = (fields().length - 1) * 20;
+    await resized();
+    expect(button()?.textContent.trim()).toBe('1 more setting');
+
+    room = 10_000;
+    await resized();
+    expect(button()).toBeNull();
+  });
+
+  it('says how many of the settings that are cut off are not at their default', async () => {
+    room = 80;
+    store.apply(setParam('node_1', 'stepSize', 0.001));
+    await settle();
+    await resized();
+    expect(button()?.querySelector('.changed')?.textContent.trim()).toBe('(1 changed)');
+    // one that is in sight is not counted
+    store.apply(setParam('node_1', 'iterations', 3));
+    await settle();
+    await resized();
+    expect(button()?.querySelector('.changed')?.textContent.trim()).toBe('(1 changed)');
+  });
+
+  it('shows the whole step on a click, with a way back and one to keep it that tall', async () => {
+    room = 80;
+    await resized();
+    button()?.click();
+    await settle();
+    expect(page.querySelector('app-node')?.classList.contains('expanded')).toBe(true);
+    const less = page.querySelector<HTMLButtonElement>('app-node > .whole .less');
+    expect(less?.textContent.trim()).toBe('Show less');
+    expect(page.querySelector('app-node > .whole .keep')?.textContent.trim()).toBe('Keep this size');
+    less?.click();
+    await settle();
+    expect(page.querySelector('app-node > .whole')).toBeNull();
+    expect(button()).not.toBeNull();
+
+    button()?.click();
+    await settle();
+    page.querySelector<HTMLButtonElement>('app-node > .whole .keep')?.click();
+    await settle();
+    // one edit, the one a double click on the lower edge makes, and the step is a step like any other again
+    expect(store.workflow().layout.spans?.['node_1']).toBeGreaterThan(1);
+    expect(page.querySelector('app-node > .whole')).toBeNull();
   });
 });

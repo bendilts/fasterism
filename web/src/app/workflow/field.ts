@@ -1,4 +1,5 @@
 import { afterNextRender, Component, computed, ElementRef, inject, Injector, input, output } from '@angular/core';
+import { canonicalJson } from '@fasterism/shared/delta';
 import type { FilterPart } from '@fasterism/shared/filters';
 import type { FieldDefinition } from '@fasterism/shared/tool/field';
 import { findTool } from '@fasterism/shared/tool/registry';
@@ -33,7 +34,7 @@ const PART_NAMES: Readonly<Record<FilterPart, string>> = {
   selector: 'app-field',
   imports: [FieldInput, HoistRange, LabelHelp],
   styleUrl: './field.scss',
-  host: { '[class.hoistable]': 'hoistable()' },
+  host: { '[class.hoistable]': 'hoistable()', '[attr.data-changed]': "changed() ? '' : null" },
   template: `
     @let f = field();
     @let shown = hoisted();
@@ -136,6 +137,15 @@ export class Field {
   private readonly settingHelp = inject(SettingHelp);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /**
+   * A setting of a step that is not at its default: marked on the row (`data-changed`), which the step's frame
+   * counts among the settings it cuts off (NodeFrame), so that a setting out of sight that was set is not overlooked.
+   */
+  protected readonly changed = computed(() => {
+    const value = this.value();
+    return this.name() !== undefined && value !== undefined && canonicalJson(value) !== canonicalJson(this.field().default);
+  });
 
   protected readonly stacked = computed(() => {
     const f = this.field();

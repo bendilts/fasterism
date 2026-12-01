@@ -5,9 +5,8 @@
 // command the tool is for, or by the id of one of the app's own tools), read here.
 //
 // It is a matter of the view alone. A setting that is not shown keeps its value and is a setting of the step
-// like any other: fingerprints, validators and saved workflows know nothing of this file. And nothing is out of
-// reach: `everything` lists what is not applicable and what is hidden too, for the view that shows all.
-import { canonicalJson } from "../delta.ts";
+// like any other: fingerprints, validators and saved workflows know nothing of this file. A setting that does
+// not apply is not shown at all, and is back, with the value it had, as soon as it applies.
 import type { FieldToolDefinition } from "./definition.ts";
 import { isFieldDefinition, type FieldDefinition, type NumberField } from "./field.ts";
 import { PROCESS_CONTROLS, PROCESS_LAYOUTS, TOOL_LAYOUTS } from "./layouts.ts";
@@ -152,9 +151,6 @@ export const COMMON_HIDDEN: Readonly<Record<string, HiddenReason>> = {
 export const UNARRANGED_SHOWN = 8;
 /** The heading of the settings a layout does not place. */
 export const OTHER_SETTINGS = "Other settings";
-/** The headings of the two parts of `everything` that the ordinary view leaves out. */
-export const NOT_APPLICABLE = "Not applicable now";
-export const NOT_SHOWN = "Not used in a step";
 
 /** One setting of a tool: its id and its definition. */
 export interface LaidOutField {
@@ -194,13 +190,13 @@ export interface LaidOutGroup {
 export interface StepLayout {
   /** Shown first, always. */
   readonly essentials: readonly LaidOutField[];
-  /** The rest, folded away under their headings. A group with nothing applicable in it is left out. */
+  /** The rest, after them, under their headings. A group with nothing applicable in it is left out. */
   readonly groups: readonly LaidOutGroup[];
-  /** Everything the step shows in its ordinary view: the essentials, then the groups' settings. */
+  /** Everything the step shows: the essentials, then the groups' settings. */
   readonly visible: readonly LaidOutField[];
   /** Settings that do not apply with the values the step holds (they keep their own). */
   readonly inapplicable: readonly ArrangedField[];
-  /** Settings that are never shown in the ordinary view (they keep their values, and are sent). */
+  /** Settings that are never shown (they keep their values, and are sent). */
   readonly hidden: readonly (LaidOutField & { readonly reason: HiddenReason })[];
   /** How many settings the step lists in all ("Invert mask" not among them: Arrangement.mask). */
   readonly total: number;
@@ -364,7 +360,7 @@ export function layOut(
  * input ports a line ends on and the output ports a line leaves (`connected`, as `connectedPorts` gives them):
  * the essential ones, the groups for the rest, and what is left
  * out and why. For a step body of its own that shows some settings itself and wants the rest laid out like any
- * step's: take what it needs from here (`groups`, or `everything`).
+ * step's: take what it needs from here (`groups`).
  */
 export function layoutOf(
   tool: FieldToolDefinition,
@@ -372,34 +368,6 @@ export function layoutOf(
   connected?: ReadonlySet<string>,
 ): StepLayout {
   return layOut(arrangementOf(tool), params, tool.fields, connected);
-}
-
-/**
- * Every setting but the essential ones, as groups: the layout's own, then the settings that do not apply now,
- * then the hidden ones, each of the two with a note that says what it is. This is the view that shows all.
- */
-export function everything(layout: StepLayout): LaidOutGroup[] {
-  const groups: LaidOutGroup[] = [...layout.groups];
-  if (layout.inapplicable.length > 0) {
-    groups.push({
-      title: NOT_APPLICABLE,
-      fields: layout.inapplicable.map(({ id, field }) => ({ id, field })),
-      note: "These do nothing with the step's other settings as they are. They keep their values.",
-    });
-  }
-  if (layout.hidden.length > 0) {
-    groups.push({
-      title: NOT_SHOWN,
-      fields: layout.hidden.map(({ id, field }) => ({ id, field })),
-      note: "Nothing to set in a step: the app sets these itself when it runs the step, or they are a matter of this machine's threads and memory. They keep their values like any setting.",
-    });
-  }
-  return groups;
-}
-
-/** How many of these settings a step holds at another value than the default. */
-export function changedCount(fields: readonly LaidOutField[], params: Readonly<Record<string, unknown>>): number {
-  return fields.filter(({ id, field }) => Object.hasOwn(params, id) && canonicalJson(params[id]) !== canonicalJson(field.default)).length;
 }
 
 /**

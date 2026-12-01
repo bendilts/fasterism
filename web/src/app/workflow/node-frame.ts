@@ -23,13 +23,14 @@ import { removeStep, renameStep, resizeStep, setParam } from '@fasterism/shared/
 import type { NodeId, OutputPortId } from '@fasterism/shared/workflow/ids';
 import { MAX_SPAN } from '@fasterism/shared/workflow/layout';
 import type { StepPorts } from '@fasterism/shared/workflow/ports';
-import { spanFor } from '@fasterism/shared/workflow/span';
+import { spanHeight } from '@fasterism/shared/workflow/span';
 import { Generations } from '../execution/generations';
 import { StatusDot } from '../execution/status-dot';
 import { StepStatuses } from '../execution/step-statuses';
 import { LINEAR_HINT, PictureModal } from '../modal/picture-modal';
 import { EASE_OUT, MOTION_MS, motionAllowed } from '../motion';
 import { Canvas, type StepRun } from './canvas';
+import { CanvasLines } from './canvas-lines';
 import { CanvasPointer } from './canvas-pointer';
 import { EnlargedPicture, type Direction } from './enlarged-picture';
 import { Field } from './field';
@@ -261,23 +262,18 @@ export class NodeFrame {
   /** The whole step is shown, over what is below it: asked for with the button where it is cut off, until the step is no longer selected. */
   private readonly expansion = inject(StepExpansion);
   protected readonly expanded = this.expansion.expanded;
-  /** What the body holds back until then: the settings it does not show first (it says so itself: `offerMore`). */
-  protected readonly held = this.expansion.more;
   /**
-   * What the button where the step ends says, while there is something the step does not show: what is cut off
-   * (`cut`) and what its body holds back (`held`), as one number of settings, and how many of the held ones are
-   * not at their default. Undefined while everything is shown: there is no button then.
+   * What of the step does not fit in its rows, which is all a step does not show: how many of its settings are
+   * not seen (or not all of them), and how many of those are not at their default. Undefined while everything
+   * fits: there is no button then. (`settings` 0: something else is cut off, a picture or a text.)
    */
-  protected readonly more = computed(() => {
-    const cut = this.cut();
-    const held = this.held();
-    if (!cut && held.settings === 0 && !held.other) return undefined;
-    return { settings: (cut?.settings ?? 0) + held.settings, changed: held.changed };
+  protected readonly more = signal<{ readonly settings: number; readonly changed: number } | undefined>(undefined, {
+    equal: (a, b) => a?.settings === b?.settings && a?.changed === b?.changed,
   });
-  /** What of the step does not fit in its rows: how many of its settings are not seen (or not all of them). Undefined while everything fits. */
-  protected readonly cut = signal<{ readonly settings: number } | undefined>(undefined, { equal: (a, b) => a?.settings === b?.settings });
   /** The editor's pointer, which a drag of the lower edge is handed to. Not there where a step is shown without an editor. */
   private readonly pointer = inject(CanvasPointer, { optional: true });
+  /** The editor's grid, whose rows say how tall a step of so many rows is. Not there where a step is shown without an editor. */
+  private readonly lines = inject(CanvasLines, { optional: true });
 
   constructor() {
     effect(() => {
@@ -289,21 +285,26 @@ export class NodeFrame {
     effect(() => {
       if (!this.selected() && !untracked(() => this.store.readOnly())) this.expanded.set(false);
     });
-    // Shown whole, the step is seen growing to that, from as tall as it was (docs/editor.md, "Motion"). It is as
-    // tall as all of it at once, for the layout; what is new of it is uncovered over a moment, downwards. (The
-    // clip is far off on the other three sides: what the step shows beside itself, and on its corner, stays.)
+    // Shown whole, the step is as tall as the rows all of it needs, which is as tall as "Keep this size" makes it
+    // for good: a step is whole rows tall, so what is kept is what was seen. It is seen growing to that, from as
+    // tall as it was (docs/editor.md, "Motion"): it is that tall at once, for the layout, and what is new of it is
+    // uncovered over a moment, downwards. (The clip is far off on the other three sides: what the step shows
+    // beside itself, and on its corner, stays.)
     const injector = inject(Injector);
     let whole = false;
     effect(() => {
       const expanded = this.expanded();
       if (expanded === whole) return;
       whole = expanded;
-      if (!expanded || !motionAllowed()) return;
+      this.host.style.minHeight = '';
+      if (!expanded) return;
       const before = this.host.offsetHeight;
       afterNextRender(
         () => {
+          const needed = this.neededSpan();
+          if (needed !== undefined) this.host.style.minHeight = `${this.heightOf(needed)}px`;
           const grown = this.host.offsetHeight - before;
-          if (grown <= 0) return;
+          if (grown <= 0 || !motionAllowed()) return;
           this.host.animate([{ clipPath: `inset(-100px -100vw ${grown}px -100vw)` }, { clipPath: 'inset(-100px -100vw -100px -100vw)' }], {
             duration: MOTION_MS,
             easing: EASE_OUT,
@@ -320,25 +321,31 @@ export class NodeFrame {
       const observer = new ResizeObserver(() => this.measure(content, inner));
       observer.observe(content);
       observer.observe(inner);
-      onCleanup(() => observer.disconnect());
+      // (a setting put at its default, or off it, is no change of size: the rows say so themselves, Field)
+      const marks = new MutationObserver(() => this.measure(content, inner));
+      marks.observe(inner, { subtree: true, attributes: true, attributeFilter: ['data-changed'] });
+      onCleanup(() => {
+        observer.disconnect();
+        marks.disconnect();
+      });
     });
   }
 
-  /** Says what of the step is cut off (`cut`). While all of it is shown, nothing is, and what was said stays for when it is not. */
+  /** Says what of the step is cut off (`more`). While all of it is shown, nothing is, and what was said stays for when it is not. */
   private measure(content: HTMLElement, inner: HTMLElement): void {
     if (this.expanded()) return;
     // (the button that says so takes room itself: what would fit if it were not there is not cut off)
     const button = this.more() ? (this.host.querySelector<HTMLElement>(':scope > .more')?.offsetHeight ?? 0) : 0;
     if (inner.offsetHeight <= content.clientHeight + button + 1) {
-      this.cut.set(undefined);
+      this.more.set(undefined);
       return;
     }
     const end = content.getBoundingClientRect().bottom;
-    const settings = [...inner.querySelectorAll('app-field')].filter((field) => {
+    const cut = [...inner.querySelectorAll('app-field')].filter((field) => {
       const box = field.getBoundingClientRect();
       return box.height > 0 && box.bottom > end + 1;
-    }).length;
-    this.cut.set({ settings });
+    });
+    this.more.set({ settings: cut.length, changed: cut.filter((field) => field.hasAttribute('data-changed')).length });
   }
 
   /** Shows all of the step, and selects it: what is shown so goes when the selection does. */
@@ -352,13 +359,40 @@ export class NodeFrame {
     this.pointer?.resize(this.nodeId(), event);
   }
 
+  /** "Keep this size", of a step shown whole: it spans the rows all of it needs from now on, and is then a step like any other. */
+  protected keep(): void {
+    this.fit();
+    this.expanded.set(false);
+  }
+
   /** A double click on the lower edge: the step spans the rows its content needs, no more and no fewer. */
   protected fit(): void {
+    const needed = this.neededSpan();
+    if (needed !== undefined && !this.store.readOnly()) this.store.apply(resizeStep(this.nodeId(), needed));
+  }
+
+  /**
+   * How many rows the step needs to show all that is in it: the fewest that are tall enough together, as tall as
+   * the rows under the step really are (`heightOf`). (The buttons of a step shown whole hang under it, and take no room.)
+   */
+  private neededSpan(): number | undefined {
     const content = this.content()?.nativeElement;
     const inner = this.inner()?.nativeElement;
-    if (!content || !inner || this.store.readOnly()) return;
+    if (!content || !inner) return undefined;
     const needed = this.host.offsetHeight - content.clientHeight + inner.offsetHeight;
-    this.store.apply(resizeStep(this.nodeId(), Math.min(MAX_SPAN, spanFor(needed))));
+    let span = 1;
+    while (span < MAX_SPAN && this.heightOf(span) < needed) span++;
+    return span;
+  }
+
+  /**
+   * How tall the step is when it spans `span` rows from where it is. A row is taller where many lines pass and
+   * where a frame begins or ends (CanvasLines.stepHeight), so this is not a number of rows times one height;
+   * where the step is shown without an editor's grid, it is.
+   */
+  private heightOf(span: number): number {
+    const place = this.canvas.places().get(this.nodeId());
+    return this.lines && place ? this.lines.stepHeight(place.row, span) : spanHeight(span);
   }
 
   /** The step itself: the very object the workflow holds, so the same one for as long as this step is not changed, whatever else is. */

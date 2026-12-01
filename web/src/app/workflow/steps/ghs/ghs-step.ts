@@ -1,5 +1,4 @@
 import { Component, computed, signal } from '@angular/core';
-import { offerMore, stepExpanded } from '../../step-expansion';
 import {
   automaticProblem,
   automaticSummary,
@@ -12,15 +11,7 @@ import {
   type GhsSettings,
 } from '@fasterism/shared/tool/ghs';
 import { cumulative } from '@fasterism/shared/tool/histogramtransformation';
-import {
-  changedCount,
-  connectedPorts,
-  everything,
-  layoutOf,
-  shownField,
-  type LaidOutGroup,
-  type StepLayout,
-} from '@fasterism/shared/tool/layout';
+import { connectedPorts, layoutOf, shownField, type StepLayout } from '@fasterism/shared/tool/layout';
 import { maskInverted } from '@fasterism/shared/tool/mask';
 import { GHT } from '@fasterism/shared/tool/siril';
 import { sirilScript } from '@fasterism/shared/tool/sirilscript';
@@ -107,9 +98,6 @@ const STRETCH_FOUND = ['symmetryPoint', 'strength', 'shadowsLinearTo', 'highligh
     .problem {
       color: var(--error-text);
     }
-    .more {
-      @include step-button;
-    }
     .preview {
       @include step-preview;
     }
@@ -163,31 +151,8 @@ const STRETCH_FOUND = ['symmetryPoint', 'strength', 'shadowsLinearTo', 'highligh
       @if (problem(); as text) {
         <p class="note problem" role="alert">The step would fail: {{ text }}</p>
       }
-      @if (rest().length > 0) {
-        @let changed = changedElsewhere();
-        <!-- (in a step's frame, the frame's button is the one that shows all) -->
-        @if (!framed) {
-          <button
-            type="button"
-            class="more"
-            [attr.aria-expanded]="expanded()"
-            [title]="
-              expanded()
-                ? 'Show only the settings that matter most'
-                : 'Show every setting of this step, under headings' +
-                  (changed > 0 ? '. ' + changed + ' of the ones not shown ' + (changed === 1 ? 'is' : 'are') + ' not at the default' : '')
-            "
-            (click)="expanded.set(!expanded())"
-          >
-            {{ expanded() ? 'Show fewer' : 'Show all ' + all.total + ' settings' }}
-            @if (!expanded() && changed > 0) {
-              <span class="changed">({{ changed }} changed)</span>
-            }
-          </button>
-        }
-        @if (expanded()) {
-          <app-setting-groups [groups]="rest()" [values]="values()" (commit)="commit($event.id, $event.value)" />
-        }
+      @if (all.groups.length > 0) {
+        <app-setting-groups [groups]="all.groups" [values]="values()" (commit)="commit($event.id, $event.value)" />
       }
     }
     @if (previewing()) {
@@ -220,14 +185,6 @@ export class GhsStep extends PreviewedStep {
 
   /** A setting while its slider or marker is dragged, and its value when the drag began: once that changes (the drag's own edit, an undo) the sketch is over. */
   private readonly draft = signal<{ readonly id: string; readonly value: number; readonly from: unknown } | undefined>(undefined);
-  /** Every setting is shown: with the whole step (StepExpansion), whose frame has the button for it; `framed` says there is one. */
-  private readonly shownWhole = stepExpanded();
-  protected readonly expanded = this.shownWhole.expanded;
-  protected readonly framed = this.shownWhole.framed;
-  protected readonly offered = offerMore(
-    () => this.rest().reduce((sum, group) => sum + group.fields.length, 0),
-    () => this.changedElsewhere(),
-  );
   /** A click on the picture beside the step sets the symmetry point. */
   protected readonly picking = signal(false);
 
@@ -260,13 +217,6 @@ export class GhsStep extends PreviewedStep {
     equal: (a, b) => a.size === b.size && [...a].every((port) => b.has(port)),
   });
   protected readonly layout = computed((): StepLayout => layoutOf(GHT, this.values(), this.connected()));
-  protected readonly rest = computed((): LaidOutGroup[] => everything(this.layout()));
-  protected readonly changedElsewhere = computed(() =>
-    changedCount(
-      this.rest().flatMap((group) => group.fields),
-      this.values(),
-    ),
-  );
 
   protected readonly source = computed(() => this.arriving(IMAGE_INPUT));
 

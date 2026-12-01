@@ -18,7 +18,7 @@ const GROUPS: readonly LaidOutGroup[] = [
     ],
   },
   { title: 'Region of interest', fields: [{ id: 'useROI', field: flag('Use ROI') }] },
-  { title: 'Not used in a step', note: 'The app sets these itself.', fields: [{ id: 'amount', field: slider }] },
+  { title: 'Measuring', note: 'Changing these measures again.', fields: [{ id: 'amount', field: slider }] },
 ];
 
 describe('SettingGroups', () => {
@@ -27,11 +27,10 @@ describe('SettingGroups', () => {
   let committed: SettingChange[];
   let drafts: SettingChange[];
 
-  const show = async (groups: readonly LaidOutGroup[], values: Record<string, unknown>, open?: readonly string[]) => {
+  const show = async (groups: readonly LaidOutGroup[], values: Record<string, unknown>) => {
     fixture = TestBed.createComponent(SettingGroups);
     fixture.componentRef.setInput('groups', groups);
     fixture.componentRef.setInput('values', values);
-    if (open) fixture.componentRef.setInput('open', open);
     committed = [];
     drafts = [];
     fixture.componentInstance.commit.subscribe((next) => committed.push(next));
@@ -39,74 +38,26 @@ describe('SettingGroups', () => {
     host = fixture.nativeElement as HTMLElement;
     await fixture.whenStable();
   };
-  const headings = () => [...host.querySelectorAll<HTMLButtonElement>('button.heading')];
-  const heading = (title: string): HTMLButtonElement => {
-    const found = headings().find((button) => button.querySelector('.title')?.textContent === title);
-    if (!found) throw new Error(`no group ${title}`);
-    return found;
-  };
+  const headings = () => [...host.querySelectorAll('.heading')].map((heading) => heading.textContent.trim());
   const labels = () => [...host.querySelectorAll('app-field .name')].map((name) => name.textContent.trim());
-  const click = async (element: HTMLElement) => {
-    element.click();
-    await fixture.whenStable();
-  };
 
   beforeEach(() => {
     fakeBackend(() => undefined);
   });
 
-  it('lists every group as a folded heading that says how many settings it has', async () => {
+  it('lists every group under its heading with all of its settings, and nothing that folds', async () => {
     await show(GROUPS, {});
-    expect(headings().map((button) => button.querySelector('.title')?.textContent)).toEqual([
-      'Pixel rejection',
-      'Region of interest',
-      'Not used in a step',
-    ]);
-    expect(headings().map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'false', 'false']);
-    expect(headings().map((button) => button.querySelector('.count')?.textContent.trim())).toEqual(['2', '1', '1']);
-    expect(heading('Pixel rejection').querySelector('.count')?.getAttribute('aria-label')).toBe('2 settings');
-    expect(heading('Region of interest').querySelector('.count')?.getAttribute('aria-label')).toBe('1 setting');
-    expect(host.querySelectorAll('app-field').length).toBe(0);
-  });
-
-  it('opens and closes a group from its heading, which is a button for the keyboard too, and leaves the others as they are', async () => {
-    await show(GROUPS, {});
-    const rejection = heading('Pixel rejection');
-    // a real button: a stop of the Tab key that Enter and Space press
-    expect(rejection.tagName).toBe('BUTTON');
-    expect(rejection.type).toBe('button');
-    expect(rejection.tabIndex).toBe(0);
-    expect(rejection.getAttribute('aria-controls')).toBeNull();
-    expect(rejection.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('chevron_right');
-
-    await click(rejection);
-    expect(rejection.getAttribute('aria-expanded')).toBe('true');
-    expect(rejection.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('expand_more');
-    expect(labels()).toEqual(['Sigma low', 'Sigma high']);
-    // the heading names what it opened, and that is a group called by the heading
-    const panel = host.querySelector(`#${rejection.getAttribute('aria-controls') ?? 'none'}`);
-    expect(panel?.getAttribute('role')).toBe('group');
-    expect(panel?.getAttribute('aria-label')).toBe('Pixel rejection');
-    expect(panel?.querySelectorAll('app-field').length).toBe(2);
-
-    await click(heading('Region of interest'));
-    expect(labels()).toEqual(['Sigma low', 'Sigma high', 'Use ROI']);
-    await click(heading('Pixel rejection'));
-    expect(heading('Pixel rejection').getAttribute('aria-expanded')).toBe('false');
-    expect(labels()).toEqual(['Use ROI']);
-  });
-
-  it('says on a heading how many of its settings are not at their default, folded or not', async () => {
-    await show(GROUPS, { sigmaLow: 4, sigmaHigh: 2.5, useROI: true, amount: 0.5 });
-    expect(headings().map((button) => button.querySelector('.changed')?.textContent.trim())).toEqual(['1 changed', '1 changed', undefined]);
-    fixture.componentRef.setInput('values', { sigmaLow: 1, sigmaHigh: 2.5, useROI: false });
-    await fixture.whenStable();
-    expect(headings().map((button) => button.querySelector('.changed')?.textContent.trim())).toEqual(['2 changed', undefined, undefined]);
+    expect(headings()).toEqual(['Pixel rejection', 'Region of interest', 'Measuring']);
+    expect(labels()).toEqual(['Sigma low', 'Sigma high', 'Use ROI', 'Amount']);
+    expect(host.querySelector('button')).toBeNull();
+    // a group is called by its heading, and its note is under that
+    const groups = [...host.querySelectorAll('section.group')];
+    expect(groups.map((group) => group.getAttribute('aria-label'))).toEqual(headings());
+    expect(groups.at(-1)?.querySelector('.note')?.textContent).toBe('Changing these measures again.');
   });
 
   it('gives a change to a setting with the id of the setting, and a slider’s drag as a draft', async () => {
-    await show(GROUPS, { sigmaLow: 4, amount: 0.5 }, ['Pixel rejection', 'Not used in a step']);
-    expect(headings().map((button) => button.getAttribute('aria-expanded'))).toEqual(['true', 'false', 'true']);
+    await show(GROUPS, { sigmaLow: 4, amount: 0.5 });
     const box = at(host.querySelectorAll<HTMLInputElement>('app-field input[type=number]'), 0);
     expect(box.value).toBe('4');
     box.value = '2.5';
@@ -120,19 +71,17 @@ describe('SettingGroups', () => {
     await fixture.whenStable();
     expect(drafts).toEqual([{ id: 'amount', value: 0.75 }]);
     expect(committed.length).toBe(1);
-    // the note of a group is under its heading
-    expect(host.querySelector('.note')?.textContent).toBe('The app sets these itself.');
   });
 
-  it('shows a group with no title as it is, with no heading, and keeps what was opened when the groups change', async () => {
+  it('shows a group with no title as it is, with no heading', async () => {
     await show([{ title: '', fields: [{ id: 'sigmaLow', field: number('Sigma low') }] }, ...GROUPS.slice(1)], {});
-    expect(labels()).toEqual(['Sigma low']);
-    expect(headings().length).toBe(2);
-    await click(heading('Region of interest'));
-    // another value somewhere made a group appear before it: what was open stays open
-    fixture.componentRef.setInput('groups', GROUPS);
-    await fixture.whenStable();
-    expect(headings().map((button) => button.getAttribute('aria-expanded'))).toEqual(['false', 'true', 'false']);
-    expect(labels()).toEqual(['Use ROI']);
+    expect(labels()).toEqual(['Sigma low', 'Use ROI', 'Amount']);
+    expect(headings()).toEqual(['Region of interest', 'Measuring']);
+  });
+
+  it('marks a setting that is not at its default on its row', async () => {
+    await show(GROUPS, { sigmaLow: 4, sigmaHigh: 2.5, useROI: true, amount: 0.5 });
+    const changed = [...host.querySelectorAll('app-field[data-changed] .name')].map((name) => name.textContent.trim());
+    expect(changed).toEqual(['Sigma high', 'Use ROI']);
   });
 });

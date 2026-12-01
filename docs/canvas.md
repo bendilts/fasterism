@@ -28,8 +28,9 @@ two steps lie on one cell is not a layout (`consistency.ts`). `placed`, `spanOf`
 the rows beside it to whatever is there: no room is empty because of a step in another column.
 
 What does not fit in a step's rows is not shown until it is asked for ("A step on screen"
-([editor.md](editor.md))): a step does not scroll. So a new step gets the span that shows all of it,
-`expectedSpan(step)`, known from the step alone, since the server's edits need it as much as the editor's. For
+([editor.md](editor.md))): a step does not scroll. So a new step gets the span that shows what matters
+most of it (everything, for most tools; of a tool whose layout puts settings under headings, as far as the
+first heading, with room for the button that offers those), `expectedSpan(step)`, known from the step alone, since the server's edits need it as much as the editor's. For
 a tool whose steps were measured it is the height read off the page: `scripts/measure-steps.ts` opens a
 workflow with one step of every tool in Chrome (Playwright) and writes `shared/src/workflow/measured.ts`, by
 tool id; run it again after a change to how steps are drawn, or after a tool is added (`npm run build -w web`,

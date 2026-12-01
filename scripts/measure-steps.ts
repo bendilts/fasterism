@@ -55,12 +55,17 @@ try {
   const page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
   await page.goto(`http://localhost:${values.port}/workflow?path=${encodeURIComponent(name)}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(4000);
-  // What a step takes with all of what is under its ports in sight: the frame as it is, with the room for that replaced by what is in it.
+  // What a step takes with what it shows first in sight: the frame as it is, with the room for what is under its
+  // ports replaced by what is in it, as far as the settings under headings (SettingGroups with a heading: the
+  // ones a new step leaves to its button), and room for that button where there are such.
   const heights: [string, number][] = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("app-node")].map((node) => {
       const content = node.querySelector<HTMLElement>(":scope > .content");
       const inner = node.querySelector<HTMLElement>(":scope > .content > .inner");
-      return [node.dataset["node"] ?? "", node.offsetHeight - (content?.clientHeight ?? 0) + (inner?.offsetHeight ?? 0)];
+      const button = node.querySelector<HTMLElement>(":scope > .more")?.offsetHeight ?? 0;
+      const rest = inner?.querySelector<HTMLElement>("app-setting-groups .group");
+      const shown = inner && rest ? rest.getBoundingClientRect().top - inner.getBoundingClientRect().top + 30 : (inner?.offsetHeight ?? 0);
+      return [node.dataset["node"] ?? "", node.offsetHeight - button - (content?.clientHeight ?? 0) + shown];
     }),
   );
   await browser.close();

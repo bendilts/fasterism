@@ -1,6 +1,5 @@
 import { Component, computed, inject, input } from '@angular/core';
-import { offerMore, stepExpanded } from '../step-expansion';
-import { changedCount, connectedPorts, everything, layoutOf, type LaidOutGroup, type StepLayout } from '@fasterism/shared/tool/layout';
+import { connectedPorts, layoutOf, type StepLayout } from '@fasterism/shared/tool/layout';
 import { findTool } from '@fasterism/shared/tool/registry';
 import { StepStatuses } from '../../execution/step-statuses';
 import { Field } from '../field';
@@ -21,14 +20,12 @@ const NOTHING: StepLayout = { essentials: [], groups: [], visible: [], inapplica
 /**
  * The inside of a step of any tool that has no component of its own: one control per field of the tool, built
  * from the field definitions and laid out by the tool's layout (shared/src/tool/layout.ts). The settings that
- * decide the result come first and are all a step shows until it is asked for the rest: those are then listed
- * under headings that fold, with the settings that do not apply to the step as it is and the ones that mean
- * nothing in a step at the end, so that every setting can be reached. A setting that applies only with another
- * one's value is among the shown ones exactly while it does. A tool with no layout shows its first few settings
- * and then all of them.
+ * decide the result come first, and the rest after them under headings (SettingGroups): one list, all of it
+ * there, of which the step's frame shows what its rows have room for and offers the rest where the step ends
+ * (docs/editor.md, "A step is as tall as its rows"). A setting that applies only with another one's value, or
+ * with a line to a port, is in the list exactly while it does.
  *
- * None of this is in the workflow: what is not shown keeps its value, and whether a step is expanded is a
- * matter of this view.
+ * None of this is in the workflow: what is not shown keeps its value.
  */
 @Component({
   selector: 'app-generic-step',
@@ -51,9 +48,6 @@ const NOTHING: StepLayout = { essentials: [], groups: [], visible: [], inapplica
         margin-left: 0.3rem;
         font-size: inherit;
       }
-    }
-    .more {
-      @include step-button;
     }
   `,
   template: `
@@ -79,31 +73,8 @@ const NOTHING: StepLayout = { essentials: [], groups: [], visible: [], inapplica
         }
       </p>
     }
-    @if (rest().length > 0) {
-      @let changed = changedElsewhere();
-      <!-- (in a step's frame, the frame's button is the one that shows all) -->
-      @if (!framed) {
-        <button
-          type="button"
-          class="more"
-          [attr.aria-expanded]="expanded()"
-          [title]="
-            expanded()
-              ? 'Show only the settings that matter most'
-              : 'Show every setting of this step, under headings' +
-                (changed > 0 ? '. ' + changed + ' of the ones not shown ' + (changed === 1 ? 'is' : 'are') + ' not at the default' : '')
-          "
-          (click)="expanded.set(!expanded())"
-        >
-          {{ expanded() ? 'Show fewer' : 'Show all ' + all.total + ' settings' }}
-          @if (!expanded() && changed > 0) {
-            <span class="changed">({{ changed }} changed)</span>
-          }
-        </button>
-      }
-      @if (expanded()) {
-        <app-setting-groups [groups]="rest()" [values]="values()" (commit)="setParam($event.id, $event.value)" />
-      }
+    @if (all.groups.length > 0) {
+      <app-setting-groups [groups]="all.groups" [values]="values()" (commit)="setParam($event.id, $event.value)" />
     }
   `,
 })
@@ -152,15 +123,6 @@ export class GenericStep extends StepBody {
     return Object.hasOwn(fields, id) ? (fields[id]?.label ?? id) : id;
   }
 
-  /** Every setting is shown: with the whole step (StepExpansion), whose frame has the button for it; `framed` says there is one. */
-  private readonly shownWhole = stepExpanded();
-  protected readonly expanded = this.shownWhole.expanded;
-  protected readonly framed = this.shownWhole.framed;
-  protected readonly offered = offerMore(
-    () => this.rest().reduce((sum, group) => sum + group.fields.length, 0),
-    () => this.changedElsewhere(),
-  );
-
   protected readonly values = computed((): Readonly<Record<string, unknown>> => this.step().params);
   /**
    * The inputs of the step that a line ends on and the outputs a line leaves: a setting that means something only
@@ -173,18 +135,8 @@ export class GenericStep extends StepBody {
     const tool = findTool(this.step().tool);
     return !tool || tool.kind === 'composite' ? NOTHING : layoutOf(tool, this.values(), this.connected());
   });
-  /** Everything that is not shown first, as the groups the step lists when it is asked for all of it. */
-  protected readonly rest = computed((): LaidOutGroup[] => everything(this.layout()));
   protected noteOn(id: string): FieldNote | undefined {
     const notes = this.allNotes();
     return Object.hasOwn(notes, id) ? notes[id] : undefined;
   }
-
-  /** How many of the settings that are not shown first are not at their default: said on the button, so that they are not overlooked. */
-  protected readonly changedElsewhere = computed(() =>
-    changedCount(
-      this.rest().flatMap((group) => group.fields),
-      this.values(),
-    ),
-  );
 }

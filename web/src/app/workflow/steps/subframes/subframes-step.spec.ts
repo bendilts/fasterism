@@ -128,7 +128,9 @@ describe('the Select subframes step', () => {
   afterEach(() => fixture.destroy());
 
   it('shows the limits first, and asks for a run before there is anything to show', () => {
-    const labels = [...body().querySelectorAll('app-setting-groups > .fields app-field .name')].map((name) => name.textContent.trim());
+    const labels = [...body().querySelectorAll('app-setting-groups:first-of-type > .fields app-field .name')].map((name) =>
+      name.textContent.trim(),
+    );
     expect(labels[0]).toContain('FWHM');
     expect(labels).toHaveLength(5);
     expect(body().querySelector('app-subframe-table')).toBeNull();

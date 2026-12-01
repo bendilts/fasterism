@@ -1,5 +1,5 @@
 import { Component, computed, effect, inject, signal } from '@angular/core';
-import { offerMore, stepExpanded } from '../step-expansion';
+import { stepExpanded } from '../step-expansion';
 import { isWriteup, type Writeup } from '@fasterism/shared/execution/writeup';
 import { WRITE_UP } from '@fasterism/shared/tool/custom';
 import { apiGet, errorMessage } from '../../api';
@@ -98,7 +98,7 @@ import { StepBody, type StepFor } from '../step-body';
         <span class="note" role="status">{{ copied() }}</span>
       </div>
       <div class="text" data-drag="own" [innerHTML]="account.html"></div>
-      <!-- (folded away until the step is shown whole: in a frame that is the frame's button, StepExpansion) -->
+      <!-- (the same text again, as its source: open while the step is shown whole, StepExpansion) -->
       <details [open]="expanded()" (toggle)="expanded.set($any($event.target).open)">
         <summary>Markdown</summary>
         <pre tabindex="0" data-drag="own">{{ account.markdown }}</pre>
@@ -109,13 +109,7 @@ import { StepBody, type StepFor } from '../step-body';
   `,
 })
 export class WriteupStep extends StepBody<StepFor<typeof WRITE_UP.id>> {
-  private readonly shownWhole = stepExpanded();
-  protected readonly expanded = this.shownWhole.expanded;
-  protected readonly offered = offerMore(
-    () => 0,
-    () => 0,
-    () => this.writeup() !== undefined,
-  );
+  protected readonly expanded = stepExpanded();
   private readonly statuses = inject(StepStatuses);
 
   protected readonly fields = WRITE_UP.fields;

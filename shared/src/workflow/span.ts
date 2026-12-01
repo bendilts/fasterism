@@ -143,7 +143,7 @@ function settingHeight(field: FieldDefinition): number {
   return field.type === "table" || field.type === "json" || field.type === "numbers" ? WIDE_SETTING : SETTING;
 }
 
-/** The height of the body of a step of a tool with settings, in pixels: what it shows before it is asked for more. */
+/** The height of the body of a step of a tool with settings, in pixels: what a new step has in sight: its settings as far as the first heading, and the button for the rest. */
 function bodyHeight(step: ReadonlyStepNode): number {
   const tool = findTool(step.tool);
   if (!tool || tool.kind === "composite") return 0;
@@ -155,7 +155,7 @@ function bodyHeight(step: ReadonlyStepNode): number {
   if (own !== undefined) return BODY_EDGE + own;
   const layout = layoutOf(tool, step.params);
   const settings = layout.essentials.reduce((sum, entry) => sum + settingHeight(entry.field), 0);
-  const more = layout.total > layout.essentials.length ? MORE : 0;
+  const more = layout.groups.length > 0 ? MORE : 0;
   const extra = (Object.hasOwn(EXTRA, tool.id) ? EXTRA[tool.id] : undefined) ?? 0;
   return BODY_EDGE + Math.max(SETTING, settings) + more + extra;
 }

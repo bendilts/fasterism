@@ -161,20 +161,26 @@ settings, by field id), in the small markup `help.ts` describes, with pictures f
 every key of it against the tools, that every setting of every tool has help, and every text against the
 markup. They are loaded apart from the editor, once it has a moment (`SettingHelp`).
 
-**A step is as tall as its rows**, whatever is in it, and shows the settings that matter most. The title bar
-and the ports are always there (of a run of ports that come into use one by one, the ones in use and one more:
-"Ports shown as they come into use" ([tools.md](tools.md))); of what is under them (the status, the picture,
-the body) what does not fit is cut off. There is one button for everything a step does not show, where the
-step ends: "+31 more" counts the settings that are cut off and the ones its body holds back (and says how many
-of those are not at their default), "Show more" is for anything else. It shows the step **whole**: as tall as
-what is in it, over whatever is below, with every setting under its heading, until another step is selected
-(or "Show less" is pressed). Nothing on the canvas moves for it, and nothing in a step scrolls, so that the
-wheel is always the canvas's. It is one state for the whole step (`StepExpansion`, `step-expansion.ts`), which
-the frame owns: a body has no button of its own for its other settings. It reads `stepExpanded()` and tells
-the frame what it holds back with `offerMore(…)`, so nothing in a step expands inside something that expands.
-(Shown without a frame, a body has its own button and its own state.) The headings of the full list still
-fold: that is finding one's way in a long list of settings, not hiding them. The step's lower edge is a grip:
-dragged, the step spans the rows down to the line between two rows nearest the pointer, which are outlined
+**A step is as tall as its rows**, whatever is in it, and room is the only thing that keeps a setting out of
+sight. The title bar and the ports are always there (of a run of ports that come into use one by one, the ones
+in use and one more: "Ports shown as they come into use" ([tools.md](tools.md))); under them the status, the
+picture and the body, which lists every setting that applies to the step as it is, the ones that matter most
+first; what does not fit is cut off. Only then is there a button where the step ends, and it says exactly what
+is cut off: "6 more settings" counts the settings that are not in sight (or not all of them), with how many of
+those are not at their default ("(1 changed)": a row says so itself, `data-changed` on `Field`), and "Show
+more" is for anything else, a picture or a text. One click shows the step **whole**: as tall as the rows that
+what is in it needs (whole rows, as tall as they really are where lines or a frame make them taller:
+`CanvasLines.stepHeight`; so that it is exactly as tall as "Keep this size" then makes it), over
+whatever is below, until another step is selected. Shown whole, the step has under it (outside it, taking no
+room) "Show less" and "Keep this size", which makes it span the rows all of it needs for good (the edit
+`resizeStep`, as a double click on the lower edge does) so that what is below moves down. Nothing on the canvas moves for showing a step whole,
+and nothing in a step scrolls, so that the wheel is always the canvas's. It is one state for the whole step
+(`StepExpansion`, `step-expansion.ts`), which the frame owns (`NodeFrame.measure` finds what is cut off): a
+body holds no setting back, has no button for more of them and folds none away, so nothing in a step expands
+inside something that expands, and a step that has room for everything has no button. (A body may read
+`stepExpanded()` for what is different while the step is shown whole: the write-up's Markdown is open then.)
+The step's lower edge is a grip: dragged, the step spans the rows down to the line between two rows nearest
+the pointer, which are outlined
 meanwhile, as the one edit `resizeStep` when the pointer comes up (`CanvasPointer.resize`); a double click on
 it makes the step span what its content needs; and Alt and Shift with the up or down arrow, with the focus on
 the step, make it a row shorter or taller. A live preview beside a step is placed by the step, not by what is
@@ -193,11 +199,12 @@ to the wheel for its value either.
 **Long lists of settings are laid out** (`shared/src/tool/layout.ts`, with the data in `layouts.ts`: per Siril
 tool by its command, `PROCESS_LAYOUTS`, and per tool of the app's own by its id, `TOOL_LAYOUTS`;
 `processLayout` finds either): Deconvolution has two dozen settings, and the handful that decide the result
-are not the first ones. A tool with a layout shows its **essential** settings first, in the layout's order,
-and nothing else until the step is shown whole (the one button at its lower edge:
-"A step is as tall as its rows", above). The rest is then listed under headings that fold (`SettingGroups`,
-`setting-groups.ts`: "Richardson-Lucy", "PSF"); a heading says how many settings it holds and how many of them
-are not at their default, and so does the button. A setting with a **condition** is among the shown ones
+are not the first ones. A tool with a layout lists its **essential** settings first, in the layout's order,
+and the rest after them under headings (`SettingGroups`, `setting-groups.ts`: "Richardson-Lucy", "PSF"),
+which only name what is under them: nothing folds. A new step is as tall as its essential settings
+("Rows and spans" ([canvas.md](canvas.md))), so the settings under headings are what its button offers
+("A step is as tall as its rows", above), and a step made taller shows them without being asked.
+A setting with a **condition** is among the shown ones
 exactly while it applies: the degree of a background model with the polynomial model and its smoothing with
 radial basis functions, the iterations of each deconvolution method with that method, the numbers of a PSF
 with the profile they describe, the coefficient of a wavelet layer while there are that many layers; of the
@@ -213,16 +220,16 @@ assistant's `tool <id>` says the condition in words). Settings that mean nothing
 each for a reason (`hidden`, `HIDDEN_REASONS`: what the app sets itself, what serves a person at a program's
 own window, threads and memory, what makes something no port carries); no tool has one now, since the
 definitions are written for the steps and hold nothing else, and how many threads Siril takes is the worker's
-business. The last two headings of the full list are "Not applicable now" and "Not used in a step", so every
-setting can still be reached, promoted to a composite and set; a tool with no layout shows its first eight
-settings and then all of them, as one list. Of the app's own tools Calibrate, Register, Stack,
+business. A setting that does not apply, and one that is hidden, is not on the step at all: it keeps its
+value, and is back with it as soon as it applies (so it is set, or shown on a composite, while it does). A
+tool with no layout lists its settings in the order it has them. Of the app's own tools Calibrate, Register, Stack,
 BlurXTerminator and NoiseXTerminator have layouts.
 
 All of this is the view's. A setting that is not shown keeps its value and goes into the step's commands like
 any other; fingerprints, validators, saved workflows and promoted settings know nothing of layouts.
-`layoutOf(tool, params)` gives the essentials, the groups and what is left out for a step's values
-(`everything(layout)` the groups of the full list), so a step body of its own can show a few settings itself
-and hand the rest to `<app-setting-groups [groups] [values] (commit)>`. `layoutProblems` checks a layout
+`layoutOf(tool, params)` gives the essentials, the groups and what is left out for a step's values, so a step
+body of its own can show a few settings itself and hand the rest to
+`<app-setting-groups [groups] [values] (commit)>`. `layoutProblems` checks a layout
 against a tool's fields, and its port conditions against the tool's ports where it is given them;
 `shared/test/layout.test.ts`, `layout-conditions.test.ts` and `sirilscript.test.ts` do that for the layouts
 and this build's definitions. The assistant's `tool <id>` lists a tool the same way.

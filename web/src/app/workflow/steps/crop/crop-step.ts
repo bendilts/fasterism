@@ -1,5 +1,4 @@
 import { Component, computed, DestroyRef, effect, inject, signal, untracked } from '@angular/core';
-import { offerMore, stepExpanded } from '../../step-expansion';
 import type { FieldDefinition } from '@fasterism/shared/tool/field';
 import { CROP } from '@fasterism/shared/tool/siril';
 import { setParams } from '@fasterism/shared/workflow/edit';
@@ -11,7 +10,7 @@ import { CropPreview } from './crop-preview';
 
 const IMAGE_INPUT = 'in_image';
 
-/** The settings that say what is kept, which the step always shows; the rest are there on request. */
+/** The settings that say what is kept: what the step shows ("Invert mask" is the frame's, beside the mask). */
 const MAIN: readonly string[] = [...SIDES.map(({ field }) => field), 'mode'];
 
 interface Entry {
@@ -65,14 +64,6 @@ const FIELDS: readonly Entry[] = Object.entries(CROP.fields).map(([id, field]) =
     }
     <div class="buttons">
       <button type="button" title="Keep the whole image: every margin 0" [disabled]="whole()" (click)="reset()">Reset</button>
-      @if (fields.length > shown().length || expanded()) {
-        <!-- (in a step's frame, the frame's button is the one that shows all) -->
-        @if (!framed) {
-          <button type="button" (click)="expanded.set(!expanded())">
-            {{ expanded() ? 'Show fewer' : 'Show all ' + fields.length + ' settings' }}
-          </button>
-        }
-      }
     </div>
     @if (previewing()) {
       <aside class="preview">
@@ -100,14 +91,6 @@ const FIELDS: readonly Entry[] = Object.entries(CROP.fields).map(([id, field]) =
   `,
 })
 export class CropStep extends PreviewedStep {
-  /** Every setting is shown: with the whole step (StepExpansion), whose frame has the button for it; `framed` says there is one. */
-  private readonly shownWhole = stepExpanded();
-  protected readonly expanded = this.shownWhole.expanded;
-  protected readonly framed = this.shownWhole.framed;
-  protected readonly offered = offerMore(
-    () => this.fields.filter((entry) => !MAIN.includes(entry.id)).length,
-    () => 0,
-  );
   /** What a drag on the picture has the kept part at: not in the workflow until the pointer comes up. */
   protected readonly draft = signal<Box | undefined>(undefined);
   /** The picture of the image arriving at the step, if the step before has been generated as it is now. */
@@ -123,7 +106,7 @@ export class CropStep extends PreviewedStep {
   });
 
   protected readonly fields = FIELDS;
-  protected readonly shown = computed(() => (this.expanded() ? this.fields : this.fields.filter((entry) => MAIN.includes(entry.id))));
+  protected readonly shown = computed(() => this.fields.filter((entry) => MAIN.includes(entry.id)));
 
   /** The margins a drag in progress would give, if there is one. */
   private readonly sketched = computed((): Margins | undefined => {

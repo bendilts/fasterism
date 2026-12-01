@@ -310,8 +310,9 @@ first (`essential`), the headings for the rest (`groups`), what applies only wit
 with a line to a port (`when`), what is never shown and why (`hidden`), and shorter names or sliders for
 single controls (`names`, `sliders`). A tool is there when it has more settings than a step shows at once, or
 a setting that means something only with another one's value (of the app's own: Calibrate, Register, Stack,
-BlurXTerminator, NoiseXTerminator); a tool without a layout shows its first
-eight settings in the order it has them (`UNARRANGED_SHOWN`), and the rest as one group without a heading. It
+BlurXTerminator, NoiseXTerminator); a tool without a layout lists its
+settings in the order it has them (the first eight, `UNARRANGED_SHOWN`, are what a new step is tall enough
+for). A step lists all that applies, and its rows decide how much of that is in sight. It
 is a matter of the view alone: a setting that is not shown keeps its value, and fingerprints, validators and
 saved workflows know nothing of it ("A step on screen" ([editor.md](editor.md))). What a setting and the
 values of a choice are called is written in the tool's definition, so a control says the same wherever its

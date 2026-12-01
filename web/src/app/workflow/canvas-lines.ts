@@ -138,6 +138,21 @@ export class CanvasLines {
   );
 
   /**
+   * How tall a step is that spans `span` rows from `row`, in pixels: its rows as they are now, which are taller
+   * where many lines pass or a frame begins or ends, less the padding of its cell above and below (`cellPadding`).
+   */
+  stepHeight(row: number, span: number): number {
+    const heights = this.rowHeights();
+    const { horizontal } = this.canvas.routing();
+    const edges = this.frameEdges();
+    let rows = 0;
+    for (let at = row; at < row + span; at++) rows += heights[at] ?? ROW_HEIGHT;
+    const above = gutter(horizontal[row] ?? 0, PAD_Y, row === 0) + (edges.heads.has(row) ? FRAME_HEAD : 0);
+    const below = gutter(horizontal[row + span] ?? 0, PAD_Y, false) + (edges.feet.has(row + span - 1) ? FRAME_PAD : 0);
+    return rows - above - below;
+  }
+
+  /**
    * The line between two rows that is nearest to `y` (in the grid's own pixels), as the number of the row under
    * it: where the bottom of a step that is being resized would go.
    */

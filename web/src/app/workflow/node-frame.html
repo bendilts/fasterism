@@ -45,7 +45,7 @@
       (activate)="port.emit($event)"
     />
   }
-  <!-- what is under the ports is as tall as the step's rows leave it: what does not fit is cut off, until the step is asked for all of it -->
+  <!-- what is under the ports is as tall as the step's rows leave it: what does not fit is cut off, until the step is asked for all of it (the button below, which is there only then) -->
   <div class="content" #content>
     <div class="inner" #inner>
       @let shown = state.shown;
@@ -149,24 +149,37 @@
     </div>
   </div>
   @if (expanded()) {
-    <button
-      type="button"
-      class="more"
-      aria-expanded="true"
-      title="Show only what fits in the step's rows again"
-      (click)="expanded.set(false)"
-    >
-      <span data-icon="expand_less" aria-hidden="true"></span> Show less
-    </button>
+    <div class="whole">
+      <button
+        type="button"
+        class="more less"
+        aria-expanded="true"
+        title="Show only what fits in the step's rows again"
+        (click)="expanded.set(false)"
+      >
+        <span data-icon="expand_less" aria-hidden="true"></span> Show less
+      </button>
+      @if (!store.readOnly()) {
+        <button
+          type="button"
+          class="more keep"
+          title="Make the step this tall for good: it spans the rows that all of it needs, and what is below it moves down"
+          (click)="keep()"
+        >
+          Keep this size
+        </button>
+      }
+    </div>
   } @else if (more(); as hidden) {
     <button
       type="button"
       class="more"
       aria-expanded="false"
-      title="Show all of this step and every one of its settings, over what is below it, until another step is selected. (Drag the step's lower edge to make it taller for good.)"
+      title="Show all of this step, over what is below it, until another step is selected. (Drag the step's lower edge to make it taller for good.)"
       (click)="expand()"
     >
-      <span data-icon="expand_more" aria-hidden="true"></span> {{ hidden.settings > 0 ? '+' + hidden.settings + ' more' : 'Show more' }}
+      <span data-icon="expand_more" aria-hidden="true"></span>
+      {{ hidden.settings === 0 ? 'Show more' : hidden.settings === 1 ? '1 more setting' : hidden.settings + ' more settings' }}
       @if (hidden.changed > 0) {
         <span class="changed">({{ hidden.changed }} changed)</span>
       }

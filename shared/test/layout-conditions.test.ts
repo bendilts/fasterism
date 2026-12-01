@@ -10,13 +10,11 @@ import {
   arrange,
   connectedPorts,
   describeCondition,
-  everything,
   holds,
   isPortCondition,
   layOut,
   layoutOf,
   layoutProblems,
-  NOT_APPLICABLE,
   type Condition,
   type ProcessLayout,
 } from "../src/tool/layout.ts";
@@ -69,10 +67,7 @@ test("the settings of a master that is not connected are not applicable; with it
   const without = layOut(arrangement, {}, FIELDS, new Set(["in_frames"]));
   assert.deepEqual(ids(without.essentials), ["pedestal"]);
   assert.deepEqual(ids(without.inapplicable), ["calibrateDark", "optimizeDarks", "darkOptimizationLow"]);
-  assert.deepEqual(
-    everything(without).map((group) => [group.title, ids(group.fields)]),
-    [[NOT_APPLICABLE, ["calibrateDark", "optimizeDarks", "darkOptimizationLow"]]],
-  );
+  assert.deepEqual(without.groups, []);
   const dark = layOut(arrangement, {}, FIELDS, new Set(["in_frames", "in_dark"]));
   assert.deepEqual(ids(dark.essentials), ["calibrateDark", "optimizeDarks"]);
   assert.deepEqual(ids(dark.groups.flatMap((group) => group.fields)), ["darkOptimizationLow"]);

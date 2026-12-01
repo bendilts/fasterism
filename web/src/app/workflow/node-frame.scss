@@ -62,6 +62,34 @@ app-node-ports,
     color: var(--accent-text);
   }
 }
+/*
+ * Shown whole: "Show less", and beside it the button that makes the step that tall for good. They hang under the
+ * step, as the bubbles of a selected step sit on its corner, and take no room in it: the step is then exactly
+ * as tall as it is once kept.
+ */
+.whole {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+  white-space: nowrap;
+
+  .more {
+    padding: 0.2rem 0.7rem;
+    border-width: 0;
+    box-shadow: none;
+  }
+  .keep {
+    border-left-width: 1px;
+  }
+}
+
 /* The lower edge, dragged to make the step span more rows or fewer: a grip that is always there. */
 .resize {
   display: grid;

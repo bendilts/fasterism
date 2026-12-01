@@ -7,17 +7,13 @@ import { fieldTools, sirilTools, toolById } from "../src/tool/registry.ts";
 import {
   arrange,
   arrangementOf,
-  changedCount,
   COMMON_HIDDEN,
   controlProblems,
   describeCondition,
-  everything,
   holds,
   layOut,
   layoutOf,
   layoutProblems,
-  NOT_APPLICABLE,
-  NOT_SHOWN,
   OTHER_SETTINGS,
   processControls,
   processLayout,
@@ -171,28 +167,15 @@ test("a condition is judged by the value the step holds, or the default where it
   assert.equal(describeCondition({ field: "useRegion", not: [false] }), "useRegion is not false");
 });
 
-test("the view that shows everything adds what does not apply and what is hidden, each under its own heading", () => {
+test("every setting is in one place: shown first, under a heading, not applicable now, or hidden", () => {
   const layout = laidOut();
-  const all = everything(layout);
   assert.deepEqual(
-    all.map((group) => group.title),
-    ["Region of interest", OTHER_SETTINGS, NOT_APPLICABLE, NOT_SHOWN],
+    layout.groups.map((group) => group.title),
+    ["Region of interest", OTHER_SETTINGS],
   );
-  assert.deepEqual(ids(all.at(-2)?.fields ?? []), ["sigmaHigh", "esdAlpha", "sigmaLow", "regionX0", "hints"]);
-  assert.deepEqual(ids(all.at(-1)?.fields ?? []), ["outputDirectory", ...COMMON_IDS]);
-  assert.ok(all.at(-1)?.note);
-  // with the essentials, that is every setting once
-  assert.deepEqual([...ids(layout.essentials), ...all.flatMap((group) => ids(group.fields))].sort(), Object.keys(FIELDS).sort());
-  // nothing to add where nothing is left out
-  const plain = layOut(arrange({ a: number("A") }, undefined), {}, { a: number("A") });
-  assert.deepEqual(everything(plain), []);
-});
-
-test("settings away from their defaults are counted, so that a folded group can say it holds some", () => {
-  const fields = Object.entries(FIELDS).map(([id, field]) => ({ id, field }));
-  assert.equal(changedCount(fields, {}), 0);
-  assert.equal(changedCount(fields, { rejection: "none", sigmaLow: 4, hints: "" }), 0);
-  assert.equal(changedCount(fields, { rejection: "sigma", sigmaLow: 2, hints: "", unknown: 1 }), 2);
+  assert.deepEqual(ids(layout.inapplicable), ["sigmaHigh", "esdAlpha", "sigmaLow", "regionX0", "hints"]);
+  assert.deepEqual(ids(layout.hidden), ["outputDirectory", ...COMMON_IDS]);
+  assert.deepEqual([...ids(layout.visible), ...ids(layout.inapplicable), ...ids(layout.hidden)].sort(), Object.keys(FIELDS).sort());
 });
 
 test("a layout's mistakes are found against the settings of its tool", () => {
