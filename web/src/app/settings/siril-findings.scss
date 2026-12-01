@@ -19,6 +19,10 @@ li.failed {
 li.absent {
   color: var(--accent-text);
 }
+// (recommended and not there: the app works without it, but not as it is meant to)
+li.wanted {
+  color: var(--warning-text);
+}
 .label {
   font-weight: 600;
 }
@@ -27,6 +31,14 @@ li.absent {
   font-size: 0.8rem;
   font-weight: normal;
   opacity: 0.7;
+}
+.tag.recommended {
+  opacity: 1;
+  color: var(--warning-text);
+}
+.detail a {
+  margin-left: 0.25rem;
+  white-space: nowrap;
 }
 .detail {
   color: var(--text, inherit);

@@ -362,8 +362,9 @@
           <p class="hint">
             Tries each thing Fasterism works with: that this Siril is there, new enough and runs a script of commands, the Python
             environment Fasterism makes for its own arithmetic (the first check sets it up, which takes a minute or two and needs the
-            internet), and the two it can do without, StarNet and RC Astro's tools. Your own Siril is left as it is: Fasterism runs it in
-            the background with a configuration file of its own, which starts as a copy of yours.
+            internet), StarNet, which Fasterism can do without but counts on in many places to separate the stars (strongly recommended),
+            and RC Astro's tools, which it can do without. Your own Siril is left as it is: Fasterism runs it in the background with a
+            configuration file of its own, which starts as a copy of yours.
           </p>
           @if (sirilCheck(); as result) {
             <app-siril-findings [check]="result" />

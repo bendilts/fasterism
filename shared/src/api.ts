@@ -1,6 +1,6 @@
 // The shapes that cross the HTTP API. The server builds its responses as these types; the editor checks
 // what it receives with the same validators.
-import { isArray, isBoolean, isNullable, isNumber, isObject, isString, type ValidatedType } from "./validator.ts";
+import { isArray, isBoolean, isNullable, isNumber, isObject, isOption, isString, type ValidatedType } from "./validator.ts";
 
 /** GET /api/health */
 export const isHealth = isObject({
@@ -55,7 +55,9 @@ export type SirilCheckRequest = ValidatedType<typeof isSirilCheckRequest>;
 /**
  * POST /api/siril/check: whether the app can work on this machine, one finding for each thing it needs (Siril
  * of a version it is written for, that Siril runs a script, the worker's own Python environment) or can use
- * (`optional`: StarNet, RC Astro's command line tool); `ok` when everything it needs is there.
+ * (`optional`: StarNet, RC Astro's command line tool); `ok` when everything it needs is there. `recommended`: optional,
+ * but the app counts on it in many places (StarNet: separating the stars), so it is asked for more firmly; `link`:
+ * where to get what is missing.
  */
 export const isSirilCheck = isObject({
   ok: isBoolean,
@@ -63,9 +65,30 @@ export const isSirilCheck = isObject({
   executable: isString,
   /** What it says its version is; null if it is not there or does not say. */
   version: isNullable(isString),
-  checks: isArray(isObject({ label: isString, ok: isBoolean, optional: isBoolean, detail: isString })),
+  checks: isArray(
+    isObject({
+      label: isString,
+      ok: isBoolean,
+      optional: isBoolean,
+      detail: isString,
+      recommended: isOption(isBoolean),
+      link: isOption(isObject({ label: isString, url: isString })),
+    }),
+  ),
 });
 export type SirilCheck = ValidatedType<typeof isSirilCheck>;
+
+/**
+ * GET /api/siril/starnet: whether StarNet is set up, from what can be seen without running anything (the program
+ * the app's Siril configuration names, and Siril's script StarNet.py), for the editor's notice when a workflow
+ * needs it (docs/editor.md, "StarNet missing"). `detail` and `link` as the StarNet finding of a check has them.
+ */
+export const isStarnetStatus = isObject({
+  ok: isBoolean,
+  detail: isString,
+  link: isNullable(isObject({ label: isString, url: isString })),
+});
+export type StarnetStatus = ValidatedType<typeof isStarnetStatus>;
 
 /**
  * GET /api/setup/filters: the names in the FILTER header of the frames in the home directory (darks and biases

@@ -14,7 +14,10 @@ what to do when a check fails.
   is there, is said under the box as on the Settings page), and "Check Siril": the same check as the Siril tab
   of the Settings page ("The Siril tab" ([settings.md](settings.md))), which runs Siril on a short script and
   makes the app's own Python environment, a minute or two the first time. Its findings are laid out as there;
-  what is marked optional (StarNet, RC Astro's tools) does not stand in the way and can be added later. A
+  what is marked optional (StarNet, RC Astro's tools) does not stand in the way and can be added later. StarNet
+  is marked recommended rather than optional: missing, it gets a note of its own under the findings, saying
+  that Fasterism counts on separating the stars in many places, with the link to its download, that one can
+  go on without it and add it later (`recommendedAbsent` in `setup-wizard.ts`). A
   check that passes saves the path, and Next is there once it has.
 - **Home folder**: chosen with the folder chooser; it has to be a folder that exists.
 - **Filters**: `GET /api/setup/filters` (`server/src/filterscan.ts`) reads the FILTER header of the frames in

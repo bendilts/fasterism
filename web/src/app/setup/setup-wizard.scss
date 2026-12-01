@@ -110,6 +110,23 @@ div.problem {
   font-size: 0.9rem;
   line-height: 1.45;
 }
+/* StarNet missing: not in the way, but asked for firmly (the warning colour, as on its finding) */
+.recommend {
+  display: flex;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0.75rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--warning);
+  border-left-width: 3px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+
+  > [data-icon] {
+    color: var(--warning-text);
+  }
+}
 .found-names {
   min-height: 1.2em;
   margin: 0 0 0.75rem;

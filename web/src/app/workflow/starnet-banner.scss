@@ -1,0 +1,72 @@
+// Large and in the warning colour: the workflow's StarNet steps cannot run (starnet-banner.ts).
+@use 'mixins' as *;
+
+:host {
+  display: none;
+}
+:host(.on) {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  padding: 0.9rem 1.25rem;
+  background: color-mix(in srgb, var(--warning) 14%, var(--panel));
+  border-bottom: 2px solid var(--warning);
+  color: var(--text);
+  font-size: 0.9rem;
+  line-height: 1.45;
+  @include appear(fade-in);
+}
+.mark {
+  flex: none;
+  color: var(--warning-text);
+  font-size: 2rem;
+  line-height: 1;
+}
+.body {
+  flex: 1;
+  min-width: 0;
+}
+.headline {
+  margin: 0 0 0.35rem;
+  font-size: 1rem;
+
+  strong {
+    color: var(--warning-text);
+  }
+}
+ol {
+  margin: 0;
+  padding-left: 1.3rem;
+}
+li {
+  margin: 0.1rem 0;
+}
+a {
+  color: var(--accent-text);
+}
+code {
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+}
+.detail {
+  margin: 0.4rem 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  overflow-wrap: anywhere;
+}
+.check {
+  @include control;
+  flex: none;
+  align-self: center;
+  padding: 0.4rem 1rem;
+  background: var(--warning);
+  border: 1px solid var(--warning);
+  color: var(--on-warning);
+  font-weight: 600;
+  cursor: pointer;
+
+  &:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+}

@@ -61,7 +61,14 @@ describe('SettingsPage', () => {
         { label: 'Siril', ok: true, optional: false, detail: 'Siril 1.4.4' },
         { label: 'Scripts', ok: true, optional: false, detail: 'A script of commands ran to its end' },
         { label: "The app's Python environment", ok: true, optional: false, detail: '/home/me/.config/fasterism/python/bin/python' },
-        { label: 'StarNet', ok: false, optional: true, detail: 'Not set up: star removal and Separate stars need StarNet' },
+        {
+          label: 'StarNet',
+          ok: false,
+          optional: true,
+          recommended: true,
+          detail: 'Not set up: star removal and Separate stars need StarNet',
+          link: { label: "StarNet's command line program (free)", url: 'https://www.starnetastro.com/cli-tools/starnet/' },
+        },
         { label: "RC Astro's tools", ok: true, optional: true, detail: 'BlurXTerminator: licensed' },
       ],
     };
@@ -263,14 +270,20 @@ describe('SettingsPage', () => {
       'check_circle',
       'check_circle',
       'check_circle',
-      'add_circle',
+      'warning',
       'check_circle',
     ]);
     expect(findings[0]?.textContent).toContain('Siril 1.4.4');
-    // what it can do without is marked so, there or not, and is no failure
-    expect(findings[3]?.textContent).toContain('optional');
+    // what it can do without but counts on is marked recommended, a warning and no failure, with where to get it
+    expect(findings[3]?.textContent).toContain('recommended');
     expect(findings[3]?.textContent).toContain('Not set up: star removal and Separate stars need StarNet');
     expect(findings[3]?.classList.contains('failed')).toBe(false);
+    expect(findings[3]?.classList.contains('wanted')).toBe(true);
+    const link = findings[3]?.querySelector('a');
+    expect(link?.getAttribute('href')).toBe('https://www.starnetastro.com/cli-tools/starnet/');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    // and what it can simply do without is marked optional
+    expect(findings[4]?.textContent).toContain('optional');
     expect(saved).toEqual([]);
     expect(navigations).toEqual([]);
 

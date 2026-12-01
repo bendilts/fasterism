@@ -73,6 +73,21 @@
           </p>
         }
         <app-siril-findings [check]="result" />
+        @for (finding of recommendedAbsent(); track finding.label) {
+          <p class="recommend" role="note">
+            <span data-icon="warning" aria-hidden="true"></span>
+            <span>
+              <strong>{{ finding.label }} is strongly recommended.</strong> It separates the stars from the rest of an image, and Siril has
+              no way of its own to do that. Fasterism counts on it in many places: the workflows that “Start from your frames” builds, the
+              standard workflows, and the help all assume you can take the stars out and put them back. It is free:
+              @if (finding.link; as link) {
+                <a [href]="link.url" target="_blank" rel="noopener">get {{ link.label }}</a
+                >,
+              }
+              then check again. You can also go on without it and add it later in Settings › Siril.
+            </span>
+          </p>
+        }
         @if (optionalAbsent()) {
           <p class="how">
             What is marked optional is needed by the steps that use it and by nothing else. You can add it later and check again in Settings

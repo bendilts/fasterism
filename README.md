@@ -66,11 +66,17 @@ processing. Reports of what works and what does not are very welcome.
   compressing in the background while nothing is being generated, so generating is no slower for it;
   Original keeps them uncompressed, bit for bit).
 
+Strongly recommended:
+
+- **[StarNet](https://www.starnetastro.com/cli-tools/starnet/)'s command line program** (free). It separates
+  the stars from the rest of an image, and Siril has no way of its own to do that. Fasterism counts on it in
+  many places: the workflows that "Start from your frames" builds, the standard workflows and the help all
+  assume you can take the stars out and put them back (star removal, Separate stars, Reduce star size).
+  Without it, those steps stop and say why. Siril runs it, so Siril has to know where it is: set it in
+  Siril's preferences, or have `starnet2` on your PATH.
+
 Optional:
 
-- **[StarNet](https://www.starnetastro.com/)'s command line program** (free), for star removal and for Reduce
-  star size. Siril runs it, so Siril has to know where it is: set it in Siril's preferences, or have
-  `starnet2` on your PATH.
 - **[RC Astro](https://www.rc-astro.com/)'s command line tool** with its licences (paid), for the
   BlurXTerminator, NoiseXTerminator and StarXTerminator steps. Two of the standard workflows use the first
   two.
@@ -101,7 +107,7 @@ A new installation opens on a short setup wizard, and nothing else is available 
 
 1. **Siril**: Fasterism finds Siril where its installer puts it (or you point it to where it is), runs it
    on a short script to check that it works, and makes its own Python environment. It then says whether
-   StarNet and RC Astro's tools are there; both can be added later.
+   StarNet (strongly recommended) and RC Astro's tools are there; both can be added later.
 2. **Home folder**: the folder that holds your frames, or one above it. Fasterism keeps your workflows in
    a `Workflows` folder there, and its cache in a hidden `.fasterism` folder.
 3. **Filters**: the filters you image through, as your frames name them. Fasterism reads the names from

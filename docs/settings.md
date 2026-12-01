@@ -51,8 +51,10 @@ directory.
 (`GET /api/siril/executable?path=`: `{ executable, exists }`), "Steps at once", and **Check**
 (`POST /api/siril/check`, `{ path }`: the path as the page has it, saved or not; `server/src/sirilapi.ts`),
 which tries each thing the app works with, for real, and answers
-`{ ok, executable, version, checks: [{ label, ok, optional, detail }] }`, one finding for each
-(`SirilFindings`, `web/src/app/settings/siril-findings.ts`, lays them out):
+`{ ok, executable, version, checks: [{ label, ok, optional, detail, recommended?, link? }] }`, one finding for
+each (`SirilFindings`, `web/src/app/settings/siril-findings.ts`, lays them out: what is needed and not there in
+the error colour, what is recommended and not there in the warning colour with its tag "recommended", what is
+optional and not there in the accent colour; `link` is where to get what is missing, shown after the detail):
 
 - Siril: that the program is there and says a version of 1.4.0 or newer (`MINIMUM_SIRIL` in
   `server/src/sirilpath.ts`);
@@ -62,7 +64,9 @@ which tries each thing the app works with, for real, and answers
 - the app's Python environment: made now if it is not there, which takes a minute or two the first time and
   needs the network; where no Python 3.10 or newer is found to make it with, the finding says so and what to
   do;
-- StarNet (optional): the program the app's Siril configuration names, if it is there, with the version it
+- StarNet (optional, but `recommended`: the app counts on separating the stars in many places, the workflows
+  that "Start from your frames" builds, the standard workflows and the help among them; with a `link` to its
+  command line program, `STARNET_DOWNLOAD`, when none is named): the program the app's Siril configuration names, if it is there, with the version it
   says in its help, and StarNet.py, the script of StarNet's authors that runs it, where Siril keeps its copy
   of its scripts repository or in a script folder of the configuration (`starnetScript` in
   `server/src/sirilconfig.ts`). There only with both; the finding says in words which is missing and where to
@@ -70,7 +74,9 @@ which tries each thing the app works with, for real, and answers
 - RC Astro's tools (optional): its command line tool, if it is installed, with what it says of the licences on
   this computer (`rc-astro license --json`: each product licensed or not).
 
-`ok` is that everything not optional is there. One check runs at a time (409 for a second).
+`ok` is that everything not optional is there. One check runs at a time (409 for a second). The StarNet finding
+alone, without running StarNet (no version asked), is `GET /api/siril/starnet` (`{ ok, detail, link }`), which the
+editor asks when a workflow needs StarNet ("StarNet missing" ([editor.md](editor.md))).
 
 | setting | what |
 |---------|------|

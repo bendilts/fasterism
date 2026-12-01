@@ -95,7 +95,13 @@ export class SetupWizard {
   /** What the app needs and the check did not find. */
   protected readonly lacking = computed(() => (this.sirilCheck()?.checks ?? []).filter((check) => !check.ok && !check.optional));
   /** Something it can do without is not there. */
-  protected readonly optionalAbsent = computed(() => (this.sirilCheck()?.checks ?? []).some((check) => !check.ok && check.optional));
+  protected readonly optionalAbsent = computed(() =>
+    (this.sirilCheck()?.checks ?? []).some((check) => !check.ok && check.optional && !check.recommended),
+  );
+  /** StarNet, when it is not there: not needed to go on, but asked for firmly (docs/setup.md). */
+  protected readonly recommendedAbsent = computed(() =>
+    (this.sirilCheck()?.checks ?? []).filter((check) => !check.ok && check.optional && check.recommended === true),
+  );
 
   // home
   protected readonly browsingHome = signal(false);

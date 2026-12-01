@@ -17,7 +17,14 @@ const WORKING: SirilCheck = {
     { label: 'Siril', ok: true, optional: false, detail: 'Siril 1.4.4' },
     { label: 'Scripts', ok: true, optional: false, detail: 'A script of commands ran to its end' },
     { label: "The app's Python environment", ok: true, optional: false, detail: '/home/me/.config/fasterism/python/bin/python' },
-    { label: 'StarNet', ok: false, optional: true, detail: 'Not set up: star removal and Separate stars need StarNet' },
+    {
+      label: 'StarNet',
+      ok: false,
+      optional: true,
+      recommended: true,
+      detail: 'Not set up: star removal and Separate stars need StarNet',
+      link: { label: "StarNet's command line program (free)", url: 'https://www.starnetastro.com/cli-tools/starnet/' },
+    },
     { label: "RC Astro's tools", ok: true, optional: true, detail: 'BlurXTerminator: licensed' },
   ],
 };
@@ -134,9 +141,16 @@ describe('the setup wizard', () => {
     const findings = [...page.querySelectorAll('app-siril-findings li')];
     expect(findings.length).toBe(5);
     const starnet = findings.find((li) => li.textContent?.includes('StarNet'));
-    expect(starnet?.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('add_circle');
-    expect(starnet?.textContent).toContain('optional');
-    expect(page.querySelector('.how')?.textContent).toContain('Settings › Siril');
+    expect(starnet?.querySelector('[data-icon]')?.getAttribute('data-icon')).toBe('warning');
+    expect(starnet?.textContent).toContain('recommended');
+    // StarNet missing gets a note of its own, firmly worded, with where to get it; it does not stand in the way
+    const note = page.querySelector('.recommend');
+    expect(note?.textContent).toContain('StarNet is strongly recommended');
+    expect(note?.textContent).toContain('Start from your frames');
+    expect(note?.querySelector('a')?.getAttribute('href')).toBe('https://www.starnetastro.com/cli-tools/starnet/');
+    expect(button('Next').disabled).toBe(false);
+    // (only StarNet is missing, so there is no note about what is merely optional)
+    expect(page.querySelector('.how')).toBeNull();
     expect(saved.siril).toEqual({ path: null, parallel: 1 });
     expect(page.querySelector('.steps li')?.classList.contains('done')).toBe(true);
     await click('Next');

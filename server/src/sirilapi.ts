@@ -5,7 +5,7 @@
 //                                         environment) or can use (StarNet, RC Astro's tool)
 import { execFile, spawn } from "node:child_process";
 import { dirname } from "node:path";
-import { isSirilCheckRequest, type ExecutableCheck, type SirilCheck } from "@fasterism/shared/api";
+import { isSirilCheckRequest, type ExecutableCheck, type SirilCheck, type StarnetStatus } from "@fasterism/shared/api";
 import { HttpError, route } from "./api.ts";
 import { ensurePython, pythonDirectory, PythonError } from "./python.ts";
 import { rcAstroExecutable } from "./rcastro.ts";
@@ -122,13 +122,16 @@ function starnetVersion(binary: string): Promise<string | undefined> {
   });
 }
 
+/** Where StarNet's command line program is downloaded, as its authors' own script for Siril names it. */
+export const STARNET_DOWNLOAD = "https://www.starnetastro.com/cli-tools/starnet/";
+
 /**
  * What the check says of StarNet: the star removal and Separate stars run its command line program through
  * StarNet.py, the script its authors keep for Siril, so both have to be there.
  */
-async function starnetFinding(ini: string): Promise<Finding> {
+async function starnetFinding(ini: string, askVersion = true): Promise<Finding> {
   const [program, script] = await Promise.all([configuredStarnet(ini), starnetScript(ini)]);
-  const version = program === undefined ? undefined : await starnetVersion(program);
+  const version = program === undefined || !askVersion ? undefined : await starnetVersion(program);
   const named = program === undefined ? undefined : version === undefined ? program : `StarNet ${version} at ${program}`;
   const getScript =
     `Siril's script ${STARNET_SCRIPT}, which runs it, is not there: it comes with Siril's scripts repository (in Siril, ` +
@@ -140,7 +143,16 @@ async function starnetFinding(ini: string): Promise<Finding> {
         ? `${named}, but ${getScript}`
         : `Not set up: star removal and Separate stars need StarNet's command line program (starnetastro.com), named in Siril's preferences or on the PATH` +
           (script === undefined ? `; and ${getScript}` : `, which Siril runs through its script ${script}`);
-  return { label: "StarNet", ok: named !== undefined && script !== undefined, optional: true, detail };
+  const ok = named !== undefined && script !== undefined;
+  return {
+    label: "StarNet",
+    ok,
+    optional: true,
+    // not needed to work, but the app counts on separating stars in many places (docs/settings.md, "The Siril tab")
+    recommended: true,
+    detail,
+    ...(named === undefined ? { link: { label: "StarNet's command line program (free)", url: STARNET_DOWNLOAD } } : {}),
+  };
 }
 
 export function registerSirilRoutes(settingsPath: string): void {
@@ -148,6 +160,12 @@ export function registerSirilRoutes(settingsPath: string): void {
     const path = url.searchParams.get("path");
     const executable = executableFor(path === null || path.trim() === "" ? null : path.trim());
     return { executable, exists: executableExists(executable) };
+  });
+
+  // what can be seen of StarNet without running it: quick enough to ask whenever a workflow that needs it is open
+  route("GET", "/api/siril/starnet", async (): Promise<StarnetStatus> => {
+    const finding = await starnetFinding(await ensureSirilIni(sirilIniPath(settingsPath)), false);
+    return { ok: finding.ok, detail: finding.detail, link: finding.link ?? null };
   });
 
   let running = false;

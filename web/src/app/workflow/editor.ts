@@ -35,6 +35,7 @@ import type { ReadonlyWorkflow } from '@fasterism/shared/workflow/workflow';
 import { apiGet } from '../api';
 import { SavedComposites } from '../composites/saved-composites';
 import { HistoryBanner } from '../files/history-banner';
+import { StarnetBanner } from './starnet-banner';
 import { WorkflowFile } from '../files/workflow-file';
 import { Breadcrumb } from './breadcrumb';
 import { Canvas } from './canvas';
@@ -165,6 +166,7 @@ interface DropMark {
     Frames,
     GridCell,
     HistoryBanner,
+    StarnetBanner,
     Lines,
     LinkOverlay,
     NodeFrame,

@@ -149,6 +149,18 @@ outputs what arrives at its Output step; the canvas inside a composite shows the
 lines carries the filters of all of them. Without filters in the settings no dot has a name. No step is taller
 for it, and the port's title (on hover) says it in words.
 
+**StarNet missing.** When the workflow open has a step that runs StarNet (`STARNET_TOOLS` in
+`shared/src/tool/programs.ts`: the star removal, and Separate stars; inside a composite too, as the flattened
+steps have them) and StarNet is not set up, a large notice in the warning colour sits above the canvas
+(`StarnetBanner`, `starnet-banner.ts`). It names the steps that need it (the first three, then how many more),
+says that they will stop with an error when generated, and how to install StarNet: its command line program
+(the download link the server gives), Siril told where it is (or `starnet2` on the PATH), Siril's online scripts
+repository on (it brings StarNet.py), then "Check again" or the full check in Settings › Siril. Whether StarNet
+is set up is `GET /api/siril/starnet` (`server/src/sirilapi.ts`): what can be seen without running anything, the
+program the app's Siril configuration names and the script, so it is quick; it is asked the first time a
+workflow needing StarNet is open, on "Check again", and when the window comes back to the front while the notice
+is up (StarNet installed meanwhile). A workflow without StarNet steps never asks.
+
 **Help on hover.** The pointer on a setting's label (`LabelHelp`), or on the tool's name in the title bar
 (`ToolHelpTip`), brings up a panel beside the step (`help-panel.ts`): for a setting what it means and what
 values it takes, for a tool what it does, what it is for, what to watch for and what else does the same job.

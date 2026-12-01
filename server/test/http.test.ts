@@ -10,7 +10,15 @@ import { tmpdir } from "node:os";
 import path, { dirname, join } from "node:path";
 import { Readable } from "node:stream";
 import { test, type TestContext } from "node:test";
-import { isApiError, isCacheCleanup, isCacheSummary, isDirectoryListing, isHealth, isSirilCheck } from "@fasterism/shared/api";
+import {
+  isApiError,
+  isCacheCleanup,
+  isCacheSummary,
+  isDirectoryListing,
+  isHealth,
+  isSirilCheck,
+  isStarnetStatus,
+} from "@fasterism/shared/api";
 import { isGenerationList, isPictureOpened, type Generation } from "@fasterism/shared/generation";
 import { defaultSettings } from "@fasterism/shared/settings";
 import { assertValid, isObject, isString } from "@fasterism/shared/validator";
@@ -27,7 +35,7 @@ import { service } from "../src/service.ts";
 import { registerSettingsRoutes } from "../src/settingsapi.ts";
 import { environmentPython, PYTHON_PACKAGES, pythonDirectory } from "../src/python.ts";
 import { saveSettings } from "../src/settingsfile.ts";
-import { registerSirilRoutes } from "../src/sirilapi.ts";
+import { registerSirilRoutes, STARNET_DOWNLOAD } from "../src/sirilapi.ts";
 import { sirilIniPath } from "../src/sirilconfig.ts";
 import { writeFakePictureData } from "./fake-values.ts";
 
@@ -750,6 +758,7 @@ test(
           label: "StarNet",
           ok: true,
           optional: true,
+          recommended: true,
           detail: `${starnet}, run through Siril's script ${script} (which gets the Python packages it needs for Siril's own Python the first time it runs)`,
         },
         { label: "RC Astro's tools", ok: true, optional: true, detail: "BlurXTerminator: licensed, NoiseXTerminator: not licensed" },
@@ -760,6 +769,14 @@ test(
     assert.match(readFileSync(`${installed}.script`, "utf8"), /^requires \d+\.\d+\.\d+\nsetext fit\n$/);
     // (the configuration that was there is the one used, as it is)
     assert.equal(readFileSync(sirilIniPath(settings), "utf8"), ini);
+    // the editor's quick question about StarNet: set up, without running it (no version asked)
+    const quick = await call("GET", "/api/siril/starnet");
+    assertValid(isStarnetStatus, quick.payload, "starnet");
+    assert.deepEqual(quick.payload, {
+      ok: true,
+      detail: `${starnet}, run through Siril's script ${script} (which gets the Python packages it needs for Siril's own Python the first time it runs)`,
+      link: null,
+    });
 
     // no setting: the default program; and only one check at a time
     const [first, second] = await Promise.all([check(null), check(null)]);
@@ -790,6 +807,13 @@ test(
     assert.match(bad.payload.checks[0]?.detail ?? "", /^Siril 1\.2\.6 is older than \d+\.\d+\.\d+/);
     assert.equal(bad.payload.checks[1]?.detail, "A script of commands did not run: log: Script execution failed");
     assert.match(bad.payload.checks[3]?.detail ?? "", /^Not set up: .*, which Siril runs through its script .*StarNet\.py$/);
+    // StarNet is recommended, and when none is named the finding says where to get it
+    assert.equal(bad.payload.checks[3]?.recommended, true);
+    assert.deepEqual(bad.payload.checks[3]?.link, { label: "StarNet's command line program (free)", url: STARNET_DOWNLOAD });
+    const missing = await call("GET", "/api/siril/starnet");
+    assertValid(isStarnetStatus, missing.payload, "starnet");
+    assert.equal(missing.payload.ok, false);
+    assert.deepEqual(missing.payload.link, { label: "StarNet's command line program (free)", url: STARNET_DOWNLOAD });
     // (a tool that says nothing of its licences is still a tool that is there)
     assert.equal(bad.payload.checks[4]?.detail, join(dir, "rc-astro-silent"));
 
