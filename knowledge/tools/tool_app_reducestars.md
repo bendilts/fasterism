@@ -1,6 +1,6 @@
 ---
 tool: tool_app_reducestars
-title: Separate stars
+title: Reduce stars
 summary: Separates the stars from the image, starless image and stars, and can make every star narrower and put it back. Needs StarNet.
 tier: full
 stage: either

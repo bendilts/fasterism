@@ -48,6 +48,7 @@ import { StepStatuses } from "./engine/statuses.ts";
 import { libraryOutputs, libraryPictures } from "./librarypictures.ts";
 import { registerPreviewRoutes } from "./previewsapi.ts";
 import { registerRegionRoutes } from "./regionstatistics.ts";
+import { registerShareRoutes } from "./shareapi.ts";
 import { sirilExecutable } from "./sirilpath.ts";
 import { loadSettings } from "./settingsfile.ts";
 
@@ -166,6 +167,8 @@ export function registerGenerationRoutes(
   registerCacheRoutes(settingsPath, () => queue.busy, lock, keep);
   // the real previews are jobs of the same worker, and read what the generations gave
   registerPreviewRoutes(env, statuses);
+  // sharing a workflow reads what they gave too, and what the statuses say of each step (docs/sharing.md)
+  registerShareRoutes(env, statuses);
   // (and so does the measuring of a region picked on a picture, at the image's size)
   registerRegionRoutes(env);
   const all = (): GenerationList => ({ now: Date.now(), generations: queue.list() });

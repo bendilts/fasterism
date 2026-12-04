@@ -17,10 +17,13 @@
     } @else {
       <span class="title">{{ v.step.label }}</span>
     }
+    @if (imported()) {
+      <span class="shared" [title]="importedHint"><span data-icon="lock" aria-hidden="true"></span> Shared</span>
+    }
     <span class="tool" [appToolHelp]="tool()">{{ v.toolName }}</span>
     <app-status-dot [status]="state.status.status" [label]="state.status.label" />
   </header>
-  @if (selected() && !store.readOnly()) {
+  @if (selected() && !store.readOnly() && !imported()) {
     <button
       type="button"
       class="corner regenerate"
@@ -139,12 +142,16 @@
       }
       @if (inversion(); as invert) {
         <!-- the step's own setting, beside the mask, whatever body the step has -->
-        <div class="mask-setting">
+        <div class="mask-setting" [attr.inert]="imported() ? '' : null">
           <app-field [name]="invertMask" [field]="invert.field" [value]="invert.value" (commit)="setInverted($event)" />
         </div>
       }
-      <div class="body">
-        <ng-container *ngComponentOutlet="v.body; inputs: v.bodyInputs" />
+      <!-- a step that came with a shared workflow shows its settings and takes no change (a composite is still opened) -->
+      <!-- (why, said wherever the pointer rests on what takes none) -->
+      <div class="locked" [attr.title]="imported() ? importedHint : null">
+        <div class="body" [attr.inert]="imported() && !composite() ? '' : null">
+          <ng-container *ngComponentOutlet="v.body; inputs: v.bodyInputs" />
+        </div>
       </div>
     </div>
   </div>

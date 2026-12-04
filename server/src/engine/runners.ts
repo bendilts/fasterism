@@ -419,7 +419,7 @@ const writeUp: Runner = {
   },
 };
 
-/** The stride Separate stars has StarNet work at: the star removal's own default. */
+/** The stride Reduce stars has StarNet work at: the star removal's own default. */
 const STARNET_STRIDE = STARNET.fields.stride.default;
 
 /** Where, in the engine's directory, the Survey gradient keeps the cutouts of the surveys it downloaded. */

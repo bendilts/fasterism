@@ -77,3 +77,23 @@ button {
     }
   }
 }
+
+/*
+ * Where the document is only looked at for good (the viewer of a shared workflow) there is no bar: the zoom
+ * alone, afloat in the lower right corner of the canvas (the editor's host is what it is placed in).
+ */
+:host(.afloat) {
+  position: absolute;
+  right: 1rem;
+  bottom: 1rem;
+  z-index: 5;
+  padding: 0.2rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: var(--shadow-raised);
+
+  .start {
+    display: none;
+  }
+}

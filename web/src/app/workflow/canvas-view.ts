@@ -1,4 +1,4 @@
-import { afterNextRender, afterRenderEffect, computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
+import { afterNextRender, afterRenderEffect, computed, DestroyRef, inject, Injectable, signal, untracked } from '@angular/core';
 import { ROW_HEIGHT } from '@fasterism/shared/workflow/span';
 import { MOTION_MS, motionAllowed } from '../motion';
 import { Canvas } from './canvas';
@@ -21,6 +21,10 @@ export const CANVAS_MARGIN = 40;
  * minZoom).
  */
 const MIN_ZOOM = 0.2;
+/** The furthest out where the canvas is the workflow alone (`bare`): 10%, at which a workflow of forty rows is seen whole in a small window. */
+const BARE_MIN_ZOOM = 0.1;
+/** The room kept for a scroll bar along the bottom of the canvas when its height is fitted, in pixels. */
+const SCROLL_BAR = 18;
 /** The furthest in the canvas ever zooms: 300%. */
 export const MAX_ZOOM = 3;
 /** The stops of the zoom buttons. */
@@ -81,8 +85,50 @@ export class CanvasView {
     const extent = this.extent();
     if (viewport.width <= 0 || viewport.height <= 0) return MIN_ZOOM; // not measured (yet)
     if (extent.width <= 0 || extent.height <= 0) return 1;
-    return Math.min(1, Math.max(MIN_ZOOM, Math.min(viewport.width / extent.width, viewport.height / extent.height)));
+    return Math.min(1, Math.max(this.floor(), Math.min(viewport.width / extent.width, viewport.height / extent.height)));
   });
+
+  /** The furthest out there is: further where the canvas is the workflow alone, which is then seen whole however tall it is. */
+  private floor(): number {
+    return this.bare() ? BARE_MIN_ZOOM : MIN_ZOOM;
+  }
+
+  /**
+   * Zooms out until the whole height of the workflow is in the window (never in: a workflow that fits is at
+   * actual size), from its top left corner: nothing scrolls up and down until whoever looks zooms in. Done
+   * once for each level (`level` names it), when it has been measured; and again while it is still as it was
+   * fitted and the window's height changes. Reads the measurements: an effect that calls it follows them.
+   */
+  fitHeight(level: string): void {
+    const viewport = this.viewport();
+    const extent = this.extent();
+    if (!this.elements || this.measuredOf() !== this.canvas.layout() || viewport.height <= 0 || extent.height <= 0) return;
+    const before = this.fitted.get(level);
+    if (before !== undefined && before !== untracked(() => this.#zoom())) return; // zoomed since: it is as its viewer left it
+    // (the margin above the grid, and the room a scroll bar along the bottom takes where it takes any)
+    const zoom = Math.min(1, Math.max(this.floor(), (viewport.height - CANVAS_MARGIN - SCROLL_BAR) / extent.height));
+    const rounded = Math.floor(zoom * 1000) / 1000;
+    this.fitted.set(level, rounded);
+    if (rounded === before) return;
+    untracked(() => {
+      this.endGlide();
+      this.anchor = undefined;
+      this.placing = true;
+      this.scrollTarget.set({ left: 0, top: 0 });
+      this.#zoom.set(rounded);
+    });
+  }
+  /**
+   * The canvas is the workflow and no more: no empty column and row beyond it to add to, and no empty cells to
+   * fill the window with. So it is where the document is only looked at for good (the viewer of a shared
+   * workflow: docs/sharing.md, "The viewer"), where room nobody can put anything in only makes for scrolling.
+   */
+  readonly bare = signal(false);
+  /** The layout the extent was measured of: what tells a measurement of the level on the canvas from one of the level before. */
+  private readonly measuredOf = signal<unknown>(undefined);
+  /** The levels that were fitted to the window's height (`fitHeight`), each with the zoom that gave it. */
+  private readonly fitted = new Map<string, number>();
+
   /** Where the canvas is to be scrolled to once the current zoom is on the page: what keeps the zoom's fixed point still. */
   private readonly scrollTarget = signal({ left: 0, top: 0 });
   /** The zoom the page currently shows. */
@@ -205,7 +251,9 @@ export class CanvasView {
     // from the grid's corner to the far corner of the cell one past the workflow's last column and row (the
     // grid always goes on at least that far)
     const grid = this.elements.grid();
-    const last = grid.querySelector(`[data-cell="${layout.columns.length}:${layout.rows.length}"]`);
+    // (or, where the canvas is the workflow alone, of its own last cell)
+    const beyond = this.bare() ? 1 : 0;
+    const last = grid.querySelector(`[data-cell="${layout.columns.length - beyond}:${layout.rows.length - beyond}"]`);
     if (last) {
       const from = grid.getBoundingClientRect();
       const to = last.getBoundingClientRect();
@@ -217,6 +265,7 @@ export class CanvasView {
     const differs = (a: Size, b: Size) => Math.abs(a.width - b.width) >= 0.5 || Math.abs(a.height - b.height) >= 0.5;
     if (differs(viewport, this.viewport())) this.viewport.set(viewport);
     if (differs(extent, this.extent())) this.extent.set(extent);
+    if (last) this.measuredOf.set(layout);
   }
 
   /**
@@ -357,7 +406,7 @@ export class CanvasView {
     this.anchor = undefined;
     this.placing = true;
     this.scrollTarget.set({ left: Math.max(0, position.left), top: Math.max(0, position.top) });
-    this.#zoom.set(Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, position.zoom)));
+    this.#zoom.set(Math.min(MAX_ZOOM, Math.max(this.floor(), position.zoom)));
   }
 
   /**

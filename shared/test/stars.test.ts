@@ -13,7 +13,7 @@ const addStep = (step: NewStep, at: { column: number; row: number }) => addStepO
 const made = (...edits: WorkflowEdit[]): ReadonlyWorkflow =>
   edits.reduce<ReadonlyWorkflow>((workflow, edit) => edit(workflow).workflow, emptyWorkflow());
 
-// Files → Stack → Separate stars; its starless through a stretch, its stars apart; a blend of the two; a
+// Files → Stack → Reduce stars; its starless through a stretch, its stars apart; a blend of the two; a
 // flatten on each kind
 const workflow = made(
   addStep(FILES.id, { column: 0, row: 0 }),

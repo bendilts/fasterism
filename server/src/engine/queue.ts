@@ -218,6 +218,7 @@ export class GenerationQueue {
     // editor asks of them on hearing it is done (a real preview, the dots of the canvas) is then there to find, and
     // nothing of a generation that is over is still being written into the engine directory.
     const recorded: Promise<void>[] = [];
+    const imported = new Set(entry.plan.steps.filter((step) => step.node.imported !== undefined).map((step) => step.id));
     let ending: readonly ["completed" | "error" | "cancelled", string | null];
     try {
       await runPlan(
@@ -234,7 +235,10 @@ export class GenerationQueue {
           };
           const steps = entry.generation.steps.map((step): GenerationStep => {
             if (step.id !== id) return step;
-            if (isOutcome(status) && this.#statuses)
+            // (a step that came with a shared workflow says what it gave itself, and has no entry of the cache:
+            // remembered here, it would stand for the step it was made from too, where that is on this machine,
+            // which has the same fingerprint and whose files are in the cache: docs/sharing.md)
+            if (isOutcome(status) && this.#statuses && !imported.has(id))
               recorded.push(
                 this.#statuses.record(step.fingerprint, { status, message, at: now, ...given, ...(log === undefined ? {} : { log }) }),
               );

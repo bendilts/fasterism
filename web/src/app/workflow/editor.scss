@@ -5,6 +5,10 @@
   @include column;
   height: 100%;
 }
+/* (what floats over the canvas of the viewer is placed in it: its zoom, editor-toolbar.scss) */
+:host(.locked) {
+  position: relative;
+}
 :host(.linking) {
   cursor: crosshair;
 }

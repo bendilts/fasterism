@@ -7,6 +7,7 @@ import { insideComposite, interior, type WorkflowEdit } from '@fasterism/shared/
 import type { CompositeStep } from '@fasterism/shared/workflow/graph';
 import type { NodeId } from '@fasterism/shared/workflow/ids';
 import { rebaseAll } from '@fasterism/shared/workflow/rebase';
+import { keepsImported } from '@fasterism/shared/execution/sharing';
 import { emptyWorkflow, isWorkflow, type ReadonlyWorkflow } from '@fasterism/shared/workflow/workflow';
 
 /** One step of history: an edit's label, and the document on the other side of it. */
@@ -69,8 +70,15 @@ export class WorkflowStore {
 
   /** Another document shown in place of this one, to look at and not to change: see `view`. */
   readonly #viewed = signal<ReadonlyWorkflow | undefined>(undefined);
-  /** Whether what is on the canvas is only being looked at (an earlier version, see `view`): nothing changes it. */
-  readonly readOnly = computed(() => this.#viewed() !== undefined);
+  /**
+   * The document itself is only to be looked at, for good: the viewer of a shared workflow (docs/sharing.md,
+   * "The viewer"), which has nowhere to save a change to.
+   */
+  readonly locked = signal(false);
+  /** Whether what is on the canvas is only being looked at (an earlier version, see `view`, or a locked document): nothing changes it. */
+  readonly readOnly = computed(() => this.#viewed() !== undefined || this.locked());
+  /** Whether what is on the canvas is an earlier version of the document (`view`), which the canvas says. */
+  readonly past = computed(() => this.#viewed() !== undefined);
   /** The whole of what is shown: the document, or what `view` put in its place. */
   readonly shown = computed(() => this.#viewed() ?? this.document());
   /** What the last change to the document was, in words ("Add Files", "Undo Add Files"): what a save of it is called. */
@@ -207,6 +215,9 @@ export class WorkflowStore {
     const { past, present } = this.#history();
     const { workflow, label } = edit(present);
     if (workflow === present) return;
+    // the steps that came with a shared workflow stay as they came: a change that would touch one is not made
+    // (docs/sharing.md; the step says so itself, and offers nothing that would)
+    if (!keepsImported(present, workflow)) return;
     assertValid(isWorkflow, workflow, 'workflow');
     this.lastChange = label;
     this.#history.set({

@@ -405,6 +405,21 @@ async function freePath(home: string, kind: LibraryKind, path: string): Promise<
   }
 }
 
+/**
+ * Puts a workflow that was made elsewhere (one that is imported: sharing.ts) into the library at `path`, or
+ * beside it under the first of "name (2)", … if that is taken, with a history that begins with it. Returns where it is.
+ */
+export async function addToLibrary(home: string, path: string, workflow: Workflow, label: string, now = Date.now()): Promise<string> {
+  if (isInTrash(path)) throw new LibraryError(400, "Nothing new is made in the trash: it only holds what was deleted.");
+  const free = await freePath(home, "workflow", path);
+  const { target, history, name } = place(home, "workflow", free);
+  await mkdir(dirname(target), { recursive: true });
+  const document = titled(workflow, name);
+  await saveWorkflow(target, document);
+  await usable(appendVersion(history, { document, label, time: now }));
+  return free;
+}
+
 /** Puts a workflow in the trash, with its history, under the path it has. Returns its path there. */
 export async function trashInLibrary(home: string, path: string): Promise<string> {
   if (isInTrash(path)) throw new LibraryError(400, `“${path}” is in the trash already.`);

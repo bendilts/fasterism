@@ -11,7 +11,7 @@ const addStep = (step: NewStep, at: { column: number; row: number }) => addStepO
 const made = (...edits: WorkflowEdit[]): ReadonlyWorkflow =>
   edits.reduce<ReadonlyWorkflow>((workflow, edit) => edit(workflow).workflow, emptyWorkflow());
 
-// Files (node_1, of the kind given) → Pick one frame (node_2), and Separate stars (node_3) not yet connected
+// Files (node_1, of the kind given) → Pick one frame (node_2), and Reduce stars (node_3) not yet connected
 const waiting = (kind: "linear" | "stretched" | "unknown", linear?: boolean): ReadonlyWorkflow =>
   made(
     addStep(FILES.id, { column: 0, row: 0 }),
@@ -27,19 +27,19 @@ const linearOf = (workflow: ReadonlyWorkflow, id: NodeId = "node_3"): unknown =>
   return step && step.tool !== COMPOSITE.id ? (step.params as Readonly<Record<string, unknown>>)["linear"] : undefined;
 };
 
-test("a line into Separate stars sets Linear input to what the line brings", () => {
+test("a line into Reduce stars sets Linear input to what the line brings", () => {
   const on = line(waiting("linear"));
   assert.equal(linearOf(on.workflow), true);
-  assert.equal(on.label, "Connect Pick one frame to Separate stars (Linear input on)");
+  assert.equal(on.label, "Connect Pick one frame to Reduce stars (Linear input on)");
   const off = line(waiting("stretched", true));
   assert.equal(linearOf(off.workflow), false);
-  assert.equal(off.label, "Connect Pick one frame to Separate stars (Linear input off)");
+  assert.equal(off.label, "Connect Pick one frame to Reduce stars (Linear input off)");
 });
 
 test("a setting already right, or an image of no known kind, leaves the setting as it is", () => {
   const right = line(waiting("linear", true));
   assert.equal(linearOf(right.workflow), true);
-  assert.equal(right.label, "Connect Pick one frame to Separate stars");
+  assert.equal(right.label, "Connect Pick one frame to Reduce stars");
   assert.equal(linearOf(line(waiting("unknown", true)).workflow), true);
   assert.equal(linearOf(line(waiting("unknown", false)).workflow), false);
 });
@@ -52,7 +52,7 @@ test("a change that brings an input nothing new leaves its setting as it is, wro
 });
 
 test("a line into a composite sets the setting of the step inside that it leads to", () => {
-  // a composite (node_3) holding an Input step (node_1 in there) that feeds Separate stars (node_2 in there)
+  // a composite (node_3) holding an Input step (node_1 in there) that feeds Reduce stars (node_2 in there)
   const before = made(
     addStep(FILES.id, { column: 0, row: 0 }),
     setParam("node_1", "linearity", "linear"),

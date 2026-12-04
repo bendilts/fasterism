@@ -9,7 +9,7 @@ import { StepStatuses } from '../execution/step-statuses';
 const NAMED = 3;
 
 /**
- * Shown above the canvas when the workflow open has a step that runs StarNet (the star removal, Separate stars;
+ * Shown above the canvas when the workflow open has a step that runs StarNet (the star removal, Reduce stars;
  * inside a composite too) and StarNet is not set up (GET /api/siril/starnet: the program Siril's configuration
  * names, and Siril's script StarNet.py). Large on purpose: those steps fail when they are generated, and much of
  * a workflow usually depends on them. Says how to install StarNet and to check again; Settings › Siril has the

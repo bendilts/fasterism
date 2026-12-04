@@ -2,10 +2,12 @@ import { Component, inject, input, output, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ClaudePanel } from './claude/claude-panel';
 import { SetupState } from './setup/setup-state';
+import { WorkflowSharing } from './sharing/workflow-sharing';
 
 /**
  * The hamburger menu at the end of the header: saving the selected
- * composite step for re-use (always there while a workflow is open, and disabled unless one is selected), the
+ * composite step for re-use (always there while a workflow is open, and disabled unless one is selected),
+ * sharing the open workflow as one file and importing such a file (docs/sharing.md), the
  * Claude panel (on every page: it is the app's, and stays as it is from one page to the next), and the pages
  * other than the editor.
  */
@@ -45,6 +47,22 @@ import { SetupState } from './setup/setup-state';
             Save composite for re-use
           </button>
         }
+        @if (workflowOpen()) {
+          <button
+            type="button"
+            title="Make one file of this workflow and the images its processing starts from, without your frames, for somebody else to import"
+            (click)="sharing.share()"
+          >
+            Share this workflow…
+          </button>
+        }
+        <button
+          type="button"
+          title="Add a workflow that somebody shared as a file to yours, with the images its processing starts from"
+          (click)="sharing.chooseImport()"
+        >
+          Import a shared workflow…
+        </button>
         <button
           type="button"
           class="claude"
@@ -75,6 +93,7 @@ export class MainMenu {
   readonly saveComposite = output<void>();
 
   protected readonly claude = inject(ClaudePanel);
+  protected readonly sharing = inject(WorkflowSharing);
   /** Until the app is set up, the wizard is all there is: the menu leads nowhere. */
   protected readonly setup = inject(SetupState);
 

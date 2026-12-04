@@ -34,6 +34,7 @@ import type { PictureSize, StepImages } from "@fasterism/shared/generation";
 import { measuredHealth } from "@fasterism/shared/picture/health";
 import { decodeHistogram, decodeValues, isPictureStatistics } from "@fasterism/shared/picture/values";
 import type { FileRef } from "./files.ts";
+import { importedPictures } from "./imports.ts";
 import { isBoolean, isObject, isString } from "@fasterism/shared/validator";
 import { toPosix, type ImageWorker } from "./worker.ts";
 import { hasPictureData, keepPictureData, pictureDataOptions, pictureDataPath, type PictureDataKind } from "./values.ts";
@@ -96,12 +97,16 @@ function judgementFile(root: string, id: string): string {
 
 /** Whether the image with this hash was taken to be linear when its picture was made; undefined if it has no picture (as they are made now). */
 async function judgedLinear(root: string, id: string): Promise<boolean | undefined> {
-  try {
-    const data: unknown = JSON.parse(await readFile(judgementFile(root, id), "utf8"));
-    return isJudgement(data) ? data.linear : undefined;
-  } catch {
-    return undefined;
+  // (or as the picture that came with a shared workflow says: imports.ts)
+  for (const file of [judgementFile(root, id), join(importedPictures(root), `${id}.json`)]) {
+    try {
+      const data: unknown = JSON.parse(await readFile(file, "utf8"));
+      if (isJudgement(data)) return data.linear;
+    } catch {
+      // not there
+    }
   }
+  return undefined;
 }
 
 /**
@@ -117,15 +122,19 @@ export async function stretchedPictures(root: string, images: StepImages): Promi
 /** The file of the picture with this id in the engine directory `root`, or of the bigger one of the same, if there is one. */
 export async function previewFile(root: string, id: string, large = false): Promise<string | undefined> {
   if (!isPreviewId(id)) return undefined;
-  const path = join(previewDirectory(root), large ? `${id}.large.jpg` : `${id}.jpg`);
-  return (await exists(path)) && (await exists(judgementFile(root, id))) ? path : undefined;
+  // (the engine's own, or else the one that came with a shared workflow: imports.ts)
+  for (const directory of [previewDirectory(root), importedPictures(root)]) {
+    const path = join(directory, large ? `${id}.large.jpg` : `${id}.jpg`);
+    if ((await exists(path)) && (await exists(join(directory, `${id}.json`)))) return path;
+  }
+  return undefined;
 }
 
 /** The file that says how large the image with this id is (PictureSize), if its picture is there and was made since that was kept. */
 export async function previewSizeFile(root: string, id: string): Promise<string | undefined> {
   if ((await previewFile(root, id)) === undefined) return undefined;
-  const path = sizeFile(root, id);
-  return (await exists(path)) ? path : undefined;
+  for (const path of [sizeFile(root, id), join(importedPictures(root), `${id}.size.json`)]) if (await exists(path)) return path;
+  return undefined;
 }
 
 /** The file of the real values, the histogram or the statistics kept with the picture with this id (values.ts), if the picture is there and was made since they were kept. */

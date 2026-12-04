@@ -52,7 +52,7 @@ Every generator is an ordinary step whose output is the mask.
   1, 0)` is the hard cut (Siril's `iif` chooses its first value where the condition is above 0);
   `max(0, min(1, (I1 - 0.2)*10))` ramps from black at 0.2 to white at 0.3, which is a soft edge already. The numbers come from the image: read its levels with `measure`.
 - **A stars image** from a star remover is the star mask: `out_stars` of Star removal, StarXTerminator or
-  Separate stars. Faint stars are faint in it: brighten it with a stretch or with Pixel math (`min(1,
+  Reduce stars. Faint stars are faint in it: brighten it with a stretch or with Pixel math (`min(1,
   I1*4)`), which also grows each star a little, then soften.
 
 **Softening.** A hard edge shows as an outline in the result. Gaussian blur (`tool_siril_gauss`) on the mask's

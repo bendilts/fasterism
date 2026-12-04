@@ -3,5 +3,5 @@
 import { REDUCE_STARS } from "./custom.ts";
 import { STARNET } from "./siril.ts";
 
-/** The tools that run StarNet (through Siril's script StarNet.py): the star removal, and Separate stars. */
+/** The tools that run StarNet (through Siril's script StarNet.py): the star removal, and Reduce stars. */
 export const STARNET_TOOLS: ReadonlySet<string> = new Set([STARNET.id, REDUCE_STARS.id]);

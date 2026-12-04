@@ -32,7 +32,7 @@ small ones, and takes linear and stretched images alike.
 
 ## Don't use it when
 
-- Only smaller stars are wanted: Separate stars (`tool_app_reducestars`).
+- Only smaller stars are wanted: Reduce stars (`tool_app_reducestars`).
 - Deconvolution or colour calibration is still to come: both need the stars. RC Astro's advice is
   BlurXTerminator before star removal.
 
@@ -67,8 +67,8 @@ small bright knot can go: no star remover is perfect.
 
 ## Alternatives
 
-Star removal (StarNet) (`tool_siril_starnet`): free, with an upscaling option for tight stars. Reduce star
-size uses StarNet, not this.
+Star removal (StarNet) (`tool_siril_starnet`): free, with an upscaling option for tight stars. Reduce stars
+uses StarNet, not this.
 
 ## In Fasterism
 

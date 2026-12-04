@@ -281,7 +281,9 @@ class Rebase {
       return theirs;
     }
     if (mine.tool !== base.tool || theirs.tool !== base.tool) return mine;
-    const merged: unknown = { tool: mine.tool, params: mergedRecord(base.params, mine.params, theirs.params), ...named };
+    // (what a step of a shared workflow carries of its run is nobody's to change: imported.ts)
+    const imported = theirs.tool !== COMPOSITE.id && theirs.imported !== undefined ? { imported: theirs.imported } : {};
+    const merged: unknown = { tool: mine.tool, params: mergedRecord(base.params, mine.params, theirs.params), ...named, ...imported };
     return isStepNode(merged) ? merged : mine;
   }
 

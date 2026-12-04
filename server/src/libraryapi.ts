@@ -42,6 +42,7 @@ import {
 } from "./library.ts";
 import { LiveWorkflows } from "./live.ts";
 import { loadSettings } from "./settingsfile.ts";
+import { pruneImports } from "./sharing.ts";
 
 export function checked<T>(validator: Validator<T>, body: unknown): T {
   if (!validator(body)) throw new HttpError(400, validator.getErrors(body, "request").join("; "));
@@ -132,6 +133,8 @@ export function registerLibraryRoutes(settingsPath: string): LiveWorkflows {
     const { kind, path } = checked(isDeleteRequest, body);
     await deleteFromLibrary(home, kind, path);
     live.gone(kind, path);
+    // (what came with a shared workflow goes once no workflow names it any more: docs/sharing.md)
+    if (kind === "workflow") await pruneImports(home);
     return listLibrary(home);
   });
 
@@ -152,6 +155,7 @@ export function registerLibraryRoutes(settingsPath: string): LiveWorkflows {
 
   library("POST", "/api/workflows/empty-trash", async (home): Promise<Library> => {
     for (const path of await emptyTrash(home)) live.gone("workflow", path);
+    await pruneImports(home);
     return listLibrary(home);
   });
 

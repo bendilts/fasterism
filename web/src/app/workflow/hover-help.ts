@@ -1,5 +1,6 @@
-import { Injectable, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { hideHelp } from '../help-panel';
+import { WorkflowStore } from './workflow-store';
 
 /** Where the choice is kept in the browser: one for every workflow, and across reloads. */
 const STORAGE_KEY = 'fasterism.hover-help';
@@ -21,7 +22,12 @@ function read(): boolean {
 @Injectable({ providedIn: 'root' })
 export class HoverHelp {
   readonly #on = signal(read());
-  readonly on = this.#on.asReadonly();
+  /**
+   * (always on where the document is only looked at for good, the viewer of a shared workflow: reading what a
+   * setting does is what it is there for, and it has no button to say otherwise)
+   */
+  private readonly store = inject(WorkflowStore);
+  readonly on = computed(() => this.#on() || this.store.locked());
 
   toggle(): void {
     this.set(!this.#on());

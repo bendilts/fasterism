@@ -7,13 +7,7 @@
 @if (inside) {
   <app-breadcrumb />
 }
-<div
-  class="scroller"
-  #scroller
-  [class.history]="store.readOnly()"
-  (pointerdown)="pointer.down($event)"
-  (focusin)="keys.focused($event.target)"
->
+<div class="scroller" #scroller [class.history]="store.past()" (pointerdown)="pointer.down($event)" (focusin)="keys.focused($event.target)">
   @if (file.loadError(); as problem) {
     <div class="notice" role="alert">
       <p>{{ problem }}</p>

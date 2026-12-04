@@ -109,7 +109,7 @@ test("a target that is not there is a PlanError", () => {
   assert.throws(() => planFor(sample(), []), PlanError);
 });
 
-// Files → [Block: Input → Pick → Separate stars → Output, with the picked frame's status and the starless image on display] → JPEG
+// Files → [Block: Input → Pick → Reduce stars → Output, with the picked frame's status and the starless image on display] → JPEG
 function displaying(): Workflow {
   const workflow: Workflow = {
     ...emptyWorkflow(),

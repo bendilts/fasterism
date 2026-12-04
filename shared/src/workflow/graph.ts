@@ -28,6 +28,7 @@ import {
 } from "../validator.ts";
 import { compositeErrors } from "./consistency.ts";
 import { isEdgeId, isInputPortId, isNodeId, isOutputPortId, type EdgeId, type NodeId } from "./ids.ts";
+import { isImportedStep, type ImportedStep } from "./imported.ts";
 import { isLayout, type Layout } from "./layout.ts";
 
 /** The start of an edge: an output port of a node. Port ids are names from the tool, never indices. */
@@ -51,9 +52,13 @@ export const isEdge = isObject({
 });
 export type Edge = ValidatedType<typeof isEdge>;
 
-type StepOf<T> = T extends FieldToolDefinition ? { tool: T["id"]; params: ParamsOf<T>; label?: string } : never;
+type StepOf<T> = T extends FieldToolDefinition ? { tool: T["id"]; params: ParamsOf<T>; label?: string; imported?: ImportedStep } : never;
 
-/** A step executed by a Siril or custom tool: the tool's id and a value for each of its fields. */
+/**
+ * A step executed by a Siril or custom tool: the tool's id and a value for each of its fields. `imported`: the
+ * step came with a shared workflow and is not run here; it says what its run gave where the workflow came from
+ * (imported.ts; docs/sharing.md).
+ */
 export type ToolStep = StepOf<FieldTool>;
 
 /**
@@ -120,7 +125,12 @@ export interface Graph {
 export type ReadonlyGraph = DeepReadonly<Graph>;
 export type ReadonlyStepNode = DeepReadonly<StepNode>;
 
-const isStepShape = isObject({ tool: isString, params: isRecord(isUnknown), label: isOption(isString) });
+const isStepShape = isObject({
+  tool: isString,
+  params: isRecord(isUnknown),
+  label: isOption(isString),
+  imported: isOption(isImportedStep),
+});
 
 /** The validator of each tool's settings, made when first wanted: by the tool itself, so a replaced tool gets its own. */
 const paramsValidators = new WeakMap<FieldToolDefinition, Validator<unknown>>();

@@ -22,7 +22,7 @@ First consider not stretching the stars apart at all: every stretch has Stars po
 it gives the starless image (`knowledge/workflows/narrowband.md`, "Stars back"), which needs neither this step nor
 a stretch of the stars to tune. This step is for a stars stretch that is kept on purpose.
 
-- The stars a star removal separated (`out_stars` of Separate stars or Star removal) are to be stretched by a
+- The stars a star removal separated (`out_stars` of Reduce stars or Star removal) are to be stretched by a
   step with settings of its own (a Generalised hyperbolic stretch with a symmetry point and strength, an Auto
   generalised hyperbolic stretch's `stretchFactor`): put this step between the two. How bright the stars arrive
   follows the masters they came from (the channel the others were fitted to, the stack's normalisation), and

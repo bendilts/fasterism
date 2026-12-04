@@ -115,7 +115,7 @@ it did).
 works at all. `app`: the app's own arithmetic or its own use of Siril's sequence commands. `third-party`: a
 program of another maker that must be installed beside them, which the app does without until it is: StarNet
 (free) behind `tool_siril_starnet`, and RC Astro's command line tool (paid) behind the three XTerminator
-tools. A tool of the app that only needs such a program for part of its work (Separate stars, which runs
+tools. A tool of the app that only needs such a program for part of its work (Reduce stars, which runs
 StarNet) is `app`, and its card says what it needs.
 
 `tier: short` cards keep _What it does_, _Use it when_, _Gotchas_ and _In Fasterism_. A test checks every

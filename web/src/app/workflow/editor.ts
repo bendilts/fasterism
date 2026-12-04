@@ -187,6 +187,7 @@ interface DropMark {
     '(document:pointerup)': 'pointer.up($event)',
     '(document:pointercancel)': 'pointer.cancelled($event)',
     '[class.linking]': 'linking.drag()?.dragging',
+    '[class.locked]': 'store.locked()',
     '[class.moving]': 'pointer.moving() !== undefined',
   },
 })
@@ -312,8 +313,10 @@ export class EditorPage {
     const layout = this.canvas.layout();
     const routing = this.canvas.routing();
     const reach = this.view.reach();
-    const columns = Math.max(layout.columns.length + 1, reach.columns);
-    const rows = Math.max(layout.rows.length + 1, reach.rows);
+    // (where the document is only looked at for good there is the workflow and no more: CanvasView.bare)
+    const bare = this.store.locked();
+    const columns = bare ? Math.max(1, layout.columns.length) : Math.max(layout.columns.length + 1, reach.columns);
+    const rows = bare ? Math.max(1, layout.rows.length) : Math.max(layout.rows.length + 1, reach.rows);
     const places = this.canvas.places();
     const frames = this.canvas.frames();
     const edges = this.lines.frameEdges();
@@ -356,6 +359,14 @@ export class EditorPage {
   });
 
   constructor() {
+    // Where the document is only looked at for good (the viewer of a shared workflow) the canvas is the workflow
+    // alone, and each level of it is first shown with its whole height in the window: nothing scrolls up and
+    // down until whoever looks zooms in (CanvasView.fitHeight, which follows what it measures).
+    effect(() => {
+      const locked = this.store.locked();
+      this.view.bare.set(locked);
+      if (locked && !this.file.loading()) this.view.fitHeight(`${this.file.path() ?? ''}:${this.store.level()}`);
+    });
     // (they change only on the settings page, which is another page than this one)
     apiGet(isSettings, '/api/settings').then(
       (settings) => {

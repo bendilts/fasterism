@@ -3,7 +3,7 @@
 // tests, on a port of their own).
 import type { IncomingMessage, RequestListener, ServerResponse } from "node:http";
 import type { Duplex } from "node:stream";
-import { handleApi, handleFile, handleStream, refusal, socketHandler } from "./api.ts";
+import { handleApi, handleFile, handleRaw, handleStream, refusal, socketHandler } from "./api.ts";
 import { serveStatic } from "./static.ts";
 import { acceptWebSocket } from "./websocket.ts";
 
@@ -28,7 +28,7 @@ async function answer(req: IncomingMessage, res: ServerResponse, { webDir, loopb
     return;
   }
   if (url.pathname === "/api" || url.pathname.startsWith("/api/")) {
-    if (handleStream(req, res, url) || (await handleFile(req, res, url))) return;
+    if (handleStream(req, res, url) || (await handleFile(req, res, url)) || (await handleRaw(req, res, url))) return;
     const { status, payload } = await handleApi(req, url);
     res.writeHead(status, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
     res.end(JSON.stringify(payload));

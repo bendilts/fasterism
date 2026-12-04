@@ -33,7 +33,7 @@ built by "Start from your frames" ([starting.md](starting.md)) is:
   another maker's program, a composite of the user's), as the last run said: its picture had to be stretched
   for the screen (`StepRecord.stretched`);
 - **the colour**: the linear image that goes into the stretch, before a star removal on the way (StarNet,
-  Separate stars, StarXTerminator);
+  Reduce stars, StarXTerminator);
 - **the masters**: what goes into a Channel combination, or for an image of one channel that linear image;
 - **the final image**: what goes into each JPEG.
 

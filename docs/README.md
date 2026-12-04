@@ -35,7 +35,7 @@ Other commands: `npm test` (shared and server: `node --test`; web: vitest), `npm
 packages, the web app's templates and specs included), `npm run lint` (ESLint; no explicit `any`),
 `npm run format` (Prettier; `format:check` only looks), `npm run build && npm start` (production build, server
 compiled to `server/dist`, shared to `shared/dist`), `npm run workflow` (the assistant's command:
-[assistant.md](assistant.md)), `npm run test:gpu` (the web app's specs of its WebGPU arithmetic, in a headless
+[assistant.md](assistant.md)), `npm run build:viewer -w web` (the read-only editor the website shows shared workflows with: [sharing.md](sharing.md), "The viewer"), `npm run test:gpu` (the web app's specs of its WebGPU arithmetic, in a headless
 Chrome). The tests need neither Siril nor Python: those of the engine run a stand-in for the worker
 (`server/test/fake-worker.mjs`), and what the worker's Python does is not under `npm test`.
 
@@ -57,6 +57,7 @@ without a build step. In dev the browser does not reload by itself after a rebui
 | [workflow-files.md](workflow-files.md) | The library of workflows on disk, the start page, saving, the trash, history, several editors at once, rebasing, live updates |
 | [starting.md](starting.md) | Start from your frames: the scan of a folder of lights, the choices, the plan, and the workflow built of it |
 | [checks.md](checks.md) | Checks: what a generated workflow gave measured phase by phase, the stretch guess, noise stars, and the fixes offered |
+| [sharing.md](sharing.md) | Sharing a workflow as one file without its frames, importing one, and the steps that came with one: kept as they were run, never run again, not to be changed; files fetched when they are needed; the viewer, the read-only build of the editor that fasterism.com shows workflows with |
 | [composites.md](composites.md) | Saved composites: the library of composites and how one is reused |
 | [assistant.md](assistant.md) | AI assistants on the same workflows (`npm run workflow`), the knowledge base and the skill, and the Claude panel |
 | [editor.md](editor.md) | The editor: a step on screen, the steps with editors of their own and their live pictures, selecting, copying, moving, lines, the keyboard |

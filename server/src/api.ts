@@ -106,6 +106,38 @@ export function sendFile(res: ServerResponse, path: string, headers: OutgoingHtt
   });
 }
 
+/**
+ * A route that reads its request and writes its answer itself: for what is too big to be held as JSON, a file
+ * that is sent in or made as it is sent out (a shared workflow: shareapi.ts). What the handler throws before
+ * it has begun its answer is answered as any route's is.
+ */
+export type RawHandler = (req: IncomingMessage, res: ServerResponse, url: URL) => Promise<void>;
+
+const rawRoutes = new Map<string, RawHandler>();
+
+export function rawRoute(method: string, path: string, handler: RawHandler): void {
+  rawRoutes.set(`${method} ${path}`, handler);
+}
+
+/** Serves a raw route. False if `url` is not one. */
+export async function handleRaw(req: IncomingMessage, res: ServerResponse, url: URL): Promise<boolean> {
+  const handler = rawRoutes.get(`${req.method ?? "GET"} ${url.pathname}`);
+  if (!handler) return false;
+  try {
+    await handler(req, res, url);
+  } catch (err) {
+    if (res.headersSent) {
+      res.destroy(); // half an answer cannot be taken back: whoever reads it sees that it broke off
+      return true;
+    }
+    const known = err instanceof HttpError;
+    if (!known) console.error(err);
+    res.writeHead(known ? err.status : 500, { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" });
+    res.end(JSON.stringify({ error: err instanceof Error ? err.message : String(err) }));
+  }
+  return true;
+}
+
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "[::1]"]);
 
 /**

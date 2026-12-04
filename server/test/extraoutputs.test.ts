@@ -246,12 +246,7 @@ test("a line from an output that is made for a line makes the step another step:
 
 test("what a step makes on every run is there whoever reads it: a line from it leaves the step what it was, and cached", async (t) => {
   for (const [what, remover, op, ports] of [
-    [
-      "the starless image and the stars of Separate stars",
-      "tool_app_reducestars",
-      "reducestars",
-      ["out_image", "out_starless", "out_stars"],
-    ],
+    ["the starless image and the stars of Reduce stars", "tool_app_reducestars", "reducestars", ["out_image", "out_starless", "out_stars"]],
   ] as const) {
     const edits = removing(remover);
     const plain = build(edits);

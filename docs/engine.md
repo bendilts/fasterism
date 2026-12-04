@@ -56,6 +56,9 @@ The principles it is built on:
   and an entry used in the last ten minutes is never touched; the compactor ("Compact image files" below) waits
   for it, and it for a batch of the compactor at work. Files steps are never cached: the folder is read
   every time.
+- **A step that came with a shared workflow** (`imports.ts`; [sharing.md](sharing.md)) is not run and has no
+  cache entry: it gives the files that came with it, kept in `<home directory>/.fasterism/imports/`, which
+  neither the cleanup nor "Clear cache" touches.
 - **Steps at once** (`limiter.ts`, `WorkerPool` in `worker.ts`, the setting `siril.parallel`: 1 unless
   changed, at most 8). A plan is not done in the order it lists its steps: each step starts once the steps it
   reads are done (`runPlan`), so the channels of an image go side by side. A step found cached takes nothing;
@@ -83,7 +86,7 @@ The principles it is built on:
   fewer than two; `environment.ts`), and the worker's own operations that do the frames of a set side by side
   take no more processes than that. With one step at a time Siril takes every core.
 - **One at a time on the graphics processor** (`gpu.ts`). RC Astro's three tools and StarNet (the star removal,
-  which runs it through Siril's script StarNet.py, and Separate stars, which runs it the same way) run a neural network on the graphics
+  which runs it through Siril's script StarNet.py, and Reduce stars, which runs it the same way) run a neural network on the graphics
   processor over the whole image, and two of them at once compete for its memory where each alone is done in
   seconds. So whatever the number of steps at once, one of these runs at a time. A step of one of them asks
   for its slot as of that kind (`exclusive` of `StepLimiter.acquire`): while another of them has a slot it is
@@ -122,7 +125,7 @@ The principles it is built on:
   `ops_picture.py` with `pictures.py` (pictures, values, histogram, statistics, the pixels of a region),
   `ops_realpreview.py` (a real preview), `ops_tools.py` (Auto crop, the two masks, Blend
   images), `ops_background.py` and `ops_survey.py` (Background model, Survey gradient), `ops_linearfit.py`
-  (Linear fit, Background neutralization), `ops_stars.py` (Separate stars, Measure PSF, the frame with the most stars),
+  (Linear fit, Background neutralization), `ops_stars.py` (Reduce stars, Measure PSF, the frame with the most stars),
   `ops_export.py` (JPEG, TIFF), `ops_external.py` (RC Astro's tools) and `ops_cache.py` (`compactFiles`, the
   compressing of the cache's images: "Compact image files" below). A job writes its images plain, whatever the
   settings say.
@@ -437,7 +440,7 @@ The principles it is built on:
 - **Extra outputs** (`shared/src/tool/outputs.ts`): what else a step makes that is worth having leaves on an
   output port of its own: the stars of StarXTerminator and of the star removal (`out_stars`, and its stars to
   screen, `out_stars_screen`), a stack's
-  two rejection maps, the starless image and the stars of Separate stars. The table says of each whether it
+  two rejection maps, the starless image and the stars of Reduce stars. The table says of each whether it
   is made on every run (`made: "always"`: what the tool makes anyway) or only while a line leaves the port
   (`"read"`: `FlatStep.read` lists the ports a line leaves, to anything), since each costs time and a file of
   the image's size: the runner of Stack sends the ports that are read and the worker asks Siril for its

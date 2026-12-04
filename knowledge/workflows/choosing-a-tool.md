@@ -80,7 +80,7 @@ is what `add` takes. Order is in `processing-order`.
   stars.
 - Recombining: Blend images (`tool_app_blend`), "Screen" for stretched layers, or "Weighted sum" with weights
   1 and 1, `normalize` off, to add subtracted stars back exactly.
-- Reduction: Separate stars (`tool_app_reducestars`), which needs StarNet.
+- Reduction: Reduce stars (`tool_app_reducestars`), which needs StarNet.
 - Misshapen stars: BlurXTerminator `correct_only`; beyond repair, Synthetic stars.
 - Avoid star removal after an arcsinh or a hard hyperbolic stretch.
 

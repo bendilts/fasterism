@@ -1,12 +1,13 @@
 {
   "name": "@fasterism/web",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "scripts": {
     "ng": "ng",
     "build": "ng build",
     "test": "ng test",
     "typecheck": "ngc -p tsconfig.app.json --noEmit && ngc -p tsconfig.spec.json --noEmit",
-    "test:gpu": "CHROME_BIN=\"${CHROME_BIN:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}\" ng test --watch=false --browsers=ChromiumHeadless --include=\"**/*.gpu-spec.ts\" --runner-config=vitest-gpu.config.mts"
+    "test:gpu": "CHROME_BIN=\"${CHROME_BIN:-/Applications/Google Chrome.app/Contents/MacOS/Google Chrome}\" ng test --watch=false --browsers=ChromiumHeadless --include=\"**/*.gpu-spec.ts\" --runner-config=vitest-gpu.config.mts",
+    "build:viewer": "ng build --configuration production,viewer"
   },
   "private": true,
   "dependencies": {

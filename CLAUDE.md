@@ -19,6 +19,14 @@ documents).
   (`knowledge/README.md`), and the `fasterism-workflows` skill in `.claude/skills/` is how an assistant
   works on a user's workflows. Neither may mention this machine's own files or workflows: both are distributed.
 
+- **The website shows workflows with this app's own editor** (`docs/sharing.md`, "The viewer"): fasterism.com
+  hands out a read-only build of the editor, made from this repository and committed there. So a change here to
+  a tool, a step's body, the workflow's form or anything else the editor draws is not finished until the viewer
+  is built again and the site released with it: in `../fasterism.com`, `npm run viewer` (it builds this
+  repository's `npm run build:viewer -w web` and copies it into `web/public/viewer/`), commit that, and deploy
+  the site. Without it the site shows shared workflows with an old editor, and one made by a newer app may not
+  be read at all. Say so when such a change is done, and do it when asked to commit or release.
+
 Checks before calling a change done: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`.
 The tools are all compiled in (`shared/src/tool/`), so the tests are the same on every machine, and they need
 neither Siril nor Python: those of the engine run a stand-in for the worker. What the worker's Python does

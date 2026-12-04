@@ -1,5 +1,5 @@
 // Help shared by the steps that take the stars out of an image (Star removal (StarNet), StarXTerminator,
-// Separate stars): how the stars that come out are put back.
+// Reduce stars): how the stars that come out are put back.
 
 /** Putting back stars that are the image minus its starless version. */
 export const ADD_STARS_BACK =

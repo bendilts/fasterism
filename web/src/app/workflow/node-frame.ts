@@ -26,6 +26,7 @@ import type { StepPorts } from '@fasterism/shared/workflow/ports';
 import { spanHeight } from '@fasterism/shared/workflow/span';
 import { Generations } from '../execution/generations';
 import { StatusDot } from '../execution/status-dot';
+import { COMPOSITE } from '@fasterism/shared/tool/custom';
 import { StepStatuses } from '../execution/step-statuses';
 import { LINEAR_HINT, PictureModal } from '../modal/picture-modal';
 import { EASE_OUT, MOTION_MS, motionAllowed } from '../motion';
@@ -84,6 +85,7 @@ import { WorkflowStore } from './workflow-store';
     '[attr.tabindex]': 'tabStop() ? 0 : -1',
     '[attr.aria-label]': 'label()',
     '[class.expanded]': 'expanded()',
+    '[class.imported]': 'imported()',
     '(keydown.f2)': 'rename($event)',
   },
 })
@@ -405,6 +407,17 @@ export class NodeFrame {
   });
 
   /** What to show; undefined in the instant between the step's removal and this component's. */
+  /**
+   * The step came with a shared workflow (docs/sharing.md): it shows what it gave where the workflow was made,
+   * is never run here, and is not to be changed. A composite is one when everything inside it is.
+   */
+  protected readonly imported = computed(() => this.statuses.imported(this.store.pathTo(this.nodeId())));
+  /** Whether the step is a composite: one that is still opened where it takes no change. */
+  protected readonly composite = computed(() => this.step()?.tool === COMPOSITE.id);
+  /** Why it takes no change, said on the step: brief, and what whoever imported it wants to know. */
+  protected readonly importedHint =
+    'Shared step: it came with this imported workflow as its author ran it. The original frames are not here, so it cannot be changed or run again. Everything after the masters can.';
+
   protected readonly view = computed(() => {
     const id = this.nodeId();
     const step = this.step();

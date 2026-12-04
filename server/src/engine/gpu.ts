@@ -8,7 +8,7 @@
 // A tool is listed here when it is known or believed to do so.
 import type { WorkerJob } from "./worker.ts";
 
-/** The tools of which one runs at a time: the star removal (StarNet through Siril's script StarNet.py), Separate stars (which runs it the same way) and RC Astro's three. */
+/** The tools of which one runs at a time: the star removal (StarNet through Siril's script StarNet.py), Reduce stars (which runs it the same way) and RC Astro's three. */
 const HEAVY_GPU_TOOLS: ReadonlySet<string> = new Set([
   "tool_siril_starnet",
   "tool_app_reducestars",

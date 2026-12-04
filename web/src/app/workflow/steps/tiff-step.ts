@@ -36,7 +36,7 @@ import { StepBody, type StepFor } from '../step-body';
     <app-field name="bits" [field]="fields.bits" [value]="params.bits" (commit)="setParam('bits', $event)" />
     @if (url(); as href) {
       <a class="download" [href]="href" [download]="fileName()" draggable="false">Download</a>
-    } @else {
+    } @else if (!store.locked()) {
       <button type="button" class="download" disabled title="Generate this step to have a TIFF to download">Download</button>
     }
   `,

@@ -12,7 +12,7 @@ const place = (step: NewStep, column: number) => addStep(step, { column, row: 0 
 
 const MISSING: StarnetStatus = {
   ok: false,
-  detail: "Not set up: star removal and Separate stars need StarNet's command line program",
+  detail: "Not set up: star removal and Reduce stars need StarNet's command line program",
   link: { label: "StarNet's command line program (free)", url: 'https://www.starnetastro.com/cli-tools/starnet/' },
 };
 const THERE: StarnetStatus = { ok: true, detail: 'StarNet 2.6.2 at /opt/starnet/starnet2', link: null };
@@ -67,7 +67,7 @@ describe('the notice when a workflow needs StarNet and it is not set up', () => 
     const text = notice?.textContent ?? '';
     expect(text).toContain('This workflow needs StarNet, and it is not set up.');
     expect(text).toContain('“Star removal (StarNet)”');
-    expect(text).toContain('“Separate stars”');
+    expect(text).toContain('“Reduce stars”');
     expect(text).toContain('Settings › Siril');
     expect(text).toContain(MISSING.detail);
     const download = notice?.querySelector<HTMLAnchorElement>('a[target="_blank"]');

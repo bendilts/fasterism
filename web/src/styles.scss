@@ -303,3 +303,12 @@ app-root > .body {
     animation: motion-follow-back var(--motion) var(--ease-in);
   }
 }
+
+/*
+ * In the viewer of a shared workflow (the editor with its document locked: docs/sharing.md, "The viewer") a step
+ * takes no pointer, as wherever a workflow is only looked at; but what has help says it there, where reading
+ * what a setting does is the point: the names of the settings and of the tools take the pointer for that alone.
+ */
+app-editor.locked .has-help {
+  pointer-events: auto;
+}

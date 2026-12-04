@@ -71,6 +71,9 @@ export class CanvasMemory {
    */
   restore(): boolean {
     this.ready = true;
+    // (a document that is only looked at for good, the viewer of a shared workflow, is shown from its start each
+    // time: whatever was looked at there last was another workflow as likely as not)
+    if (this.store.locked()) return false;
     const path = this.file.path();
     const remembered = path === undefined ? undefined : read(path);
     if (!remembered) return false;

@@ -579,8 +579,8 @@ export const REDUCE_STARS = defineTool({
   id: "tool_app_reducestars",
   kind: "custom",
   version: 1,
-  name: "Separate stars",
-  categories: ["Masks"],
+  name: "Reduce stars",
+  categories: ["Stars"],
   inputs: [{ id: "in_image", label: "Image", kind: "file", mappable: true }],
   outputs: [
     { id: "out_image", label: "Image", kind: "file" },

@@ -44,7 +44,7 @@ Fasterism does not replace Siril: it drives it. Siril is free, and you install i
 
 ## Status
 
-Fasterism is young (version 0.0.1). It is developed and tested on macOS with Siril 1.4.4. Windows and
+Fasterism is young (version 0.1.0). It is developed and tested on macOS with Siril 1.4.4. Windows and
 Linux are supported by the code and checked by automated tests, but have not yet been used for real image
 processing. Reports of what works and what does not are very welcome.
 
@@ -71,7 +71,7 @@ Strongly recommended:
 - **[StarNet](https://www.starnetastro.com/cli-tools/starnet/)'s command line program** (free). It separates
   the stars from the rest of an image, and Siril has no way of its own to do that. Fasterism counts on it in
   many places: the workflows that "Start from your frames" builds, the standard workflows and the help all
-  assume you can take the stars out and put them back (star removal, Separate stars, Reduce star size).
+  assume you can take the stars out and put them back (star removal, Reduce stars).
   Without it, those steps stop and say why. Siril runs it, so Siril has to know where it is: set it in
   Siril's preferences, or have `starnet2` on your PATH.
 

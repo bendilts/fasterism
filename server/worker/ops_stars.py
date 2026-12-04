@@ -1,7 +1,7 @@
-"""The app's own tools that go by the stars of an image (shared/src/tool/custom.ts): Separate stars, Measure
+"""The app's own tools that go by the stars of an image (shared/src/tool/custom.ts): Reduce stars, Measure
 PSF, and the frame with the most stars for Pick one frame.
 
-The stars are found with sep (the detection of SExtractor); the starless image Separate stars needs comes
+The stars are found with sep (the detection of SExtractor); the starless image Reduce stars needs comes
 from StarNet, through StarNet.py (StarNet's authors' script for Siril), which Siril runs. The arithmetic is done on the samples as they are stored (32 bits), in double
 precision, and every image made on the way is held within black and white and stored in 32 bits again.
 """
@@ -310,7 +310,7 @@ def measurepsf(context):
     context.results = psf_results(summary)
 
 
-# ---- Separate stars ----
+# ---- Reduce stars ----
 #
 # StarNet splits the image into a starless one and its stars; every star is then narrowed about its own peak (the
 # brightest value within the star radius: a dilation of the star layer), which for a Gaussian profile multiplies
@@ -339,7 +339,7 @@ def starless_of(context, path, header):
     try:
         pyscripts.check(said, [(script, work)])
     except JobError as error:
-        raise JobError(f"Separate stars needs StarNet: {error}") from error
+        raise JobError(f"Reduce stars needs StarNet: {error}") from error
     made = os.path.join(work, "starless.fit")
     if not os.path.exists(made):
         raise JobError("Siril ended without the starless image")

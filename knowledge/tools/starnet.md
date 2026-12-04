@@ -35,7 +35,7 @@ each channel apart) and undoes the stretch on what comes back.
 
 ## Don't use it when
 
-- Only smaller stars are wanted: Separate stars (`tool_app_reducestars`) does the split, the shrinking and
+- Only smaller stars are wanted: Reduce stars (`tool_app_reducestars`) does the split, the shrinking and
   the recombination in one step.
 - Channels are still separate and could be combined first: star removers do better on the colour image.
 

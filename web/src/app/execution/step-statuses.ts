@@ -11,6 +11,7 @@ import {
   type SettingNote,
 } from '@fasterism/shared/execution/linearity';
 import { arrivingAt, flatten, shownOn, sourcesBehind, stepsBehind, type Shown } from '@fasterism/shared/execution/plan';
+import { importedRecord } from '@fasterism/shared/execution/sharing';
 import { attemptWarnings, type AttemptWarning } from '@fasterism/shared/execution/warnings';
 import { besideTheImage } from '@fasterism/shared/workflow/carried';
 import { starWarnings } from '@fasterism/shared/execution/stars';
@@ -202,6 +203,45 @@ export class StepStatuses {
   /** The settings that say the other kind of image arrives than does (the star removal's “Linear image”). */
   private readonly notes = computed(() => settingNotes(this.flat().steps, this.kinds()));
 
+  /**
+   * The last attempt at each fingerprint as it counts: what the server knows, and of a step that came with a
+   * shared workflow what the step says of its run where it was made, which is never run here (docs/sharing.md).
+   */
+  private readonly records = computed((): ReadonlyMap<string, StepRecord> => {
+    const { steps, prints } = this.flat();
+    let records: Map<string, StepRecord> | undefined;
+    for (const [id, step] of steps) {
+      if (step.node.imported === undefined) continue;
+      records ??= new Map(this.#records());
+      records.set(prints.get(id) ?? '', importedRecord(step.node.imported));
+    }
+    return records ?? this.#records();
+  });
+
+  /** Whether a step of what is shown, named by its path, came with a shared workflow: it, or all that it stands for. */
+  imported(path: readonly NodeId[]): boolean {
+    // (where the whole document is only looked at, the viewer, no step is told from another by it)
+    if (this.store.locked()) return false;
+    const { steps } = this.flat();
+    try {
+      const { wanted } = stepsBehind(this.store.shown(), path, steps);
+      return wanted.length > 0 && wanted.every((id) => steps.get(id)?.node.imported !== undefined);
+    } catch {
+      return false;
+    }
+  }
+
+  /** Whether a step of what is shown, named by its path, is or holds a step that came with a shared workflow: what sets it would change one. */
+  holdsImported(path: readonly NodeId[]): boolean {
+    if (this.store.locked()) return false;
+    const { steps } = this.flat();
+    try {
+      return stepsBehind(this.store.shown(), path, steps).wanted.some((id) => steps.get(id)?.node.imported !== undefined);
+    } catch {
+      return false;
+    }
+  }
+
   /** By the id of the flat step. */
   private readonly byStep = computed((): ReadonlyMap<string, FlatStatus> => {
     const active = new Map<string, 'working' | 'queued'>();
@@ -212,11 +252,14 @@ export class StepStatuses {
         else if (step.status === 'pending' && !active.has(step.fingerprint)) active.set(step.fingerprint, 'queued');
       }
     }
-    const records = this.#records();
+    const records = this.records();
     const statuses = new Map<string, FlatStatus>();
+    const { steps } = this.flat();
     for (const [id, print] of this.flat().prints) {
       const record = records.get(print);
-      const doing = active.get(print);
+      // (a step that came with a shared workflow is done, and a generation only passes it by)
+      // (but for the moment it fetches a file that did not come with the workflow, which it says)
+      const doing = steps.get(id)?.node.imported === undefined || active.get(print) === 'working' ? active.get(print) : undefined;
       if (doing) statuses.set(id, { status: doing, message: null });
       else if (record) statuses.set(id, { status: record.status === 'cached' ? 'completed' : record.status, message: record.message });
       else statuses.set(id, STALE);
@@ -232,7 +275,7 @@ export class StepStatuses {
   readonly forChecks = computed(() => ({ steps: this.flat().steps, kinds: this.kinds(), attempts: this.attempts() }));
 
   private readonly attempts = computed((): ReadonlyMap<string, StepRecord> => {
-    const records = this.#records();
+    const records = this.records();
     const attempts = new Map<string, StepRecord>();
     for (const [id, print] of this.flat().prints) {
       const record = records.get(print);

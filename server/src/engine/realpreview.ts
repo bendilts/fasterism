@@ -50,6 +50,7 @@ import {
 import { isArray, isBoolean, isNullable, isNumber, isObject, isOption, isString, type ValidatedType } from "@fasterism/shared/validator";
 import { ENGINE_DIRECTORY, ENGINE_VERSION, outputFiles, type Environment } from "./engine.ts";
 import { canonical, fileIndex, readKeywords, sha256, uniqueByHash, type FileIndex, type FileRef, type Keywords } from "./files.ts";
+import { ImportMissing, importedOutputs } from "./imports.ts";
 import { WorkerError, type WorkerJob } from "./worker.ts";
 import { jobName, maskJob } from "./runners.ts";
 
@@ -515,7 +516,7 @@ async function judgedLinear(root: string, hash: string): Promise<boolean | undef
  * of its last attempt as it is now. A step that is never cached (Files reads its folder every time) is read
  * here, in Node.
  */
-class Arriving {
+export class Arriving {
   readonly #steps: ReadonlyMap<string, FlatStep>;
   readonly #prints: ReadonlyMap<string, string>;
   readonly #env: Environment;
@@ -543,6 +544,11 @@ class Arriving {
     return uniqueByHash((await Promise.all(sources.map((source) => this.#from(source.step, source.port)))).flat());
   }
 
+  /** The files an output of a step gave, as they travel along a line. */
+  gave(step: string, port: string): Promise<readonly FileRef[]> {
+    return this.#from(step, port);
+  }
+
   /** Keeps the hashes worked out for a step that was read here. */
   flush(): Promise<void> {
     return this.#index.flush();
@@ -565,6 +571,15 @@ class Arriving {
       409,
       `“${step.label}” has not been generated as it is now: generate what this step reads, then preview it`,
     );
+    // (a step that came with a shared workflow gives what came with it: imports.ts)
+    if (step.node.imported !== undefined) {
+      try {
+        return (await importedOutputs(this.#root, step, this.#index))[port] ?? [];
+      } catch (err) {
+        if (err instanceof ImportMissing) throw new PreviewError(409, err.message);
+        throw err;
+      }
+    }
     const print = this.#prints.get(id) ?? "";
     const record = (await this.#statuses.lookup([print]))[print];
     if (record?.status === "skipped") return [];

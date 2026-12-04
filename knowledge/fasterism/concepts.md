@@ -41,7 +41,7 @@ and settings:
 - The composite, `tool_app_composite`: a step holding a sub-workflow; see `standard-workflows`.
 
 Every tool is part of the app: nothing is imported and nothing can be missing from the toolbox. A tool that
-needs a program of another maker (StarNet for Star removal and Separate stars; RC Astro's command line tool
+needs a program of another maker (StarNet for Star removal and Reduce stars; RC Astro's command line tool
 for the three XTerminator steps) is always there and fails when run, with a message that says what to install,
 if that program is not. Settings › Siril, "Check", lists what was found.
 
@@ -64,7 +64,7 @@ A port carries one file (`file`) or a set of files (`fileset`).
   subframes (`in_frames` to `out_files`) and Stack (`in_frames` to `out_image`).
 - **A step over a set.** The image input of nearly every tool that works on one image is _mappable_
   (`file|fileset mappable` in `tool`): every Siril tool with an `in_image`, and of the app's tools
-  Curves, Pixel math, Lightness mask, Background mask, Separate stars, Measure PSF, the
+  Curves, Pixel math, Lightness mask, Background mask, Reduce stars, Measure PSF, the
   three RC Astro tools, JPEG and TIFF. One line carrying one file is one file; anything more (two files on two
   lines, a file and a set) is a set of all that arrives. Given a set, the step is run on each frame with the
   same settings and the same mask, reference and other second images, and every output of it gives a set, one
@@ -82,7 +82,7 @@ A port carries one file (`file`) or a set of files (`fileset`).
   must be the image's size.
 - **Extra outputs.** The rejection maps of Stack and the stars of StarXTerminator are made only while a line
   leaves their port, so connecting one runs the step once more, after which both versions are cached. The
-  stars of Star removal and the starless and stars images of Separate stars are made on every run. A stars
+  stars of Star removal and the starless and stars images of Reduce stars are made on every run. A stars
   image is of the kind of the image it came from (linear or stretched); a rejection map is of no kind.
 - No loops. A set has no order and no duplicates (files are sorted by content).
 
@@ -105,12 +105,12 @@ counts as unconnected, which is how one block serves sessions with and without f
   saved. Where Siril cannot do what the settings ask, the step fails before anything runs, with a message that
   says what to change.
 - Calibrate, Register and Stack run Siril's sequence commands on a sequence the app builds from the set.
-- Sky matching, Select subframes, Auto crop, the masks, Blend images, Separate stars and Measure PSF are
+- Sky matching, Select subframes, Auto crop, the masks, Blend images, Reduce stars and Measure PSF are
   the app's own arithmetic. Pixel math is Siril's own `pm`, whose live picture works the
   expression out as Siril does, and so is Curves: Siril's Curves dialog has no command, so its curve is
   written out as one `pm` expression.
 - BlurXTerminator, NoiseXTerminator and StarXTerminator run RC Astro's command line tool. Star removal runs
-  StarNet through StarNet.py, the script StarNet's authors keep for Siril; so does Separate stars.
+  StarNet through StarNet.py, the script StarNet's authors keep for Siril; so does Reduce stars.
 
 Images travel between steps as 32-bit FITS files with values from 0 to 1; inputs are never modified. The app
 runs Siril with a configuration file of its own, `siril.ini` beside the app's settings file, which starts as a
@@ -121,7 +121,7 @@ Siril is started and taken over where the copy names none, so those set up in Si
 else is. The user's own Siril is never touched.
 
 As many steps run at once as "Steps at once" says (Settings › Siril; 1 unless raised), each with a Siril of
-its own. The tools that take the graphics processor for themselves (Star removal, Separate stars, the three
+its own. The tools that take the graphics processor for themselves (Star removal, Reduce stars, the three
 RC Astro tools) run one at a time whatever that says.
 
 ## Generating, caching, history
@@ -164,7 +164,7 @@ Measure PSF and Background mask; known-linear into Saturation, Unsharp mask and 
 sharpening. The line is drawn in the warning colour, `show` and `apply` list it as `WARNING`, and nothing is
 stopped.
 
-**Settings that follow the line**: `stretch` of Star removal and `linear` of Separate stars must be on for a
+**Settings that follow the line**: `stretch` of Star removal and `linear` of Reduce stars must be on for a
 linear image and off for a stretched one; `unscreen` of StarXTerminator must be off for a linear one. Where
 what arrives is known and the setting says the other, the step says so with a button that sets it (`show`:
 `SETTING`); it is never changed by itself. Unknown always passes: there the assistant keeps track.

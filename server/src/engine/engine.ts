@@ -43,6 +43,7 @@ import { writeFileAtomic } from "../atomicwrite.ts";
 import { touchEntry } from "./cachegc.ts";
 import { canonical, fileIndex, sha256, uniqueByHash, type FileIndex, type FileRef } from "./files.ts";
 import { GPU, heavyGpuTool } from "./gpu.ts";
+import { importedOutputs } from "./imports.ts";
 import { StepLimiter } from "./limiter.ts";
 import type { ImageWorker, WorkerJob } from "./worker.ts";
 import { linearities, linearityIssues, pictureKindOn } from "@fasterism/shared/execution/linearity";
@@ -211,6 +212,9 @@ interface Outcome {
   readonly results?: StepResults;
   /** The outputs id (outputsId), if the cache has a record of this. */
   readonly kept?: string;
+  /** Of a step that came with a shared workflow: how many files it gave where it was run, and the pictures of those. */
+  readonly counts?: StepCounts;
+  readonly images?: StepImages;
 }
 
 /** What the engine remembers the header keywords of as soon as a step gives it (FileIndex.keywords): a Write-up reads them of steps whose files may since have been let go. */
@@ -384,6 +388,18 @@ export async function outputFiles(root: string, id: string, port: string): Promi
 }
 
 /**
+ * All that the step with these outputs (outputsId) gave on an output port, in the engine directory `root`, whether
+ * the files are still there or the cache has let go of them: their names and hashes. Undefined if there is no
+ * such record (any more), or the step has no such output.
+ */
+export async function recordedFiles(root: string, id: string, port: string): Promise<readonly FileRef[] | undefined> {
+  const key = cacheKeyOf(id);
+  if (key === undefined) return undefined;
+  const record = (await readRecord(join(root, "cache", key)))?.record;
+  return record && Object.hasOwn(record.outputs, port) ? record.outputs[port] : undefined;
+}
+
+/**
  * A file with this content hash among everything the cache holds, if any: for an image known only by its hash
  * (the id of its picture) whose picture has no source noted (previews.ts pictureSource). Reads every record,
  * so it is for the rare case.
@@ -452,6 +468,20 @@ async function runStep(
   whole: boolean,
   remade = false,
 ): Promise<Outcome> {
+  // A step that came with a shared workflow is not run, whatever arrives: it gives the files that came with it,
+  // and says what its run gave where the workflow was made (docs/sharing.md).
+  const imported = step.node.imported;
+  if (imported !== undefined) {
+    return {
+      status: imported.status === "skipped" ? "skipped" : "cached",
+      outputs: await importedOutputs(shared.root, step, shared.index, shared.signal, true, shared.progress),
+      message: imported.message,
+      // (sound: a copy of what the document holds, which nobody changes, as what the engine hands on)
+      ...(imported.results === undefined ? {} : { results: structuredClone(imported.results) as StepResults }),
+      counts: imported.counts,
+      images: imported.images ?? {},
+    };
+  }
   const inputs: Record<string, FileRef[]> = {};
   for (const port of step.tool.inputs) {
     const arriving = arrivingOn(step, port.id, results);
@@ -533,8 +563,12 @@ async function runStep(
   // cached as a whole after all: a step that gives files another one wrote, as Pick one frame does).
   const missing = await sourcesMissing(step, inputs, results);
   if (missing.length > 0) {
-    if (remade)
-      throw new Error(`What arrives here could not be made again (${missing.map((id) => shared.steps.get(id)?.label ?? id).join(", ")})`);
+    if (remade) {
+      const names = missing.map((id) => shared.steps.get(id)?.label ?? id).join(", ");
+      if (missing.every((id) => shared.steps.get(id)?.node.imported !== undefined))
+        throw new Error(`What arrives here did not come with this workflow, which was shared without its frames (${names})`);
+      throw new Error(`What arrives here could not be made again (${names})`);
+    }
     for (const id of missing) await shared.remake(id);
     return runStep(step, results, shared, at, whole, true);
   }
@@ -693,7 +727,7 @@ export async function runPlan(
       );
       results.set(step.id, outcome.outputs);
       const arriving = step.tool.inputs.filter((port) => port.kind === "file").flatMap((port) => arrivingOn(step, port.id, results));
-      const images = await previewsOf(
+      const made = await previewsOf(
         step,
         outcome.outputs,
         // (by port: a mask or a map is shown as it is, whatever the step's image is)
@@ -705,7 +739,10 @@ export async function runPlan(
         },
         { root, worker: env.worker, signal },
       );
-      const counts = Object.fromEntries(step.tool.outputs.map((port) => [port.id, outcome.outputs[port.id]?.length ?? 0]));
+      // (a step of a shared workflow shows the pictures that came with it, of what did not come as files too)
+      const images = { ...outcome.images, ...made };
+      const counts =
+        outcome.counts ?? Object.fromEntries(step.tool.outputs.map((port) => [port.id, outcome.outputs[port.id]?.length ?? 0]));
       const stretched = await stretchedPictures(root, images);
       report(step.id, outcome.status, outcome.message, images, await log(), outcome.kept, counts, outcome.results, stretched);
     } catch (err) {

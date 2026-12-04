@@ -398,6 +398,47 @@ app-node-ports {
   padding: 0.3rem 0.6rem;
 }
 /*
+ * A step that came with a shared workflow (docs/sharing.md): as it was run where the workflow was made, never
+ * run here and not to be changed. It is drawn back, its pictures and status as they are, and its settings take
+ * no pointer (the button that opens a composite still does).
+ */
+:host(.imported) {
+  border-style: dashed;
+  background: var(--fill);
+
+  header {
+    background: transparent;
+  }
+  .title,
+  .tool,
+  .status,
+  .mask-setting,
+  .body {
+    opacity: 0.55;
+  }
+  .mask-setting,
+  .body {
+    pointer-events: none;
+  }
+  .shared {
+    flex: none;
+    padding: 0 0.4rem;
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    opacity: 0.8;
+    cursor: help;
+
+    [data-icon]::before {
+      font-size: 1em;
+    }
+  }
+  .locked {
+    cursor: not-allowed;
+  }
+}
+/*
  * An earlier version is on the canvas, to be looked at (the editor's grid says so): a step there is not
  * renamed, deleted, dragged, connected or set. A body may still let the pointer at what only shows more (a
  * composite step's button that opens it).

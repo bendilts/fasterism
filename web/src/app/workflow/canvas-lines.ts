@@ -133,7 +133,15 @@ export class CanvasLines {
   );
 
   readonly rowHeights = computed(
-    () => rowHeights(this.canvas.routing(), Math.max(this.canvas.layout().rows.length + 1, this.view.reach().rows), this.frameEdges()),
+    () =>
+      rowHeights(
+        this.canvas.routing(),
+        // (the workflow's rows alone where the canvas is no more than the workflow: CanvasView.bare)
+        this.view.bare()
+          ? Math.max(1, this.canvas.layout().rows.length)
+          : Math.max(this.canvas.layout().rows.length + 1, this.view.reach().rows),
+        this.frameEdges(),
+      ),
     { equal: (a, b) => a.length === b.length && a.every((height, row) => height === b[row]) },
   );
 

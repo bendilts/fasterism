@@ -28,6 +28,8 @@ interface Shown extends PromotedSetting {
   readonly inputs: Record<string, unknown> | undefined;
   /** Where its help is: the setting of the step inside that it stands for. */
   readonly helpOf: { readonly tool: string; readonly field: string } | undefined;
+  /** It sets a step that came with a shared workflow, which takes no change: shown disabled. */
+  readonly kept: boolean;
 }
 
 /** The body of a step inside that a composite shows of it: one with a live preview. */
@@ -104,14 +106,32 @@ function draftOf(origin: PromotedOrigin, value: unknown): unknown {
     .preview {
       @include step-preview;
     }
+    .kept {
+      cursor: not-allowed;
+
+      app-field {
+        opacity: 0.55;
+      }
+    }
+    /* (in a composite that is drawn back as a whole, they are drawn back with it and no further) */
+    :host-context(app-node.imported) .kept app-field {
+      opacity: 1;
+    }
     /* looking inside changes nothing: also possible in an earlier version, where the rest of a step is not */
-    :host-context(.readonly) .open {
+    /* (and in a composite that came with a shared workflow, whose settings take no change: docs/sharing.md) */
+    :host-context(.readonly) .open,
+    :host-context(app-node.imported) .open {
       pointer-events: auto;
     }
   `,
   template: `
     @for (setting of settings(); track setting.index) {
-      @if (setting.body?.whole && setting.inputs) {
+      @if (setting.kept) {
+        <!-- a setting of a step that came with a shared workflow: shown, and takes no change (docs/sharing.md) -->
+        <div class="kept" [title]="keptHint">
+          <app-field inert [name]="setting.field.label" [field]="setting.field" [helpOf]="setting.helpOf" [value]="setting.value" />
+        </div>
+      } @else if (setting.body?.whole && setting.inputs) {
         <div class="whole">
           <app-hoist-row [always]="true" [name]="setting.field.label" [label]="setting.field.label" />
           <ng-container *ngComponentOutlet="setting.body.component; inputs: setting.inputs" />
@@ -169,23 +189,28 @@ export class CompositeStep extends StepBody<StepFor<typeof COMPOSITE.id>> {
   /** What a drag on the open preview has its step's settings at, by field. */
   private readonly sketched = signal<{ readonly key: string; readonly values: Readonly<Record<string, unknown>> } | undefined>(undefined);
 
+  protected readonly keptHint =
+    'A setting of a shared step: it came with this imported workflow as its author ran it. The original frames are not here, so it cannot be changed.';
+
   protected readonly settings = computed((): Shown[] => {
     const { params } = this.step();
     // (one object for every setting of the same step: the body is given the same thing whichever of them was used)
     const hosts = new Map<string, Record<string, unknown>>();
+    const path = this.store.pathTo(this.nodeId());
     return promotedSettings(params, this.userFilters.filters()).map((setting): Shown => {
+      const kept = (params.promoted[setting.index]?.targets ?? []).some((target) => this.statuses.holdsImported([...path, target.node]));
       const origin = promotedOrigin(params, setting.index);
       const body = origin && hostedBodyFor(origin.step.tool);
       const helpOf = origin && { tool: origin.step.tool, field: origin.field };
-      if (!origin) return { ...setting, origin, key: undefined, body: undefined, inputs: undefined, helpOf };
+      if (!origin || kept) return { ...setting, origin, key: undefined, body: undefined, inputs: undefined, helpOf, kept };
       const key = [...origin.within, origin.node].join('/');
-      if (!body) return { ...setting, origin, key, body: undefined, inputs: undefined, helpOf };
+      if (!body) return { ...setting, origin, key, body: undefined, inputs: undefined, helpOf, kept };
       let inputs = hosts.get(key);
       if (!inputs) {
         inputs = { nodeId: origin.node, step: origin.step, hosted: this.host(key, origin, body.whole) };
         hosts.set(key, inputs);
       }
-      return { ...setting, origin, key, body, inputs, helpOf };
+      return { ...setting, origin, key, body, inputs, helpOf, kept };
     });
   });
 

@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, effect, inject, input, ou
 import type { HealthFinding } from '@fasterism/shared/picture/health';
 import { ImageHealthTags } from '../workflow/image-health';
 import { OpenInSiril } from '../workflow/open-in-siril';
+import { WorkflowStore } from '../workflow/workflow-store';
 import { Modal } from './modal';
 import { PanZoom } from './pan-zoom';
 
@@ -70,7 +71,9 @@ export const LINEAR_HINT = 'The image is linear: this picture of it was stretche
           } @else if (state() === 'failed') {
             <p class="state failed" role="status">The full-resolution picture could not be made: the image may no longer be kept.</p>
           }
-          @if (image(); as picture) {
+          <!-- (where the document is only looked at with no server behind it, the viewer of a shared workflow, there
+               is no image to hand to Siril and none at full resolution: the bigger picture is all there is) -->
+          @if (!locked() && image(); as picture) {
             @let note = siril.note(picture);
             @if (note) {
               <p
@@ -92,24 +95,26 @@ export const LINEAR_HINT = 'The image is linear: this picture of it was stretche
               Open in Siril
             </button>
           }
-          <button
-            type="button"
-            class="resolution"
-            role="switch"
-            aria-label="Full resolution"
-            [attr.aria-checked]="showsOriginal()"
-            [title]="
-              original() === undefined
-                ? 'This picture is the image itself already'
-                : fullResolution()
-                  ? 'Show the quicker, smaller picture again'
-                  : 'Show the image at full resolution, to zoom into the detail (it can take a while to make)'
-            "
-            [disabled]="original() === undefined"
-            (click)="fullResolutionChange.emit(!fullResolution())"
-          >
-            <span data-icon="high_res" aria-hidden="true"></span>
-          </button>
+          @if (!locked()) {
+            <button
+              type="button"
+              class="resolution"
+              role="switch"
+              aria-label="Full resolution"
+              [attr.aria-checked]="showsOriginal()"
+              [title]="
+                original() === undefined
+                  ? 'This picture is the image itself already'
+                  : fullResolution()
+                    ? 'Show the quicker, smaller picture again'
+                    : 'Show the image at full resolution, to zoom into the detail (it can take a while to make)'
+              "
+              [disabled]="original() === undefined"
+              (click)="fullResolutionChange.emit(!fullResolution())"
+            >
+              <span data-icon="high_res" aria-hidden="true"></span>
+            </button>
+          }
           @if (navigable()) {
             <button
               type="button"
@@ -222,7 +227,10 @@ export class PictureModal {
 
   private readonly panZoom = viewChild(PanZoom);
 
-  protected readonly showsOriginal = computed(() => this.fullResolution() && this.original() !== undefined);
+  protected readonly locked = inject(WorkflowStore).locked;
+  // (never where the document is only looked at with no server behind it: there is no picture at the image's own
+  // size there, whatever was last chosen in the app on this machine, and no switch to choose otherwise)
+  protected readonly showsOriginal = computed(() => !this.locked() && this.fullResolution() && this.original() !== undefined);
   /** The address of the picture at full size that has come, and of one that could not be had. */
   protected readonly loadedOriginal = signal<string | undefined>(undefined);
   protected readonly failedOriginal = signal<string | undefined>(undefined);

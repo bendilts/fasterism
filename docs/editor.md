@@ -105,6 +105,9 @@ keyboard that types no Latin letters, the keys where QWERTY has Z and Y). The do
 read-only in its type (`ReadonlyWorkflow`) and frozen at run time, and every edit's result is checked with
 `isWorkflow`. To add a kind of change, add a function to `edit.ts`.
 
+**A step that came with a shared workflow** says "Shared" in its title bar, is drawn back and takes no change:
+"A kept step is not to be changed" ([sharing.md](sharing.md)).
+
 **A step on screen** is a `NodeFrame` (title bar with the name the step was given, on the right the name of
 its tool, and the status dot, ports, under them what its last run gave (see "On the canvas"
 ([generating.md](generating.md))), and while it is selected a × in a bubble on its upper right corner that
@@ -150,7 +153,7 @@ lines carries the filters of all of them. Without filters in the settings no dot
 for it, and the port's title (on hover) says it in words.
 
 **StarNet missing.** When the workflow open has a step that runs StarNet (`STARNET_TOOLS` in
-`shared/src/tool/programs.ts`: the star removal, and Separate stars; inside a composite too, as the flattened
+`shared/src/tool/programs.ts`: the star removal, and Reduce stars; inside a composite too, as the flattened
 steps have them) and StarNet is not set up, a large notice in the warning colour sits above the canvas
 (`StarnetBanner`, `starnet-banner.ts`). It names the steps that need it (the first three, then how many more),
 says that they will stop with an error when generated, and how to install StarNet: its command line program
@@ -964,11 +967,11 @@ target keeps `issue` undefined and gets a `warning`; dragged over it the port an
 colour and the note says "Can connect, but: …" as `role="status"`; the keyboard's list says it under the
 input; the line is drawn dotted in `--warning` with "Warning: …" in its name and title; the step lists it with
 the warning symbol; `show` and `apply` list it as `WARNING`; nothing is ever blocked). `follows` names a
-setting that must say which kind arrives (Star removal's `stretch` and Separate stars's `linear`,
+setting that must say which kind arrives (Star removal's `stretch` and Reduce stars's `linear`,
 StarXTerminator's `unscreen`): a line drawn or moved into that input sets it to what the line brings, in the
 same change (`withFollowingSettings`, `shared/src/execution/following.ts`: the editor's lines, by
 `WorkflowStore.applyLine`, a step added from an output too, and the assistant's `connect`; its label says what
-was set, "Connect Pick one frame to Separate stars (Linear input on)"), on each step whose input the change
+was set, "Connect Pick one frame to Reduce stars (Linear input on)"), on each step whose input the change
 brought something else, through the ports of composites too, and only where what arrives is known. Where it
 says the other kind all the same (changed by hand afterwards, a stretch taken out upstream): `settingNotes`,
 shown by `GenericStep` under the setting with a button that sets it, and by `show` as `SETTING`. The engine gives a picture its screen stretch only where the workflow

@@ -145,6 +145,8 @@ and takes nothing out of the history.
 | `GET /api/workflows/history?path=` | every save: version, time, label |
 | `GET /api/workflows/version?path=&version=` | the workflow as that save left it |
 
+The routes that share a workflow as one file and import one are in [sharing.md](sharing.md).
+
 What goes wrong is answered with `{ error }` in words and a status that says what kind of thing it is: 400 for
 a request that is not what the route takes, 404 for a workflow, folder or save that is not there, 409 for a
 name that is taken, a folder that is not empty and a save to a revision that is no more, 422 for a file that

@@ -422,7 +422,7 @@ test("a step of one of the app's own tools is one job: the operation, the tool, 
   const survey = stepOf("tool_app_surveygradient");
   const surveyed = await jobOf(survey, contextFor(survey, directory, { home: directory }));
   assert.deepEqual([surveyed.op, surveyed.options], ["surveygradient", { read: [], surveys: join(directory, ".fasterism", "surveys") }]);
-  // Separate stars is told the StarNet line it runs: StarNet.py, linear or not as the step says, and no stars image
+  // Reduce stars is told the StarNet line it runs: StarNet.py, linear or not as the step says, and no stars image
   const reduce = stepOf("tool_app_reducestars");
   const reducing = await jobOf(reduce, contextFor(reduce, directory));
   assert.equal(reducing.op, "reducestars");

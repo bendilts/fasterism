@@ -54,6 +54,29 @@
               "optimization": false,
               "extractLicenses": false,
               "sourceMap": true
+            },
+            "viewer": {
+              "browser": "src/viewer.ts",
+              "index": {
+                "input": "src/viewer.html",
+                "output": "index.html"
+              },
+              "outputPath": {
+                "base": "dist/viewer",
+                "browser": ""
+              },
+              "baseHref": "./",
+              "styles": ["@material-symbols/font-400/outlined.css", "src/styles.scss"],
+              "budgets": [],
+              "outputHashing": "all",
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              }
             }
           },
           "defaultConfiguration": "production"

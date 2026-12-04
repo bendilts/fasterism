@@ -49,7 +49,20 @@ export type StretchedPictures = ValidatedType<typeof isStretchedPictures>;
  * to look at in a tab of its own). It never changes: the id is the hash of the image it was made from.
  */
 export function previewUrl(id: string, large = false): string {
+  if (elsewhere) return large ? elsewhere.large(id) : elsewhere.small(id);
   return `/api/pictures/${encodeURIComponent(id)}${large ? "/large" : ""}`;
+}
+
+/** Where the pictures are had instead, where there is no server of the app to ask (`picturesFrom`). */
+let elsewhere: { small(id: string): string; large(id: string): string } | undefined;
+
+/**
+ * Has the pictures come from somewhere else than the app's own server: the viewer of a shared workflow, whose
+ * pictures are files beside it (docs/sharing.md, "The viewer"). There is no picture at the image's own size
+ * there: the bigger one stands for it.
+ */
+export function picturesFrom(places: { small(id: string): string; large(id: string): string } | undefined): void {
+  elsewhere = places;
 }
 
 /**
@@ -58,6 +71,7 @@ export function previewUrl(id: string, large = false): string {
  * big image, and only the ones asked for last are kept.
  */
 export function fullPictureUrl(id: string): string {
+  if (elsewhere) return elsewhere.large(id);
   return `/api/pictures/${encodeURIComponent(id)}/full`;
 }
 

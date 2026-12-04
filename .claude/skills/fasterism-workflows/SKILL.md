@@ -280,8 +280,8 @@ match was passed over. When something you built is likely to be wanted again, of
 `save-composite`); do not save, or replace a saved composite (`--replace`), unasked.
 
 - `tools <text>` finds what there is. Every tool is part of the app. A few need a program of another maker and
-  fail when run without it, with a message that says so: Star removal (`tool_siril_starnet`) and Reduce star
-  size need StarNet (and its authors' script StarNet.py, from Siril's scripts repository); BlurXTerminator,
+  fail when run without it, with a message that says so: Star removal (`tool_siril_starnet`) and Reduce stars
+  need StarNet (and its authors' script StarNet.py, from Siril's scripts repository); BlurXTerminator,
   NoiseXTerminator and StarXTerminator need RC Astro's command line tool, installed and licensed. The linear
   blocks come in two variants: `standard_linear_channel` and `standard_linear_colour` (RC Astro) contain the
   RC Astro steps, `standard_linear_channel_siril` and `standard_linear_colour_siril` (Siril) use Siril's own
@@ -310,7 +310,7 @@ The rules that most often decide whether a line can be drawn:
   input takes any number of lines of either kind. A set never goes into a `file` input: stack it, or use Pick
   one frame. The exception is a **mappable** input (`file|fileset mappable` in `tool` and the outline): the
   image input of every Siril tool that works on one image (Background extraction, Cosmetic correction, Invert,
-  ...) Pixel math's I1 among them, and of the app's Stretch, Curves, Lightness mask, Separate stars, Measure PSF, the RC
+  ...) Pixel math's I1 among them, and of the app's Stretch, Curves, Lightness mask, Reduce stars, Measure PSF, the RC
   Astro tools, JPEG and TIFF. Given a set, the step is run on each of its files, and every output of it
   becomes a set (one file for each), extra outputs too; its other inputs (mask, reference, PSF) stay one file,
   shared by all. It takes any number of lines, of files and of sets, and more than one line is a set of all
@@ -605,7 +605,7 @@ on the user's screen each time.
 - **As many steps run at once as the user's settings say** ("Steps at once", Settings › Siril; one unless they
   raised it), for everyone: each with a Siril of its own, the steps of one generation that do not wait for
   each other (the channels) and of several generations. All generations share those slots, the one asked for
-  first going first. The tools that take the graphics processor (Star removal, Separate stars, the RC Astro
+  first going first. The tools that take the graphics processor (Star removal, Reduce stars, the RC Astro
   tools) run one at a time whatever the setting. So several assistants on several workflows process faster
   only as far as that setting goes; beyond it they only think in parallel. Worth it for independent targets;
   not for parts of one workflow. Do not change the setting unasked: each Siril takes the cores and memory it

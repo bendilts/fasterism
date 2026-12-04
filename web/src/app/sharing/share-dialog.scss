@@ -1,0 +1,70 @@
+@use 'mixins' as *;
+
+.dialog {
+  @include column(0.75rem);
+  width: min(30rem, calc(100vw - 4rem - 2px));
+
+  h2 {
+    @include ellipsis;
+    margin: 0;
+    font-size: 1.1rem;
+  }
+  p {
+    margin: 0;
+    line-height: 1.4;
+  }
+  .files {
+    @include column(0.2rem);
+    margin: 0;
+    padding: 0.5rem 0.6rem;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    list-style: none;
+    font-size: 0.85rem;
+
+    li {
+      display: flex;
+      gap: 1rem;
+      justify-content: space-between;
+    }
+    .from {
+      @include ellipsis;
+    }
+    .size {
+      flex: none;
+      opacity: 0.7;
+      font-variant-numeric: tabular-nums;
+    }
+    .none {
+      opacity: 0.6;
+    }
+  }
+  .error {
+    @include verbatim;
+    color: var(--error-text);
+    font-size: 0.85rem;
+  }
+  .hint {
+    font-size: 0.8rem;
+    opacity: 0.6;
+  }
+  .buttons {
+    @include button-row;
+  }
+  button,
+  a.primary {
+    @include outline-button(0.4rem 0.9rem);
+    @include dim-when-disabled;
+    text-decoration: none;
+  }
+  a.primary,
+  .primary:enabled {
+    border-color: var(--accent-strong);
+    background: var(--accent-strong);
+    color: var(--on-color);
+
+    &:hover {
+      background: var(--accent-stronger);
+    }
+  }
+}

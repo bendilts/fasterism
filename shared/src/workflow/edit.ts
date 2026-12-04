@@ -1371,10 +1371,14 @@ export function renameStep(id: NodeId, name: string): WorkflowEdit {
     const step = stepAt(workflow, id);
     const label = name.trim();
     if ((step.label ?? "") === label) return { workflow, label: "Rename step" };
+    // (what a step of a shared workflow carries of its run stays with it: imported.ts)
+    const kept = {
+      tool: step.tool,
+      params: step.params,
+      ...(step.tool !== COMPOSITE.id && step.imported !== undefined ? { imported: step.imported } : {}),
+    };
     // Sound: same tool, same params; only the label differs.
-    const renamed = (
-      label === "" ? { tool: step.tool, params: step.params } : { tool: step.tool, params: step.params, label }
-    ) as ReadonlyStepNode;
+    const renamed = (label === "" ? kept : { ...kept, label }) as ReadonlyStepNode;
     return { workflow: withStep(workflow, id, renamed), label: label === "" ? "Remove step name" : "Rename step" };
   };
 }

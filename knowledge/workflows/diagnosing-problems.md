@@ -53,7 +53,7 @@ without a mask; a hard stretch on noisy data.
 ## The stars
 
 **Bloated.** A midtones stretch lifts star wings: use the hyperbolic stretch with a high local intensity and
-highlight protection; raise "sharpen stars" in BlurXTerminator; or add Separate stars.
+highlight protection; raise "sharpen stars" in BlurXTerminator; or add Reduce stars.
 
 **White, no colour.** The same stretch pales bright colour: the hyperbolic stretch with a luminance colour model, or Arcsinh
 stretch. Cores clipped in the subs have no colour to keep.
@@ -159,7 +159,7 @@ input was empty (a Files folder missing, Select by header matching nothing).
 - **"Spectrophotometric colour calibration needs …"**: the sensor or a filter is not named. In the Linear
   colour block: its Red, Green and Blue filter set to filters with a name in Siril's database on the Settings
   page, and `monoSensor` inside (a block added in the editor once the sensor is named there takes it).
-- **A tool of another maker missing.** Star removal and Separate stars need StarNet and its script
+- **A tool of another maker missing.** Star removal and Reduce stars need StarNet and its script
   StarNet.py; the three XTerminator steps need RC Astro's command line tool, installed and licensed. The
   message says which, and for an RC Astro step what can be swapped in: the Linear channel (Siril) or Linear
   colour (Siril) block for BlurXTerminator and NoiseXTerminator, Star removal (StarNet) for StarXTerminator.

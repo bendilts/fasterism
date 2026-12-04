@@ -8,7 +8,7 @@ export const ABOUT: ToolAbout = {
     "**Stars** is the image less the starless one; **Stars, to screen** goes back by a Screen blend, once the two are stretched apart. Each is made only for a line from its port.",
     ADD_STARS_BACK,
     STARNET_INSTALLED,
-    "**Instead:** StarXTerminator; Separate stars for smaller stars in one step.",
+    "**Instead:** StarXTerminator; Reduce stars for smaller stars in one step.",
   ],
 };
 

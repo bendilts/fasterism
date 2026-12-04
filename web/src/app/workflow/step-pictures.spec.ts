@@ -14,7 +14,7 @@ type OneRow = { column: number; row: number };
 const addStep = (step: NewStep, at: OneRow) => addStepOfSpan(step, at, 1);
 
 // A step that gave an image on more than one output (NodeFrame, StepDisplay.pictures): the starless image and
-// the stars of a star remover, an image and its model. With "Separate stars", which gives three.
+// the stars of a star remover, an image and its model. With "Reduce stars", which gives three.
 describe('the pictures of a step with several outputs', () => {
   let fixture: ComponentFixture<EditorPage>;
   let page: HTMLElement;
@@ -48,7 +48,7 @@ describe('the pictures of a step with several outputs', () => {
         {
           id: `g${at}`,
           path: ['node_3'],
-          label: 'Separate stars',
+          label: 'Reduce stars',
           workflow: 'Test',
           status: 'completed',
           queuedAt: 1000,
@@ -107,7 +107,7 @@ describe('the pictures of a step with several outputs', () => {
     buttons[2]?.click();
     await settle();
     expect(picture('node_3')?.getAttribute('src')).toBe('/api/pictures/stars');
-    expect(picture('node_3')?.getAttribute('alt')).toBe('Separate stars: Stars');
+    expect(picture('node_3')?.getAttribute('alt')).toBe('Reduce stars: Stars');
     expect(step('node_3').querySelector<HTMLAnchorElement>('a.image')?.getAttribute('href')).toBe('/api/pictures/stars/large');
     expect(choices('node_3').map((button) => button.getAttribute('aria-checked'))).toEqual(['false', 'false', 'true']);
     expect(store.workflow()).toBe(before);

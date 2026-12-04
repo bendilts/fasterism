@@ -17,6 +17,7 @@ import { EDITOR_ROUTE, WorkflowFile } from './files/workflow-file';
 import { WorkflowHistory } from './files/workflow-history';
 import { WorkflowTitle } from './files/workflow-title';
 import { MainMenu } from './main-menu';
+import { ShareDialog } from './sharing/share-dialog';
 import { Modal } from './modal/modal';
 import { WorkflowStore } from './workflow/workflow-store';
 
@@ -33,6 +34,7 @@ const HEALTH_RETRY_MS = 5000;
     RouterLink,
     RouterOutlet,
     SaveCompositeDialog,
+    ShareDialog,
     WorkflowHistory,
     WorkflowTitle,
   ],

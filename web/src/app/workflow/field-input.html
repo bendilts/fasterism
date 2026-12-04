@@ -120,7 +120,9 @@
     @if (f.chooser === 'directory') {
       <div class="with-button">
         <input type="text" #text [value]="value()" (change)="commit.emit(text.value)" />
-        <button type="button" class="browse" (click)="browsing.set(true)">Browse…</button>
+        @if (!locked()) {
+          <button type="button" class="browse" (click)="browsing.set(true)">Browse…</button>
+        }
       </div>
       @if (browsing()) {
         <app-directory-browser (chosen)="choose($event)" (cancelled)="browsing.set(false)" />

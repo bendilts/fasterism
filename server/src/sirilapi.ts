@@ -126,7 +126,7 @@ function starnetVersion(binary: string): Promise<string | undefined> {
 export const STARNET_DOWNLOAD = "https://www.starnetastro.com/cli-tools/starnet/";
 
 /**
- * What the check says of StarNet: the star removal and Separate stars run its command line program through
+ * What the check says of StarNet: the star removal and Reduce stars run its command line program through
  * StarNet.py, the script its authors keep for Siril, so both have to be there.
  */
 async function starnetFinding(ini: string, askVersion = true): Promise<Finding> {
@@ -141,7 +141,7 @@ async function starnetFinding(ini: string, askVersion = true): Promise<Finding> 
       ? `${named}, run through Siril's script ${script} (which gets the Python packages it needs for Siril's own Python the first time it runs)`
       : named !== undefined
         ? `${named}, but ${getScript}`
-        : `Not set up: star removal and Separate stars need StarNet's command line program (starnetastro.com), named in Siril's preferences or on the PATH` +
+        : `Not set up: star removal and Reduce stars need StarNet's command line program (starnetastro.com), named in Siril's preferences or on the PATH` +
           (script === undefined ? `; and ${getScript}` : `, which Siril runs through its script ${script}`);
   const ok = named !== undefined && script !== undefined;
   return {

@@ -70,7 +70,7 @@ optional and not there in the accent colour; `link` is where to get what is miss
   says in its help, and StarNet.py, the script of StarNet's authors that runs it, where Siril keeps its copy
   of its scripts repository or in a script folder of the configuration (`starnetScript` in
   `server/src/sirilconfig.ts`). There only with both; the finding says in words which is missing and where to
-  get it. Without them star removal and Separate stars fail when they are generated;
+  get it. Without them star removal and Reduce stars fail when they are generated;
 - RC Astro's tools (optional): its command line tool, if it is installed, with what it says of the licences on
   this computer (`rc-astro license --json`: each product licensed or not).
 

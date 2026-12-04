@@ -851,8 +851,8 @@ export interface StarnetOptions {
 /**
  * StarNet as StarNet.py, the script StarNet's authors keep for Siril, runs it on the loaded image, which it
  * leaves starless (`pyscript StarNet.py`, every option said, so that nothing saved in the script's own window
- * decides). The stars images asked for are written beside the image, named after it (`image`). Reduce star
- * size runs the same (server/worker/ops_stars.py).
+ * decides). The stars images asked for are written beside the image, named after it (`image`). Reduce stars
+ * runs the same (server/worker/ops_stars.py).
  */
 export function starnetScript(options: StarnetOptions): SirilScript {
   const { stride } = options;

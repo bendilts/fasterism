@@ -66,7 +66,7 @@ describe('SettingsPage', () => {
           ok: false,
           optional: true,
           recommended: true,
-          detail: 'Not set up: star removal and Separate stars need StarNet',
+          detail: 'Not set up: star removal and Reduce stars need StarNet',
           link: { label: "StarNet's command line program (free)", url: 'https://www.starnetastro.com/cli-tools/starnet/' },
         },
         { label: "RC Astro's tools", ok: true, optional: true, detail: 'BlurXTerminator: licensed' },
@@ -276,7 +276,7 @@ describe('SettingsPage', () => {
     expect(findings[0]?.textContent).toContain('Siril 1.4.4');
     // what it can do without but counts on is marked recommended, a warning and no failure, with where to get it
     expect(findings[3]?.textContent).toContain('recommended');
-    expect(findings[3]?.textContent).toContain('Not set up: star removal and Separate stars need StarNet');
+    expect(findings[3]?.textContent).toContain('Not set up: star removal and Reduce stars need StarNet');
     expect(findings[3]?.classList.contains('failed')).toBe(false);
     expect(findings[3]?.classList.contains('wanted')).toBe(true);
     const link = findings[3]?.querySelector('a');

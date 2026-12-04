@@ -6,7 +6,7 @@ export const ABOUT: ToolAbout = {
     "RC Astro's StarXTerminator: takes the stars out of an image with a neural network. The starless image leaves on one port; the stars leave on the other, and are made only while a line leaves it.",
     "On a linear or a stretched image, to work on the nebula and the stars apart and put them together again with Blend images. The stars image also serves as a mask of the stars.",
     RC_ASTRO_NEEDED,
-    "**Instead:** Star removal (StarNet), which is free; Separate stars to make the stars smaller in one step.",
+    "**Instead:** Star removal (StarNet), which is free; Reduce stars to make the stars smaller in one step.",
   ],
 };
 

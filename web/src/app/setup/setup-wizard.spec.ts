@@ -22,7 +22,7 @@ const WORKING: SirilCheck = {
       ok: false,
       optional: true,
       recommended: true,
-      detail: 'Not set up: star removal and Separate stars need StarNet',
+      detail: 'Not set up: star removal and Reduce stars need StarNet',
       link: { label: "StarNet's command line program (free)", url: 'https://www.starnetastro.com/cli-tools/starnet/' },
     },
     { label: "RC Astro's tools", ok: true, optional: true, detail: 'BlurXTerminator: licensed' },

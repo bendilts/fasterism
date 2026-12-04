@@ -1,4 +1,4 @@
-import { afterRenderEffect, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
+import { inject, afterRenderEffect, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import {
   defaultValues,
   sliderEnds,
@@ -10,6 +10,7 @@ import {
 import { COEFFICIENT_DECIMALS, exponentRange, fromScientific, logPlace, logValue, scientific } from '@fasterism/shared/tool/logscale';
 import { isArray, isNumber, isRecord, isUnknown } from '@fasterism/shared/validator';
 import { DirectoryBrowser } from '../settings/directory-browser';
+import { WorkflowStore } from './workflow-store';
 import { ScaledSlider, type ScaledBy } from './steps/scaled-slider';
 
 const isRows = isArray(isRecord(isUnknown));
@@ -46,6 +47,8 @@ const LOG_STEPS = 440;
   templateUrl: './field-input.html',
 })
 export class FieldInput {
+  /** Whether the document is only looked at for good (the viewer of a shared workflow): there is no folder to browse for then. */
+  protected readonly locked = inject(WorkflowStore).locked;
   readonly field = input.required<FieldDefinition>();
   readonly value = input.required<unknown>();
   /** For a number: the scale of the slider beside its box, in place of what its definition says (ScaledBy). */

@@ -1,5 +1,5 @@
 // A line drawn into a step whose setting must say which kind of image arrives (linearity.ts, `follows`:
-// Separate stars's "Linear input", Star removal's "Linear image", StarXTerminator's "Unscreen") sets that
+// Reduce stars's "Linear input", Star removal's "Linear image", StarXTerminator's "Unscreen") sets that
 // setting to what the line brings, as part of the same change (docs/editor.md, "Linear and stretched images").
 import { insideComposite, setParam, type WorkflowEdit } from "../workflow/edit.ts";
 import { settingNotes } from "./linearity.ts";

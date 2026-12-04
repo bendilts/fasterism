@@ -86,7 +86,7 @@ Non-linear:
 17. **Contrast.** Further hyperbolic stretch passes, Curves, Local contrast (`tool_siril_clahe`). LRGB
     combination belongs here.
 18. **Noise reduction**, the remainder that the stretch revealed, lighter than the linear pass.
-19. **Stars.** Separate stars (`tool_app_reducestars`); stars back with Blend images (`tool_app_blend`).
+19. **Stars.** Reduce stars (`tool_app_reducestars`); stars back with Blend images (`tool_app_blend`).
 20. **Sharpening**, last and masked, because it amplifies whatever noise is left. Unsharp mask, Wavelet
     sharpening.
 21. **Output.** JPEG, TIFF, Write-up.

@@ -342,6 +342,19 @@ export class FileIndex {
     return read;
   }
 
+  /** The keywords remembered of the file with this hash, if any: of a file that may no longer be there. */
+  async knownKeywords(hash: string): Promise<Keywords | undefined> {
+    return (await this.#load()).keywords.get(hash);
+  }
+
+  /** Takes the keywords of the file with this hash as said (those that came with a shared workflow: sharing.ts), unless they are known. */
+  async learnKeywords(hash: string, said: Keywords): Promise<void> {
+    const { keywords } = await this.#load();
+    if (keywords.has(hash)) return;
+    keywords.set(hash, said);
+    this.#dirty = true;
+  }
+
   /** Writes what was learned since the last time (one writing at a time: steps that end together each ask). */
   flush(): Promise<void> {
     const written = this.#flushing.then(() => this.#write());

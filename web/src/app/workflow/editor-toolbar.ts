@@ -36,7 +36,7 @@ import { WorkflowStore } from './workflow-store';
   selector: 'app-editor-toolbar',
   styleUrl: './editor-toolbar.scss',
   templateUrl: './editor-toolbar.html',
-  host: { class: 'toolbar' },
+  host: { class: 'toolbar', '[class.afloat]': 'store.locked()' },
 })
 export class EditorToolbar {
   /** How large the canvas is drawn: 1 is actual size. */

@@ -86,7 +86,7 @@ writes what Siril will do (`appliedTo` in `ghs.ts`), and its editor says so besi
 to go in Siril 1.6), so the star removal runs StarNet.py, the script StarNet's authors keep for Siril, which
 Siril finds among the scripts of its repository: `pyscript StarNet.py --linear|--no-linear --stride=N
 --upsample|--no-upsample --protect-highlights|--disable-highlights-protection --masks=…` on the loaded image,
-which it leaves starless (`starnetScript` in `sirilscript.ts`; Separate stars has its runner make the same
+which it leaves starless (`starnetScript` in `sirilscript.ts`; Reduce stars has its runner make the same
 line, at a stride of 512 and with no stars image). Every option is said, so that nothing saved in the script's
 own window decides, and the worker adds `--exe=` with the StarNet the app's Siril configuration names. The
 stride is 512 unless changed (StarNet's authors default to 256): on a master of 26 megapixels it takes about 10
@@ -108,7 +108,7 @@ Siril's own" ([engine.md](engine.md)). The setting ids are those of the steps sa
   sequence commands, and Sky matching and Select subframes, which are the app's own arithmetic in Python
   ("Calibrating, registering and stacking" ([engine.md](engine.md)); `server/worker/ops_skymatch.py` and
   `server/worker/ops_subframes.py` say how theirs is done);
-- arithmetic of the app's own on one image, in Python: Auto crop, Lightness mask, Background mask, Blend images, Separate stars (StarNet through StarNet.py, run by Siril, and the narrowing of each
+- arithmetic of the app's own on one image, in Python: Auto crop, Lightness mask, Background mask, Blend images, Reduce stars (StarNet through StarNet.py, run by Siril, and the narrowing of each
   star) and Measure PSF;
 - and where Siril has no command that does what a workflow needs, the app's own arithmetic, written from first
   principles: Background model (`server/worker/ops_background.py`: a spline or a polynomial fitted to grid
@@ -175,7 +175,7 @@ shared by every frame), and **every** output of the step gives a set, one file f
 included (the stars of a star removal, the four images of Split CFA channels). Only one input of a tool can be
 mappable: sets have no order, so two of them could not be paired file by file. The `in_image` of every Siril
 tool is mappable (the combinations and Merge CFA channels have none), and so is that of the app's JPEG, TIFF,
-Lightness mask, Background mask, Separate stars, Measure PSF, Curves and RC Astro's three (and Image to display, which shows the first image of a set). Whether a step is run once
+Lightness mask, Background mask, Reduce stars, Measure PSF, Curves and RC Astro's three (and Image to display, which shows the first image of a set). Whether a step is run once
 or over a set is decided from the workflow, never from how many files arrive: what matters is the *effective
 kind* of what the lines into the port carry (a set, where there is more than one line), worked out from the
 ports' own kinds all the way up the graph, through composites too (`shared/src/workflow/kinds.ts`). A set of
