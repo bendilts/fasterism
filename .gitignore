@@ -6,3 +6,5 @@ dist/
 .vitest/
 __pycache__/
 *.pyc
+# an editor workspace of one's own
+*.code-workspace
