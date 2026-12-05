@@ -1,6 +1,6 @@
 {
   "name": "@fasterism/web",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "scripts": {
     "ng": "ng",
     "build": "ng build",

@@ -52,7 +52,9 @@ not, so write names out), asks Google Fonts for a font of exactly those (`icon_n
 and sends nothing but the names) and writes both files. `shared/test/icons.test.ts` fails while `names.json`
 is not what the source uses, so `npm test` says when the font is behind; `npm run icons -- --check` says which
 names. `@material-symbols/font-400` is still a dependency for one thing: its list of the icons there are, which
-tells a name from any other text. The site's viewer is built from this app, so a new icon also means a new
+tells a name from any other text in a `.ts` file. The list lacks older names that the font still draws
+(`expand_more`), so a name written in `data-icon` or a stylesheet is taken as it stands; one held in the code
+must be in the list, or it is not found. The site's viewer is built from this app, so a new icon also means a new
 viewer there.
 
 Server options: `--port` (7400), `--host` (127.0.0.1), `--web-dir`, `--settings`, `--no-open`; or

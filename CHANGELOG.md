@@ -4,6 +4,11 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.3.4 (2026-12-05)
+
+- **Three icons are drawn again.** "Show more" and "Show less" on a step, and one other, showed the icon's name
+  in letters since 0.3.3: they were left out of the smaller icon font.
+
 ## 0.3.3 (2026-12-05)
 
 - The app carries only the icons it uses: its icon font is 12 kB where it was half a megabyte, which matters to

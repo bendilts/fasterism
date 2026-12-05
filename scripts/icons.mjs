@@ -40,23 +40,28 @@ function sourcesIn(folder) {
  *  - `[attr.data-icon]="open ? 'folder_open' : 'folder'"`: every quoted name in the expression;
  *  - `content: 'arrow_forward'` in a stylesheet (with the `icon-font` mixin);
  *  - a name held in the code and given to a template (`icon: 'home'`, `icons = { error: 'error' }`). Nothing in
- *    the code says which of its texts are icons, so every quoted text of a `.ts` file that is the name of an
- *    icon counts. That takes in some that are no icon here ('error' as a level), which costs a few hundred
+ *    the code says which of its texts are icons, so every quoted text of a `.ts` file that is in the list of
+ *    the icons there are counts. That takes in some that are no icon here ('error' as a level), which costs a few hundred
  *    bytes each and can never leave a used icon out.
+ * The first three are taken as they are written, in the list or not: the font knows names the list has dropped
+ * ('expand_more'), and a name Google Fonts does not know is left out of the font without a word.
  * A name put together from pieces (`'arrow_' + way`) is not found: write the names out.
  */
 export function iconsUsed() {
   const all = allIcons();
   const used = new Set();
-  const take = (name) => all.has(name) && used.add(name);
+  // (a name written where only an icon can be is one whatever the list says: the font knows older names the list has dropped)
+  const take = (name) => used.add(name);
+  const takeIfIcon = (name) => all.has(name) && used.add(name);
   for (const file of sourcesIn(join(root, "web", "src"))) {
     const text = readFileSync(file, "utf8");
     for (const match of text.matchAll(/data-icon="([a-z0-9_]+)"/g)) take(match[1]);
     for (const match of text.matchAll(/\[attr\.data-icon\]="([^"]*)"/g)) {
-      for (const name of match[1].matchAll(/'([a-z0-9_]+)'/g)) take(name[1]);
+      // (not what something is compared with: `direction === 'ascending' ? 'arrow_upward' : 'arrow_downward'`)
+      for (const name of match[1].replaceAll(/[!=]==?\s*'[^']*'/g, "").matchAll(/'([a-z0-9_]+)'/g)) take(name[1]);
     }
     if (file.endsWith(".scss")) for (const match of text.matchAll(/content:\s*'([a-z0-9_]+)'/g)) take(match[1]);
-    if (file.endsWith(".ts")) for (const match of text.matchAll(/(['"])([a-z0-9_]+)\1/g)) take(match[2]);
+    if (file.endsWith(".ts")) for (const match of text.matchAll(/(['"])([a-z0-9_]+)\1/g)) takeIfIcon(match[2]);
   }
   return [...used].sort();
 }

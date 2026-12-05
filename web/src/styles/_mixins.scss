@@ -267,7 +267,7 @@
 // ---- Icons ----
 
 /// Text set in the Material Symbols font, where the name of an icon ('arrow_forward') is drawn as that icon.
-/// For the `content` of a pseudo-element; in a template, `<span data-icon="name" aria-hidden="true"></span>`.
+/// For the `content` of a pseudo-element; in a template, `<span data-icon="close" aria-hidden="true"></span>`.
 @mixin icon-font {
   font-family: 'Material Symbols Outlined';
   font-weight: normal;
