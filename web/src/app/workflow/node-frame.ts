@@ -462,8 +462,11 @@ export class NodeFrame {
   /**
    * A click on the picture shows it large, here. The picture is still a link to the large one, so what a
    * browser does with a link otherwise (a new tab on a middle click, or a click with a modifier key) stays.
+   * Not of a step shown alone (WorkflowStore.single): its frame is the size of the step, with no room for a
+   * larger picture, so the picture there is no link at all.
    */
   protected enlarge(event: MouseEvent): void {
+    if (this.store.single()) return;
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     this.enlargedPicture.show(this.nodeId());

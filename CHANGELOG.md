@@ -4,6 +4,12 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.3.2 (2026-12-05)
+
+- **A composite step shown alone does not enlarge its picture.** In the viewer of one composite step, a click on
+  the step's picture opened it large in a frame only as large as the step, which broke the view. The picture
+  there is no longer clickable.
+
 ## 0.3.1 (2026-12-05)
 
 - **The viewer draws every line.** A line that turns on its way from one step to another was not drawn in the

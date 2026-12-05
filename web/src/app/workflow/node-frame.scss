@@ -272,6 +272,10 @@ app-node-ports {
     object-fit: contain;
   }
 }
+/* Of a step shown alone (WorkflowStore.single): the picture is not a link to a larger one. */
+.image.still {
+  cursor: inherit;
+}
 /* No picture (yet), on a step that can show one: its room is kept, with why there is none in it. */
 .image.none {
   display: grid;

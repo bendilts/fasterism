@@ -132,7 +132,8 @@ files are (`index.html?files=<a path on the same site, ending in "/">`; anything
   nothing scrolls and nothing of the viewer is behind the step (the frame is transparent, so the step stands on
   the page's own background; `?scheme=dark` or `light`, `schemeOf`, makes the viewer of the page's kind whatever
   the browser prefers, without which a browser paints a frame of the other kind opaque),
-  nothing zooms the step (`CanvasView.still`) and no help comes up over it (`WorkflowStore.single`: it is a
+  nothing zooms the step (`CanvasView.still`), no help comes up over it and its picture is not a link to a
+  larger one, for which the frame has no room (`WorkflowStore.single`: it is a
   picture of the step, and the page beside it does the explaining), and the page is told two things with `postMessage`, to its own site only
   (`viewer-app.ts`): how large the step is as drawn (`STEP_SIZE`, with as much room right of it and under it
   as the canvas leaves before it, and how much that is), so that the frame is made that large and put where

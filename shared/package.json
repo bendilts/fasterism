@@ -1,7 +1,7 @@
 {
   "name": "@fasterism/shared",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Code shared by the fasterism server and the Angular editor: runtime validators and the workflow model",
   "type": "module",
   "exports": {

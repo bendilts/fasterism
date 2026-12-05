@@ -79,7 +79,14 @@
         @if (image.linear) {
           <p class="linear"><span [title]="linearHint">Linear</span></p>
         }
-        <a class="image" [href]="image.full" [title]="image.alt + ' (click to see it larger)'" draggable="false" (click)="enlarge($event)">
+        <a
+          class="image"
+          [class.still]="store.single()"
+          [attr.href]="store.single() ? null : image.full"
+          [title]="store.single() ? image.alt : image.alt + ' (click to see it larger)'"
+          draggable="false"
+          (click)="enlarge($event)"
+        >
           <img [src]="image.url" [alt]="image.alt" draggable="false" (error)="missing.set(image.url)" />
         </a>
         @if (shown.firstOfSet) {
