@@ -24,10 +24,11 @@ export class HoverHelp {
   readonly #on = signal(read());
   /**
    * (always on where the document is only looked at for good, the viewer of a shared workflow: reading what a
-   * setting does is what it is there for, and it has no button to say otherwise)
+   * setting does is what it is there for, and it has no button to say otherwise; never where one step is shown
+   * alone, `WorkflowStore.single`, which is a picture of the step and no place to read in)
    */
   private readonly store = inject(WorkflowStore);
-  readonly on = computed(() => this.#on() || this.store.locked());
+  readonly on = computed(() => !this.store.single() && (this.#on() || this.store.locked()));
 
   toggle(): void {
     this.set(!this.#on());

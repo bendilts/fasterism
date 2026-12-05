@@ -1,9 +1,13 @@
-import { Component, computed, effect, inject } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
 import { WorkflowFile } from '../files/workflow-file';
 import { EditorPage } from '../workflow/editor';
 import { WorkflowStore } from '../workflow/workflow-store';
-import { backPath, insidePath, VIEWED_PATH } from './stand-in';
+import { backPath, insidePath, stepPath, VIEWED_PATH } from './stand-in';
+
+/** What the viewer of one step says to the page that frames it (`postMessage`, to its own site only). */
+export const STEP_SIZE = 'fasterism-viewer-step-size';
+export const STEP_OPENED = 'fasterism-viewer-step-opened';
 
 /**
  * The viewer of a shared workflow (docs/sharing.md, "The viewer"): the editor and little around it, its
@@ -22,8 +26,8 @@ import { backPath, insidePath, VIEWED_PATH } from './stand-in';
           ><img src="icon.svg" alt="" width="22" height="22" /><span class="wordmark"><span class="aperture">f/</span>asterism</span></span
         >
         <h1 [title]="title()">{{ title() || 'Workflow' }}</h1>
-        @if (inside) {
-          <span class="about" title="This is the composite as it was used in one workflow. Nothing here can be changed.">read-only</span>
+        @if (inside || step) {
+          <span class="about">read-only</span>
         } @else {
           <span
             class="about"
@@ -123,6 +127,13 @@ export class ViewerApp {
       this.file.loadError() === undefined &&
       this.store.path().length < this.inside.length,
   );
+  /**
+   * The one composite step the viewer shows from outside (`?step=`): what the stand-in made the workflow of. In a
+   * frame, the page around it is told how large the step is (`STEP_SIZE`), to make the frame that large, and
+   * told when whoever looks asks for the step's inside (`STEP_OPENED`), which the page shows elsewhere: the
+   * step itself stays what is shown here.
+   */
+  protected readonly step = stepPath(globalThis.location);
   /** How many steps are on the canvas of the workflow itself, a composite counted as one. */
   protected readonly steps = () => Object.keys(this.store.document().graph.nodes).length;
 
@@ -130,10 +141,56 @@ export class ViewerApp {
     this.store.locked.set(true);
     if (this.inside) this.store.confine(this.inside);
     const document = inject(DOCUMENT);
+    if (this.step) this.showStepAlone(document);
     // (the tab is called what the workflow is)
     effect(() => {
       const title = this.title();
       document.title = title ? `${title} · Fasterism` : 'Fasterism workflow';
+    });
+  }
+
+  /** The viewer of one step alone: nothing but the step in its frame, whose page is told how large it is. */
+  private showStepAlone(document: Document): void {
+    const framed = !this.alone;
+    this.store.single.set(true);
+    // (the zoom is of no use around one step in a frame made to fit it: styles.scss)
+    if (framed) document.documentElement.classList.add('viewer-step');
+    const tell = (message: object): void => {
+      if (framed) globalThis.parent.postMessage(message, globalThis.location.origin);
+    };
+    // the step's inside is not shown here: asked for, the page is told, and the step stays
+    effect(() => {
+      if (this.store.path().length === 0) return;
+      this.store.leaveTo(0);
+      tell({ type: STEP_OPENED });
+    });
+    if (!framed || typeof ResizeObserver === 'undefined') return;
+    // The step's place and size, once it is drawn and whenever it changes (a picture arriving, a font): the
+    // frame's size with as much room right of the step and under it as the canvas leaves left of it and above,
+    // and how much that is (`left`, `top`), for a page that wants the step at an edge of its own.
+    let watched: Element | undefined;
+    const sizes = new ResizeObserver(() => {
+      const box = watched?.getBoundingClientRect();
+      if (box && box.width > 0)
+        tell({
+          type: STEP_SIZE,
+          left: Math.floor(box.left),
+          top: Math.floor(box.top),
+          width: Math.ceil(box.right + box.left),
+          height: Math.ceil(box.bottom + box.top),
+        });
+    });
+    const drawn = new MutationObserver(() => {
+      const node = document.querySelector('app-node');
+      if (!node || node === watched) return;
+      watched = node;
+      sizes.disconnect();
+      sizes.observe(node);
+    });
+    drawn.observe(document.body, { childList: true, subtree: true });
+    inject(DestroyRef).onDestroy(() => {
+      drawn.disconnect();
+      sizes.disconnect();
     });
   }
 }

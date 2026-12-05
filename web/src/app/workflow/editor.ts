@@ -365,6 +365,7 @@ export class EditorPage {
     effect(() => {
       const locked = this.store.locked();
       this.view.bare.set(locked);
+      this.view.still.set(this.store.single());
       if (locked && !this.file.loading()) this.view.fitHeight(`${this.file.path() ?? ''}:${this.store.level()}`);
     });
     // (they change only on the settings page, which is another page than this one)

@@ -5,12 +5,14 @@
 import { provideBrowserGlobalErrorListeners } from '@angular/core';
 import { bootstrapApplication, REMOVE_STYLES_ON_COMPONENT_DESTROY } from '@angular/platform-browser';
 import { provideRouter, withDisabledInitialNavigation } from '@angular/router';
-import { standIn, filesBase } from './app/viewer/stand-in';
+import { schemeOf, standIn, filesBase, stepPath } from './app/viewer/stand-in';
 import { ViewerApp } from './app/viewer/viewer-app';
 import { keepWheelForScrolling } from './app/wheel';
 
 keepWheelForScrolling();
-standIn(filesBase(location));
+const scheme = schemeOf(location);
+if (scheme) document.documentElement.style.colorScheme = scheme;
+standIn(filesBase(location), undefined, stepPath(location));
 bootstrapApplication(ViewerApp, {
   providers: [
     provideBrowserGlobalErrorListeners(),

@@ -4,6 +4,16 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.3.0 (2026-12-05)
+
+### The viewer
+
+- The viewer can show one composite step from outside, alone: the step as it stands on a canvas, with its ports,
+  the settings it shows and its picture, at its own size, with no zoom and no help. fasterism.com shows a
+  published composite this way, at the top of its page and in its list.
+- It can be told to be light or dark whatever the browser prefers, and in a frame the step stands on the page's
+  own background.
+
 ## 0.2.0 (2026-12-04)
 
 ### Composites

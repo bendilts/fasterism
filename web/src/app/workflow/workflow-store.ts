@@ -75,6 +75,11 @@ export class WorkflowStore {
    * "The viewer"), which has nowhere to save a change to.
    */
   readonly locked = signal(false);
+  /**
+   * The document is one step, shown alone to be looked at as the step it is (the viewer's `?step=`:
+   * docs/sharing.md, "The viewer"): the canvas stays at its own size, and no help comes up over it.
+   */
+  readonly single = signal(false);
   /** Whether what is on the canvas is only being looked at (an earlier version, see `view`, or a locked document): nothing changes it. */
   readonly readOnly = computed(() => this.#viewed() !== undefined || this.locked());
   /** Whether what is on the canvas is an earlier version of the document (`view`), which the canvas says. */

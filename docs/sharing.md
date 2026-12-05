@@ -123,6 +123,23 @@ files are (`index.html?files=<a path on the same site, ending in "/">`; anything
   what arrived from outside; but `leaveTo` goes no further out than the composite, the breadcrumb (there only
   once a composite inside it is opened) begins at it, and the bar of the viewer on its own names it in place of
   the workflow. A workflow that has no such composite shows a line saying so, not the rest of the workflow.
+- **One composite step alone** (`?step=<its place, as for ?inside=>`, `stepPath`): the composite from outside,
+  as the step it is on a canvas it was added to, with its ports, the settings it shows (their ranges, their
+  sliders) and the picture it displays, and nothing of the workflow around it. The stand-in makes the workflow
+  of it (`stepAlone`: that step in the first cell, as tall as it was, no line to it), and answers for its
+  steps with what the steps of the same places gave in the whole workflow (their fingerprints are others,
+  nothing arriving at them). The site shows it at the top of a composite's page. In a frame there is no zoom,
+  nothing scrolls and nothing of the viewer is behind the step (the frame is transparent, so the step stands on
+  the page's own background; `?scheme=dark` or `light`, `schemeOf`, makes the viewer of the page's kind whatever
+  the browser prefers, without which a browser paints a frame of the other kind opaque),
+  nothing zooms the step (`CanvasView.still`) and no help comes up over it (`WorkflowStore.single`: it is a
+  picture of the step, and the page beside it does the explaining), and the page is told two things with `postMessage`, to its own site only
+  (`viewer-app.ts`): how large the step is as drawn (`STEP_SIZE`, with as much room right of it and under it
+  as the canvas leaves before it, and how much that is), so that the frame is made that large and put where
+  the step is to stand; and that the step's inside was asked
+  for (`STEP_OPENED`), which is not shown here: the step stays, and the page leads to where it shows the
+  inside. A composite shows a picture only if it has an Image to display step inside, and settings only if
+  some are promoted: one with neither is its ports and no more.
 - **A stand-in answers for the server** (`stand-in.ts`). `fetch` is replaced: the workflow is the folder's
   `workflow.json`, how each step's last attempt ended is `runs.json` by the step's fingerprint (the kept steps
   say it themselves), what the Write-up step gave is `writeup.json` (so the step shows its text), the

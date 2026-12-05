@@ -11,12 +11,13 @@ import { flatten } from '@fasterism/shared/execution/plan';
 import { importedRecord } from '@fasterism/shared/execution/sharing';
 import { isStepStatusRequest, picturesFrom, type GenerationList, type StepRecord, type StepStatusList } from '@fasterism/shared/generation';
 import { defaultSettings } from '@fasterism/shared/settings';
-import { WRITE_UP } from '@fasterism/shared/tool/custom';
+import { COMPOSITE, WRITE_UP } from '@fasterism/shared/tool/custom';
 import { isShareRuns, type ShareRuns } from '@fasterism/shared/sharing';
 import { parseWorkflow } from '@fasterism/shared/workflow/file';
-import { isNodeId, type NodeId } from '@fasterism/shared/workflow/ids';
+import { isNodeId, type NodeId, type RowId } from '@fasterism/shared/workflow/ids';
+import { keptSpans, spanOf } from '@fasterism/shared/workflow/layout';
 import type { OpenedWorkflow } from '@fasterism/shared/workflow/library';
-import type { Workflow } from '@fasterism/shared/workflow/workflow';
+import { emptyWorkflow, type Workflow } from '@fasterism/shared/workflow/workflow';
 
 /** What stands for "what the step gave" of the one step whose file is beside the workflow (its Write-up): the id of no cache entry. */
 const KEPT_OUTPUTS = 'shared';
@@ -38,6 +39,58 @@ export function backPath(location: Pick<Location, 'search'>): string | undefined
 export function insidePath(location: Pick<Location, 'search'>): NodeId[] | undefined {
   const ids = (new URLSearchParams(location.search).get('inside') ?? '').split('/');
   return ids.every(isNodeId) ? ids : undefined;
+}
+
+/**
+ * Whether the viewer is to be light or dark whatever the browser prefers, as the page's address says
+ * (`?scheme=light` or `dark`): a page that frames the viewer with nothing around it (one step, on the page's own
+ * background) is of one of the two itself. Undefined: as the browser prefers, like the app.
+ */
+export function schemeOf(location: Pick<Location, 'search'>): 'light' | 'dark' | undefined {
+  const given = new URLSearchParams(location.search).get('scheme');
+  return given === 'light' || given === 'dark' ? given : undefined;
+}
+
+/**
+ * The composite step the viewer is to show from outside, alone, as the page's address says (`?step=`, named as
+ * `?inside=` names one): the step as it would stand on a canvas it was added to, with its ports, the settings
+ * it shows and its picture, and nothing of the workflow around it. Undefined: not that.
+ */
+export function stepPath(location: Pick<Location, 'search'>): NodeId[] | undefined {
+  const ids = (new URLSearchParams(location.search).get('step') ?? '').split('/');
+  return ids.every(isNodeId) ? ids : undefined;
+}
+
+/**
+ * A workflow that is one composite step of `workflow` and nothing else: the step named by `path`, alone in the
+ * first cell, as tall as it was, with no line to it. Undefined if the path leads to no composite step.
+ */
+export function stepAlone(workflow: Workflow, path: readonly NodeId[]): Workflow | undefined {
+  let graph: Workflow['graph'] = workflow.graph;
+  let layout: Workflow['layout'] = workflow.layout;
+  let step: Workflow['graph']['nodes'][NodeId] | undefined;
+  for (const id of path) {
+    if (step !== undefined) {
+      if (step.tool !== COMPOSITE.id) return undefined;
+      ({ graph, layout } = step.params);
+    }
+    step = Object.hasOwn(graph.nodes, id) ? graph.nodes[id] : undefined;
+    if (step === undefined) return undefined;
+  }
+  const id = path.at(-1);
+  if (id === undefined || step?.tool !== COMPOSITE.id) return undefined;
+  const span = spanOf(layout, id);
+  return {
+    ...emptyWorkflow(),
+    title: step.label ?? '',
+    graph: { nodes: { [id]: step }, edges: {} },
+    layout: {
+      columns: ['col_1'],
+      rows: Array.from({ length: span }, (_, row): RowId => `row_${row + 1}`),
+      cells: { col_1: { row_1: id } },
+      ...keptSpans([[id, span]]),
+    },
+  };
 }
 
 /** What the workflow is called as the editor asks for it: there is one, whatever it is called. */
@@ -90,7 +143,11 @@ class QuietEvents {
  * asks of `/api/` from the files there. With no `base` every question is answered "not found", and the editor
  * says that the workflow could not be opened.
  */
-export function standIn(base: string | undefined, real: typeof fetch = globalThis.fetch.bind(globalThis)): void {
+export function standIn(
+  base: string | undefined,
+  real: typeof fetch = globalThis.fetch.bind(globalThis),
+  only: readonly NodeId[] | undefined = undefined,
+): void {
   picturesFrom({ small: (id) => `${base ?? '/'}${id}.jpg`, large: (id) => `${base ?? '/'}${id}.large.jpg` });
   // The generations are followed over a connection that stays open, and the editor asks how the steps' last
   // attempts ended only while it is connected (a server that is away has no answer). So there is a connection
@@ -103,9 +160,26 @@ export function standIn(base: string | undefined, real: typeof fetch = globalThi
       if (base === undefined) throw new Error('no workflow was named');
       const [document, ran] = await Promise.all([real(`${base}workflow.json`), real(`${base}runs.json`)]);
       if (!document.ok) throw new Error(`the workflow could not be fetched (${document.status})`);
-      const workflow = parseWorkflow(await document.text());
+      const whole = parseWorkflow(await document.text());
+      // One step alone (`?step=`): the workflow shown is that step and no more. Its steps are then other steps
+      // than they were (nothing arrives at them, so their fingerprints are others), and what each gave is what
+      // the step of its place in the whole workflow gave: the place, with what led to the composite before it.
+      const alone = only === undefined ? undefined : stepAlone(whole, only);
+      if (only !== undefined && alone === undefined) throw new Error('it has no such composite');
+      const workflow = alone ?? whole;
+      const before =
+        only === undefined
+          ? ''
+          : only
+              .slice(0, -1)
+              .map((id) => `${id}/`)
+              .join('');
       const said: unknown = ran.ok ? await ran.json().catch(() => ({})) : {};
-      const runs: ShareRuns = isShareRuns(said) ? said : {};
+      const all: ShareRuns = isShareRuns(said) ? said : {};
+      const runs: ShareRuns =
+        before === ''
+          ? all
+          : Object.fromEntries(Object.entries(all).flatMap(([id, run]) => (id.startsWith(before) ? [[id.slice(before.length), run]] : [])));
       // how each step's run ended is asked by fingerprint: what the steps after the masters gave, by theirs
       const records = new Map<string, StepRecord>();
       const steps = flatten(workflow);

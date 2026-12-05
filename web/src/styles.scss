@@ -312,3 +312,22 @@ app-root > .body {
 app-editor.locked .has-help {
   pointer-events: auto;
 }
+
+/*
+ * The viewer of one composite step alone, in a frame its page makes as large as the step (docs/sharing.md, "The
+ * viewer"): nothing around the step, nothing behind it, and nothing to scroll.
+ */
+html.viewer-step {
+  /* the step stands on the page that frames it: nothing of the viewer is behind it */
+  &,
+  body,
+  .scroller {
+    background: transparent;
+  }
+  app-editor-toolbar {
+    display: none;
+  }
+  .scroller {
+    overflow: hidden;
+  }
+}

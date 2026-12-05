@@ -100,6 +100,7 @@ export class CanvasView {
    * fitted and the window's height changes. Reads the measurements: an effect that calls it follows them.
    */
   fitHeight(level: string): void {
+    if (this.still()) return;
     const viewport = this.viewport();
     const extent = this.extent();
     if (!this.elements || this.measuredOf() !== this.canvas.layout() || viewport.height <= 0 || extent.height <= 0) return;
@@ -124,6 +125,11 @@ export class CanvasView {
    * workflow: docs/sharing.md, "The viewer"), where room nobody can put anything in only makes for scrolling.
    */
   readonly bare = signal(false);
+  /**
+   * The canvas stays at its own size: nothing zooms it, not the wheel, a pinch, a key nor a fit to the window.
+   * So it is where one step is shown alone (`WorkflowStore.single`), in a frame made as large as the step.
+   */
+  readonly still = signal(false);
   /** The layout the extent was measured of: what tells a measurement of the level on the canvas from one of the level before. */
   private readonly measuredOf = signal<unknown>(undefined);
   /** The levels that were fitted to the window's height (`fitHeight`), each with the zoom that gave it. */
@@ -284,7 +290,7 @@ export class CanvasView {
    * at the old edge of the grid, and the canvas would jump.
    */
   zoomTo(zoom: number, fixed?: Point): void {
-    if (!this.elements) return;
+    if (!this.elements || this.still()) return;
     // Already further out than the limit (the workflow got smaller, or the window larger, since): that stays
     // as it is, but zooming out does not zoom in.
     const furthest = Math.min(this.minZoom(), this.#zoom());
@@ -375,7 +381,8 @@ export class CanvasView {
    * nearest to it.
    */
   private onWheel(event: WheelEvent): void {
-    if (!(event.ctrlKey || event.metaKey) || !this.elements) return;
+    // (a canvas that stays at its own size leaves the gesture to the page around it)
+    if (!(event.ctrlKey || event.metaKey) || !this.elements || this.still()) return;
     event.preventDefault(); // or the browser zooms the whole page
     // over a modal dialog the gesture is for what is in it (the picture shown large zooms itself): the canvas behind stays
     if (event.target instanceof Element && event.target.closest('dialog')) return;
