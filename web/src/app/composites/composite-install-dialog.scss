@@ -1,0 +1,54 @@
+@use 'mixins' as *;
+
+// while files are dragged over the window: where they go, over everything (the drop itself is taken by the window)
+.drop-here {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  place-items: center;
+  border: 3px dashed var(--accent-strong);
+  background: var(--backdrop);
+  color: #fff;
+  pointer-events: none;
+
+  p {
+    @include row(0.5rem);
+    margin: 0;
+    font-size: 1.2rem;
+    font-weight: 600;
+  }
+}
+
+.dialog.installed {
+  width: min(34rem, calc(100vw - 4rem - 2px));
+
+  img {
+    width: 100%;
+    height: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .names {
+    margin: 0;
+    padding-left: 1.2rem;
+  }
+}
+
+/* What the composite's author says of when to use it, as it was written. */
+.guidance {
+  max-height: 10rem;
+  overflow-y: auto;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+
+  h3 {
+    margin: 0 0 0.3rem;
+    font-size: 0.85rem;
+  }
+  p {
+    font-size: 0.9rem;
+    white-space: pre-wrap;
+  }
+}

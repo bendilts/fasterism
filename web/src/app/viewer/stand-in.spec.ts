@@ -1,5 +1,5 @@
 import { emptyWorkflow } from '@fasterism/shared/workflow/workflow';
-import { backPath, filesBase, standIn } from './stand-in';
+import { backPath, filesBase, insidePath, standIn } from './stand-in';
 
 describe('the viewer’s stand-in for the server', () => {
   const at = (search: string) => filesBase({ search, origin: 'https://fasterism.com' });
@@ -35,6 +35,14 @@ describe('the viewer’s stand-in for the server', () => {
       '?back=/a/../b',
     ]) {
       expect(backPath({ search: given })).toBeUndefined();
+    }
+  });
+
+  it('is confined to a composite only by the ids of steps that lead to one', () => {
+    expect(insidePath({ search: '?files=/f/&inside=node_a' })).toEqual(['node_a']);
+    expect(insidePath({ search: '?inside=node_a%2Fnode_b-2' })).toEqual(['node_a', 'node_b-2']);
+    for (const given of ['', '?inside=', '?inside=a', '?inside=node_a/', '?inside=node_a/../node_b', '?inside=node_a b']) {
+      expect(insidePath({ search: given })).toBeUndefined();
     }
   });
 

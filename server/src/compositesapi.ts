@@ -5,6 +5,7 @@
 import {
   isCompositeDeleteRequest,
   isCompositeFolderRequest,
+  isCompositeGuidanceRequest,
   isCompositeMoveRequest,
   isCompositeRestoreRequest,
   isCompositeSaveRequest,
@@ -26,6 +27,7 @@ import {
   moveComposite,
   restoreComposite,
   saveComposite,
+  setCompositeGuidance,
   trashComposite,
 } from "./composites.ts";
 import { LibraryError } from "./library.ts";
@@ -63,6 +65,12 @@ export function registerCompositeRoutes(settingsPath: string): void {
   composites("POST", "/api/composites/save", async (home, { body }): Promise<CompositeLibrary> => {
     const { path, composite, replace } = checked(isCompositeSaveRequest, body);
     await saveComposite(home, path, composite, replace);
+    return listComposites(home);
+  });
+
+  composites("POST", "/api/composites/guidance", async (home, { body }): Promise<CompositeLibrary> => {
+    const { path, guidance } = checked(isCompositeGuidanceRequest, body);
+    await setCompositeGuidance(home, path, guidance);
     return listComposites(home);
   });
 

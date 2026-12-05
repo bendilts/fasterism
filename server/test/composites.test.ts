@@ -18,6 +18,7 @@ import {
   moveComposite,
   restoreComposite,
   saveComposite,
+  setCompositeGuidance,
   trashComposite,
 } from "../src/composites.ts";
 import { LibraryError } from "../src/library.ts";
@@ -128,6 +129,41 @@ test("a file put there by other means is a saved composite, and one that cannot 
   // a file is downloaded as it is, usable or not
   assert.deepEqual(await compositeDownload(home, "Broken"), { fileName: "Broken.composite", text: "{ nope" });
   await assert.rejects(compositeDownload(home, "Gone"), status(404));
+});
+
+test("a composite's file says when to use it: kept as it is saved, changed in place, and gone with nothing said", async () => {
+  const home = newHome();
+  const file = join(home, "Composites", "Finish.composite");
+  // as a file from elsewhere has it, with the space around it gone
+  await saveComposite(
+    home,
+    "Finish",
+    { ...compositeFile(composite(80), "Finish"), guidance: "  After the stretch.\nNot on a linear image.  " },
+    false,
+  );
+  assert.equal((JSON.parse(readFileSync(file, "utf8")) as { guidance: string }).guidance, "After the stretch.\nNot on a linear image.");
+  assert.equal((await listComposites(home)).root.composites[0]?.guidance, "After the stretch.\nNot on a linear image.");
+  assert.equal((await compositeSteps(home)).composites[0]?.guidance, "After the stretch.\nNot on a linear image.");
+
+  await setCompositeGuidance(home, "Finish", "Only for colour images.");
+  const changed = JSON.parse(readFileSync(file, "utf8")) as { guidance: string };
+  assert.equal(changed.guidance, "Only for colour images.");
+  // (the step is as it was)
+  assert.deepEqual(compositeFrom(changed, "Finish"), compositeFrom(compositeFile(composite(80), "Finish"), "Finish"));
+
+  await setCompositeGuidance(home, "Finish", "   ");
+  assert.ok(!("guidance" in (JSON.parse(readFileSync(file, "utf8")) as object)));
+  assert.equal((await listComposites(home)).root.composites[0]?.guidance, undefined);
+
+  // a save over it says what the new file says: nothing, here
+  await setCompositeGuidance(home, "Finish", "Words.");
+  await saveComposite(home, "Finish", compositeFile(composite(70), "Finish"), true);
+  assert.equal((await listComposites(home)).root.composites[0]?.guidance, undefined);
+
+  await assert.rejects(setCompositeGuidance(home, "None", "x"), status(404));
+  writeFileSync(join(home, "Composites", "Broken.composite"), "{");
+  await assert.rejects(setCompositeGuidance(home, "Broken", "x"), status(422));
+  assert.equal(readFileSync(join(home, "Composites", "Broken.composite"), "utf8"), "{");
 });
 
 test("composites and their folders are renamed, moved and deleted", async () => {

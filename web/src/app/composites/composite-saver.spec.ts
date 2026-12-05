@@ -18,6 +18,8 @@ describe('CompositeSaver', () => {
   let answer: FakeResponse;
   /** The names of the composites the server lists as saved. */
   let listed: string[];
+  /** What each of them says of when to use it, by name. */
+  let guidance: Record<string, string>;
   const library = {
     directory: '/home/me/astro/Composites',
     root: { name: '', path: '', folders: [], composites: [] },
@@ -29,11 +31,25 @@ describe('CompositeSaver', () => {
   beforeEach(() => {
     answer = { body: library };
     listed = [];
+    guidance = {};
     requests = fakeBackend(({ path }) =>
       path === '/api/composites/save'
         ? answer
         : path === '/api/composites'
-          ? { body: { ...library, root: { ...library.root, composites: listed.map((name) => ({ name, path: name, modified: 0 })) } } }
+          ? {
+              body: {
+                ...library,
+                root: {
+                  ...library.root,
+                  composites: listed.map((name) => ({
+                    name,
+                    path: name,
+                    modified: 0,
+                    ...(guidance[name] ? { guidance: guidance[name] } : {}),
+                  })),
+                },
+              },
+            }
           : undefined,
     );
     store = TestBed.inject(WorkflowStore);
@@ -53,16 +69,32 @@ describe('CompositeSaver', () => {
     expect(saver.candidate()?.id).toBe('node_1');
   });
 
-  it('saves a composite that has a name under that name, without asking', async () => {
+  it('asks what to call a composite, starting with its name, and when to use it, and saves both', async () => {
     store.apply(renameStep('node_1', 'Finish'));
     selection.set(['node_1'], []);
     await saver.save();
+    expect(saves()).toEqual([]);
+    expect(saver.asking()).toMatchObject({ name: 'Finish', guidance: '' });
+    expect(saver.asking()?.problem).toBeUndefined();
+
+    await saver.confirm('Finish', ' After the stretch, on a colour image. ');
     const saved = step();
     expect(saved?.tool).toBe('tool_app_composite');
     if (saved?.tool !== 'tool_app_composite') return;
-    expect(saves()).toEqual([{ path: 'Finish', composite: compositeFile(saved, 'Finish'), replace: false }]);
+    expect(saves()).toEqual([
+      { path: 'Finish', composite: compositeFile(saved, 'Finish', 'After the stretch, on a colour image.'), replace: false },
+    ]);
+    expect(saves()[0]).toMatchObject({ composite: { guidance: 'After the stretch, on a colour image.' } });
     expect(saver.asking()).toBeUndefined();
     expect(saver.done()).toBe('Finish');
+  });
+
+  it('says nothing in the file of when to use a composite where nothing was typed', async () => {
+    store.apply(renameStep('node_1', 'Finish'));
+    selection.set(['node_1'], []);
+    await saver.save();
+    await saver.confirm('Finish', '  ');
+    expect(saves()[0]).not.toHaveProperty('composite.guidance');
   });
 
   it('asks for a name when the composite has none, and gives the step that name', async () => {
@@ -89,6 +121,7 @@ describe('CompositeSaver', () => {
     selection.set(['node_1'], []);
     answer = { status: 409, body: { error: 'There already is the composite “Finish”.' } };
     await saver.save();
+    await saver.confirm('Finish');
     expect(saver.done()).toBeUndefined();
     expect(saver.asking()).toMatchObject({ name: 'Finish', taken: 'Finish' });
 
@@ -104,6 +137,7 @@ describe('CompositeSaver', () => {
     // another name is not: and the step, which has a name, keeps it
     answer = { status: 409, body: { error: 'taken' } };
     await saver.save();
+    await saver.confirm('Finish');
     answer = { body: library };
     await saver.confirm('Finish 2');
     expect(saves().at(-1)).toMatchObject({ path: 'Finish 2', replace: false });
@@ -114,9 +148,11 @@ describe('CompositeSaver', () => {
     store.apply(renameStep('node_1', 'Finish'));
     selection.set(['node_1'], []);
     listed = ['Finish'];
+    guidance = { Finish: 'What the one there says.' };
     await saver.save();
     expect(saves()).toEqual([]);
-    expect(saver.asking()).toMatchObject({ name: 'Finish', taken: 'Finish' });
+    // (what the composite it would replace says of when to use it is what the box starts with)
+    expect(saver.asking()).toMatchObject({ name: 'Finish', taken: 'Finish', guidance: 'What the one there says.' });
     // another name that is taken too is asked about in turn; a free one is saved
     listed = ['Finish', 'Other'];
     await saver.confirm('Other');
@@ -132,6 +168,7 @@ describe('CompositeSaver', () => {
     selection.set(['node_1'], []);
     answer = { status: 503, body: { error: 'No home directory is set yet.' } };
     await saver.save();
+    await saver.confirm('Finish');
     expect(saver.asking()).toMatchObject({ name: 'Finish', problem: 'No home directory is set yet.', taken: undefined });
     saver.cancel();
     expect(saver.asking()).toBeUndefined();

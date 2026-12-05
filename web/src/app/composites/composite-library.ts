@@ -1,5 +1,6 @@
 import { Component, computed, DestroyRef, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import {
+  MAX_GUIDANCE_LENGTH,
   COMPOSITE_FILE_EXTENSION,
   compositesIn,
   isCompositeDownload,
@@ -12,6 +13,8 @@ import {
 } from '@fasterism/shared/workflow/composites';
 import { isInLibraryFolder, isInTrash, libraryNameError, libraryPathIn, splitLibraryPath } from '@fasterism/shared/workflow/library';
 import { apiGet, ApiRequestError, apiPost, errorMessage } from '../api';
+import { CompositeInstaller } from './composite-installer';
+import { SavedComposites } from './saved-composites';
 import { ago, dateAndTime } from '../files/time';
 import { Modal } from '../modal/modal';
 
@@ -27,6 +30,7 @@ type Action =
   | ({ readonly type: 'rename' } & Item)
   | ({ readonly type: 'delete' } & Item)
   | ({ readonly type: 'move' } & Item)
+  | { readonly type: 'guidance'; readonly path: string; readonly name: string; readonly guidance: string }
   | { readonly type: 'empty-trash' };
 
 /** A folder that what is being moved could go into, as the list of them shows it. */
@@ -83,6 +87,7 @@ type Row =
   templateUrl: './composite-library.html',
 })
 export class CompositeLibrary {
+  private readonly saved = inject(SavedComposites);
   /** Everything saved, as the server last said; undefined until it has. */
   protected readonly library = signal<Library | undefined>(undefined);
   /** Why it could not be read. */
@@ -113,6 +118,12 @@ export class CompositeLibrary {
     const action = this.action();
     return action?.type === 'move' ? action : undefined;
   });
+  /** The composite whose "when to use it" is being written, while the dialog for it is showing. */
+  protected readonly describing = computed(() => {
+    const action = this.action();
+    return action?.type === 'guidance' ? action : undefined;
+  });
+  protected readonly maxGuidance = MAX_GUIDANCE_LENGTH;
   /** The folders it could go to, in the order of the tree: every folder but the one being moved and what is inside that. */
   protected readonly destinations = computed((): Destination[] => {
     const item = this.moving();
@@ -180,6 +191,15 @@ export class CompositeLibrary {
 
   constructor() {
     void this.refresh();
+    // a composite installed by dropping its file on the app (CompositeInstaller) is one more here
+    const installer = inject(CompositeInstaller);
+    let seen = installer.changes();
+    effect(() => {
+      if (installer.changes() !== seen) {
+        seen = installer.changes();
+        void this.refresh();
+      }
+    });
     const timer = setInterval(() => this.now.set(Date.now()), 30_000);
     inject(DestroyRef).onDestroy(() => clearInterval(timer));
     // a box to type a name into has the focus as soon as it is there, with the old name selected
@@ -207,7 +227,12 @@ export class CompositeLibrary {
   /** What is being done to this row, if anything. */
   protected acting(kind: CompositeKind, path: string): 'rename' | 'delete' | 'move' | undefined {
     const action = this.action();
-    return action && action.type !== 'create' && action.type !== 'empty-trash' && action.kind === kind && action.path === path
+    return action &&
+      action.type !== 'create' &&
+      action.type !== 'empty-trash' &&
+      action.type !== 'guidance' &&
+      action.kind === kind &&
+      action.path === path
       ? action.type
       : undefined;
   }
@@ -244,7 +269,15 @@ export class CompositeLibrary {
   /** The name typed for the action under way (a new folder, or another name for something) is to be used. */
   protected async commit(typed: string): Promise<void> {
     const action = this.action();
-    if (!action || action.type === 'delete' || action.type === 'move' || action.type === 'empty-trash' || this.busy()) return;
+    if (
+      !action ||
+      action.type === 'delete' ||
+      action.type === 'move' ||
+      action.type === 'empty-trash' ||
+      action.type === 'guidance' ||
+      this.busy()
+    )
+      return;
     const name = typed.trim();
     const problem = libraryNameError(name);
     if (problem !== undefined) {
@@ -257,6 +290,13 @@ export class CompositeLibrary {
       if (to !== action.path) await this.move(action, to);
       else this.cancel();
     }
+  }
+
+  /** What was typed of when to use the composite is what its file says from now on (nothing, if it was emptied). */
+  protected async saveGuidance(guidance: string): Promise<void> {
+    const action = this.describing();
+    if (!action || this.busy()) return;
+    if (await this.change('/api/composites/guidance', { path: action.path, guidance })) void this.saved.refresh();
   }
 
   protected async confirmDelete(): Promise<void> {

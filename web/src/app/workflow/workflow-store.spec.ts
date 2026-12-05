@@ -87,4 +87,27 @@ describe('WorkflowStore', () => {
     expect(store.workflow()).toBe(saved);
     expect(store.undoLabel()).toBeUndefined();
   });
+
+  it('confined to a composite, shows its inside and leaves no further out than that', () => {
+    store.apply(addStep('tool_app_composite', { column: 0, row: 0 }));
+    store.enter('node_1');
+    store.apply(addStep('tool_app_composite', { column: 0, row: 0 }));
+    store.leaveTo(0);
+
+    // (it may be said before the document is there: the place holds once it is)
+    store.confine(['node_1']);
+    expect(store.floor()).toBe(1);
+    expect(store.level()).toBe('node_1');
+    store.enter('node_1');
+    expect(store.level()).toBe('node_1/node_1');
+    store.leaveTo(0);
+    expect(store.level()).toBe('node_1');
+
+    // a document that arrives afterwards is shown from there too
+    const whole = store.document();
+    store.load(emptyWorkflow());
+    expect(store.level()).toBe('');
+    store.load(whole);
+    expect(store.level()).toBe('node_1');
+  });
 });

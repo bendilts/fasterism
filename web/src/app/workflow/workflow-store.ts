@@ -102,6 +102,14 @@ export class WorkflowStore {
     return levels;
   });
 
+  /** The composite the canvas is confined to (`confine`), by the ids that lead to it; empty where it is not. */
+  readonly #confined = signal<readonly NodeId[]>([]);
+  /**
+   * How many of the composites that are open cannot be left (`confine`): the outermost of `path`. 0 everywhere
+   * but in the viewer of one composite of a shared workflow.
+   */
+  readonly floor = computed(() => this.#confined().length);
+
   /** The composite steps the canvas is inside of, outermost first, each by its id where it is and its name. Empty at the top. */
   readonly path = computed((): readonly { readonly id: NodeId; readonly name: string }[] => this.#levels());
   /** The ids of `path` alone: the place in the document of what is on the canvas. */
@@ -145,13 +153,24 @@ export class WorkflowStore {
     if (interior(this.workflow(), id)) this.#entered.set([...this.#levels().map((level) => level.id), id]);
   }
 
-  /** Back out to where `path` was `depth` long: 0 is the document itself. Not an edit. */
+  /** Back out to where `path` was `depth` long: 0 is the document itself, or as far out as `confine` lets. Not an edit. */
   leaveTo(depth: number): void {
     this.#entered.set(
       this.#levels()
-        .slice(0, Math.max(0, depth))
+        .slice(0, Math.max(0, this.floor(), depth))
         .map((level) => level.id),
     );
+  }
+
+  /**
+   * Shows the inside of the composite step that `ids` lead to (the composites it is inside of, then itself) and
+   * nothing around it: `leaveTo` goes no further out than there, and the breadcrumb names nothing before it.
+   * It may be said before the document is there: every document loaded from then on is shown from there. The document stays whole: what arrives at the composite from
+   * outside is still what its Input steps show (docs/sharing.md, "The viewer").
+   */
+  confine(ids: readonly NodeId[]): void {
+    this.#confined.set([...ids]);
+    this.#entered.set([...ids]);
   }
 
   /**
@@ -255,7 +274,7 @@ export class WorkflowStore {
   load(workflow: ReadonlyWorkflow): void {
     assertValid(isWorkflow, workflow, 'workflow');
     this.#history.set({ past: [], present: deepFreeze(workflow), future: [] });
-    this.#entered.set([]);
+    this.#entered.set(this.#confined());
     this.#viewed.set(undefined);
   }
 

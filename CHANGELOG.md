@@ -4,6 +4,27 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.2.0 (2026-12-04)
+
+### Composites
+
+- **Drop a composite to install it.** A `.composite` file dropped anywhere on Fasterism's window, whatever page
+  is showing, is added to your composites. A dialog then says what was installed and how to use it: add a step,
+  and pick it under "Your composites". A file with the name of a composite you have asks before it replaces it.
+  This is how a composite downloaded from fasterism.com is added.
+- **A composite says when to use it.** Each of your composites can carry a text of your own: what it is for,
+  what to connect to it, which settings matter. "Save composite for re-use" asks for it with the name (so it now
+  always opens its dialog); the Composites tab of the start page shows it beside each composite, and **Notes**
+  changes it. It is kept in the composite's file, so it goes with the composite when you give it to someone,
+  and one you install comes with its author's words.
+- **The assistant goes by those words.** Claude reads what each of your composites says when it starts, and
+  uses a composite where its words fit the work. When it saves a composite for you, it can write them.
+
+### The viewer
+
+- The viewer can show one composite of a shared workflow and nothing around it, which is how fasterism.com shows
+  a published composite: its steps as the workflow ran them, with every setting and picture.
+
 ## 0.1.0 (2026-12-04)
 
 ### Sharing a workflow

@@ -4,7 +4,7 @@
 }
 <app-starnet-banner />
 @let inside = store.path().length > 0;
-@if (inside) {
+@if (store.path().length > store.floor()) {
   <app-breadcrumb />
 }
 <div class="scroller" #scroller [class.history]="store.past()" (pointerdown)="pointer.down($event)" (focusin)="keys.focused($event.target)">

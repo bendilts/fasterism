@@ -17,8 +17,17 @@
     @include column(0.3rem);
     font-size: 0.85rem;
   }
-  input {
+  input,
+  textarea {
     @include text-field(0.35rem 0.5rem);
+  }
+  textarea {
+    resize: vertical;
+    font: inherit;
+    line-height: 1.4;
+  }
+  .optional {
+    opacity: 0.6;
   }
   .error {
     @include verbatim;

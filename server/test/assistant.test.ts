@@ -201,6 +201,18 @@ test("steps are grouped into a composite and taken apart again, and a setting in
   );
   const described = describeComposite("composite:Export/Pick and export", "Pick and export", undefined, composite);
   assert.match(described, /in_5 "Files" fileset \(NOT CONNECTED\)/);
+  // what its file says of when to use it is said with it, every line, and is searched too
+  const guided = [{ ...saved[0]!, guidance: "For the web: after the final stretch.\nNot for prints." }];
+  assert.match(
+    toolList("", guided),
+    /settings: JPEG quality\n {4}when to use it:\n {6}For the web: after the final stretch\.\n {6}Not for prints\./,
+  );
+  assert.match(toolList("prints", guided), /composite:Export\/Pick and export/);
+  assert.doesNotMatch(toolList("prints", saved), /composite:Export\/Pick and export/);
+  assert.match(
+    describeComposite("composite:Export/Pick and export", "Pick and export", undefined, composite, [], guided[0]?.guidance),
+    /^when to use it:\n {2}For the web: after the final stretch\.\n {2}Not for prints\.$/m,
+  );
   assert.match(described, /node_3 at column 2, rows 0-5: JPEG \[tool_app_jpeg\]/);
   const context = { composites: new Map(saved.map((one) => [one.path, one.step])) };
   const again = applyOperations(

@@ -44,7 +44,7 @@ Fasterism does not replace Siril: it drives it. Siril is free, and you install i
 
 ## Status
 
-Fasterism is young (version 0.1.0). It is developed and tested on macOS with Siril 1.4.4. Windows and
+Fasterism is young (version 0.2.0). It is developed and tested on macOS with Siril 1.4.4. Windows and
 Linux are supported by the code and checked by automated tests, but have not yet been used for real image
 processing. Reports of what works and what does not are very welcome.
 

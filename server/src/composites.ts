@@ -17,6 +17,7 @@ import {
   COMPOSITE_FILE_EXTENSION,
   compositeFrom,
   COMPOSITES_DIRECTORY,
+  guidanceFrom,
   serializeComposite,
   type CompositeDownload,
   type CompositeFolder,
@@ -79,14 +80,20 @@ function problemOf(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
 }
 
+/** What a composite's file holds: the step, and what it says of when to use it ("" if nothing). */
+interface Saved {
+  readonly step: CompositeStep;
+  readonly guidance: string;
+}
+
 /** The composite step a file holds, named `name`. Throws (ValidationError, SyntaxError) if it holds none that can be used here. */
-async function read(file: string, name: string): Promise<CompositeStep> {
+async function read(file: string, name: string): Promise<Saved> {
   const data: unknown = JSON.parse(await readFile(file, "utf8"));
-  return compositeFrom(data, name);
+  return { step: compositeFrom(data, name), guidance: guidanceFrom(data) };
 }
 
 /** A folder, everything in it, and the steps of the composites that can be used, by their paths. */
-async function listFolder(directory: string, name: string, path: string, steps: Map<string, CompositeStep>): Promise<CompositeFolder> {
+async function listFolder(directory: string, name: string, path: string, steps: Map<string, Saved>): Promise<CompositeFolder> {
   const folder: CompositeFolder = { name, path, folders: [], composites: [] };
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     if (entry.name.startsWith(".")) continue;
@@ -102,8 +109,11 @@ async function listFolder(directory: string, name: string, path: string, steps: 
       if (libraryNameError(composite) !== undefined) continue;
       const compositePath = libraryPathIn(path, composite);
       let problem: string | undefined;
+      let guidance = "";
       try {
-        steps.set(compositePath, await read(entryPath, composite));
+        const saved = await read(entryPath, composite);
+        steps.set(compositePath, saved);
+        guidance = saved.guidance;
       } catch (err) {
         problem = problemOf(err);
       }
@@ -112,6 +122,7 @@ async function listFolder(directory: string, name: string, path: string, steps: 
         path: compositePath,
         modified: info.mtimeMs,
         ...(problem === undefined ? {} : { problem }),
+        ...(guidance === "" ? {} : { guidance }),
       });
     }
   }
@@ -120,9 +131,9 @@ async function listFolder(directory: string, name: string, path: string, steps: 
   return folder;
 }
 
-async function listAll(home: string): Promise<{ library: CompositeLibrary; steps: Map<string, CompositeStep> }> {
+async function listAll(home: string): Promise<{ library: CompositeLibrary; steps: Map<string, Saved> }> {
   const directory = compositesDirectory(home);
-  const steps = new Map<string, CompositeStep>();
+  const steps = new Map<string, Saved>();
   let root: CompositeFolder;
   let trash: CompositeFolder = { name: TRASH_FOLDER, path: TRASH_FOLDER, folders: [], composites: [] };
   try {
@@ -151,8 +162,8 @@ export async function compositeSteps(home: string): Promise<CompositeSteps> {
   const composites: CompositeSteps["composites"] = [];
   const list = (folder: CompositeFolder): void => {
     for (const { name, path } of folder.composites) {
-      const step = steps.get(path);
-      if (step) composites.push({ name, path, step });
+      const saved = steps.get(path);
+      if (saved) composites.push({ name, path, step: saved.step, ...(saved.guidance === "" ? {} : { guidance: saved.guidance }) });
     }
     folder.folders.forEach(list);
   };
@@ -170,7 +181,7 @@ export async function saveComposite(home: string, path: string, content: unknown
   if (isInTrash(path)) throw new LibraryError(400, "Nothing is saved into the trash: it only holds what was deleted.");
   let text: string;
   try {
-    text = serializeComposite(compositeFrom(content, name), name);
+    text = serializeComposite(compositeFrom(content, name), name, guidanceFrom(content));
   } catch (err) {
     if (err instanceof ValidationError)
       throw new LibraryError(422, `That is not a composite this build of the app can use: ${problemOf(err)}`, { cause: err });
@@ -178,6 +189,26 @@ export async function saveComposite(home: string, path: string, content: unknown
   }
   if (!replace && (await exists(target))) throw new LibraryError(409, `There already is ${describe("composite", path)}.`);
   await mkdir(dirname(target), { recursive: true });
+  await writeFileAtomic(target, text);
+}
+
+/**
+ * Says when a saved composite is to be used, in place of what its file said: the file is written again with it,
+ * its step as it was read (so with the settings its tools gained since). One that cannot be used here is left
+ * alone (422), and nothing in the trash is changed.
+ */
+export async function setCompositeGuidance(home: string, path: string, guidance: string): Promise<void> {
+  const { target, name } = place(home, "composite", path);
+  if (isInTrash(path)) throw new LibraryError(400, "What is in the trash is only restored or deleted.");
+  await mustBe(target, "composite", path);
+  let text: string;
+  try {
+    text = serializeComposite((await read(target, name)).step, name, guidance);
+  } catch (err) {
+    if (err instanceof ValidationError || err instanceof SyntaxError)
+      throw new LibraryError(422, `That composite cannot be used here, and is left as it is: ${problemOf(err)}`, { cause: err });
+    throw err;
+  }
   await writeFileAtomic(target, text);
 }
 

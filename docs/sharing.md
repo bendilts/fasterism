@@ -116,6 +116,13 @@ files are (`index.html?files=<a path on the same site, ending in "/">`; anything
 - **Shown on its own** (not in a frame) it has a bar of its own (`ViewerApp`): the app's name, the workflow's
   title (the tab's too), how many steps it has, and "Back" to the page it was opened from (`?back=`, a path of
   the same site or nothing). In a frame the page around it says all that, and there is the editor alone.
+- **Confined to one composite** (`?inside=<the ids of the steps that lead to it, joined with "/">`,
+  `insidePath`; `WorkflowStore.confine`): it shows the inside of that composite and nothing around it, which is
+  how the site shows a composite as the workflow it comes from used it. The document is still the whole
+  workflow, so every step inside has its settings, its picture and its status as there, and the Input steps show
+  what arrived from outside; but `leaveTo` goes no further out than the composite, the breadcrumb (there only
+  once a composite inside it is opened) begins at it, and the bar of the viewer on its own names it in place of
+  the workflow. A workflow that has no such composite shows a line saying so, not the rest of the workflow.
 - **A stand-in answers for the server** (`stand-in.ts`). `fetch` is replaced: the workflow is the folder's
   `workflow.json`, how each step's last attempt ended is `runs.json` by the step's fingerprint (the kept steps
   say it themselves), what the Write-up step gave is `writeup.json` (so the step shows its text), the

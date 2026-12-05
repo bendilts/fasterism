@@ -65,10 +65,10 @@ reverted to. Say so if they want something back, or undo it yourself with anothe
 | `show "<path>"` | revision and outline: every step with its id, cell, tool, chosen settings, ports and lines |
 | `show "<path>" --in node_4` | the same for the inside of a composite step (`node_4/node_2` goes deeper) |
 | `show "<path>" --json` | the raw document, when a setting was cut short in the outline |
-| `tools [<text>]` | the user's saved composites, the standard workflows and every tool, or those mentioning the text |
+| `tools [<text>]` | the user's saved composites (each with what it says of when to use it), the standard workflows and every tool, or those mentioning the text |
 | `tool <id> [--filter <text>]` | one tool: ports, and every setting with type, range or options, and default (a long tool as its step shows it: the settings that matter first, `while …` on a setting that applies only then); for a ready-made composite (`standard_…`, `composite:<path>`): its ports, shown settings and what is inside |
 | `apply "<path>" --base <n> [--label <text>] [--ops <file>] [--dry-run]` | does the operations and saves |
-| `save-composite "<path>" --step node_4 --as "<composite path>"` | saves a composite step to the user's library of composites |
+| `save-composite "<path>" --step node_4 --as "<composite path>" [--guidance "<text>"]` | saves a composite step to the user's library of composites; `--guidance` is what its file then says of when to use it (without it, a composite that is replaced keeps what it said) |
 | `generate "<path>" --steps node_7[,node_4/node_2] [--wait <seconds>] [--brief]` | runs steps and reports (see "Generating") |
 | `status "<path>" [--steps node_7,node_4] [--brief]` | how the last attempt at each step, as it is now, ended, without running anything, with each step's `log:` id and a `WARNING:` where a step picked nothing of what it was given or calibrated without flats; `--steps`: of those steps only (a composite: everything inside it) |
 | `generation <id> [--wait <seconds>] [--brief]`, `generations`, `cancel <id>` | one generation, all of them, stopping one |
@@ -271,13 +271,21 @@ steps unasked.
 Look things up; do not rely on memory of Siril for ids or settings. The app's steps are its own: a Siril
 tool's settings are named and scaled as the app has them, and translated into Siril's arguments when run.
 
-**Start from what exists.** Before building a chain step by step, run `tools` (or `tools <text>`) and read the
-first two sections: the user's saved composites, then the standard workflows. A saved composite is the user's
-own answer to a problem they have met before, with their settings: if one fits what is asked (by its name, its
-ports and its shown settings; `tool composite:<path>` shows what is inside), use it, and say that you did.
+**Start from what exists.** Before anything else in a session, and again before building a chain step by step,
+run `tools` (or `tools <text>`) and read the first two sections: the user's saved composites, then the standard
+workflows. A saved composite is one the user made or installed because they need it: their own answer to a
+problem they have met before, or somebody else's that they chose, with its settings. Many say **when to use
+it** under their line: words of the user, or of whoever made the composite, on what it is for, what to connect
+to it and which settings matter. Read every one of them, whatever was asked: they are standing instructions
+about how this user processes, and a composite whose words fit a part of the work is to be used there, as they
+say, also where you would have built that part otherwise. If one fits what is asked (by those words, its name,
+its ports and its shown settings; `tool composite:<path>` shows what is inside, with the words again), use it,
+and say that you did.
 Next best is a standard workflow. Build from single tools only what neither covers, and say why when a near
 match was passed over. When something you built is likely to be wanted again, offer to save it (`group`, then
-`save-composite`); do not save, or replace a saved composite (`--replace`), unasked.
+`save-composite`, with `--guidance "<when and how to use it>"` so that it says so the next time); do not save,
+or replace a saved composite (`--replace`), unasked. The user reads and changes those words on the start page,
+under Composites (Notes).
 
 - `tools <text>` finds what there is. Every tool is part of the app. A few need a program of another maker and
   fail when run without it, with a message that says so: Star removal (`tool_siril_starnet`) and Reduce stars

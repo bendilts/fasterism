@@ -1,10 +1,11 @@
 import { Component, effect, inject, signal } from '@angular/core';
+import { MAX_GUIDANCE_LENGTH } from '@fasterism/shared/workflow/composites';
 import { Modal } from '../modal/modal';
 import { CompositeSaver } from './composite-saver';
 
 /**
- * The dialog of "Save composite for re-use" (CompositeSaver): asks what to call the composite when its step has
- * no name a file can have, or one that is taken, and says when it is saved and where it is then found.
+ * The dialog of "Save composite for re-use" (CompositeSaver): asks what to call the composite and when it is to
+ * be used, says so where the name is taken, and says when it is saved and where it is then found.
  */
 @Component({
   selector: 'app-save-composite',
@@ -28,8 +29,18 @@ import { CompositeSaver } from './composite-saver';
               placeholder="What to call this composite"
               [value]="asking.name"
               (input)="typed.set(name.value)"
-              (keydown.enter)="saver.confirm(name.value)"
+              (keydown.enter)="saver.confirm(name.value, guidance.value)"
             />
+          </label>
+          <label>
+            When to use it <span class="optional">(optional)</span>
+            <textarea
+              #guidance
+              rows="5"
+              [attr.maxlength]="maxGuidance"
+              placeholder="What it is for, what to connect to it, which settings matter. For you, and for an assistant that builds workflows for you."
+              [value]="asking.guidance"
+            ></textarea>
           </label>
           @if (asking.problem; as problem) {
             <p class="error" role="alert">{{ problem }}</p>
@@ -38,7 +49,13 @@ import { CompositeSaver } from './composite-saver';
           }
           <div class="buttons">
             <button type="button" [disabled]="saver.busy()" (click)="saver.cancel()">Cancel</button>
-            <button type="button" class="primary" [class.danger]="replacing" [disabled]="saver.busy()" (click)="saver.confirm(name.value)">
+            <button
+              type="button"
+              class="primary"
+              [class.danger]="replacing"
+              [disabled]="saver.busy()"
+              (click)="saver.confirm(name.value, guidance.value)"
+            >
               {{ replacing ? 'Replace' : 'Save' }}
             </button>
           </div>
@@ -62,6 +79,7 @@ import { CompositeSaver } from './composite-saver';
 })
 export class SaveCompositeDialog {
   protected readonly saver = inject(CompositeSaver);
+  protected readonly maxGuidance = MAX_GUIDANCE_LENGTH;
   /** What is in the box, once it has been typed in: whether it is still the name that is taken decides what the button says. */
   protected readonly typed = signal<string | undefined>(undefined);
 

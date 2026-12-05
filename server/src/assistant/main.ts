@@ -25,8 +25,9 @@
 //        [--dry-run]                  --dry-run: checks them and saves nothing
 //        [--agent <name>]             --agent: which AI is asking (claude, gpt, gemini, …), kept with the save;
 //                                     found out by itself where the AI's tool says so in the environment
-//   save-composite <path> --step <steps> --as <composite path> [--replace]
-//                                     saves a composite step of a workflow to the user's library of composites
+//   save-composite <path> --step <steps> --as <composite path> [--replace] [--guidance <text>]
+//                                     saves a composite step of a workflow to the user's library of composites;
+//                                     --guidance: when and how it is to be used, kept in its file
 //
 //   frames [<folder>] [--all]         without a folder: the folders of the home directory that hold image files,
 //                                     with how many and how new, the one written last first (the 40 written
@@ -170,6 +171,7 @@ const { values, positionals } = parseArgs({
     all: { type: "boolean", default: false },
     as: { type: "string" },
     replace: { type: "boolean", default: false },
+    guidance: { type: "string" },
     wait: { type: "string" },
     large: { type: "boolean", default: false },
     agent: { type: "string", default: process.env["FASTERISM_AGENT"] },
@@ -558,7 +560,7 @@ async function run(): Promise<string> {
             1,
             `there is no saved composite "${id.slice(SAVED_COMPOSITE_PREFIX.length)}" that can be used here (tools lists them)`,
           );
-        return describeComposite(id, saved.name, undefined, saved.step, await userFilters());
+        return describeComposite(id, saved.name, undefined, saved.step, await userFilters(), saved.guidance);
       }
       const tool = findTool(id);
       if (!tool) throw new Failure(1, `there is no tool "${argument}" (tools <text> finds them)`);
@@ -625,7 +627,9 @@ async function run(): Promise<string> {
       const id = steps.at(-1);
       const step = id === undefined ? undefined : levelOf(workflow, steps.slice(0, -1).join("/")).graph.nodes[id];
       if (step?.tool !== COMPOSITE.id) throw new Failure(1, `${steps.join("/")} is not a composite step of "${path}"`);
-      const request = { path: as, composite: compositeFile(step, splitLibraryPath(as).name), replace: values.replace };
+      // (said anew, or else what the composite it replaces says: replacing its steps is not taking its words away)
+      const guidance = values.guidance ?? (await savedComposites()).find((composite) => composite.path === as)?.guidance ?? "";
+      const request = { path: as, composite: compositeFile(step, splitLibraryPath(as).name, guidance), replace: values.replace };
       const saved = await api(isCompositeLibrary, "POST", "/api/composites/save", request);
       if (saved.status === 409)
         throw new Failure(1, `There already is a saved composite "${as}". Ask the user before replacing it (--replace).`);

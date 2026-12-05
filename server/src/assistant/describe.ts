@@ -281,6 +281,14 @@ export interface SavedCompositeStep {
   readonly name: string;
   readonly path: string;
   readonly step: ReadonlyStepNode;
+  /** When to use it, as its file says (the user's own words, or its author's); undefined if it says nothing. */
+  readonly guidance?: string | undefined;
+}
+
+/** What a saved composite says of when to use it, set in under what it is said of: every line of it, as it was written. */
+function guidanceLines(guidance: string | undefined, indent: string): string[] {
+  const said = guidance?.trim() ?? "";
+  return said === "" ? [] : [`${indent}when to use it:`, ...said.split("\n").map((line) => `${indent}  ${line}`)];
 }
 
 /** The ports of a ready-made composite and the settings it shows, in a line: what tells whether it fits. */
@@ -302,6 +310,7 @@ export function describeComposite(
   description: string | undefined,
   step: ReadonlyStepNode,
   filters: readonly UserFilter[] = [],
+  guidance?: string,
 ): string {
   // (the composite as the one step of a workflow, so that its ports are outlined like those of any step)
   const holder: ReadonlyWorkflow = {
@@ -314,6 +323,7 @@ export function describeComposite(
   return [
     `${id}: ${name} (a ready-made composite; { "op": "add", "tool": ${JSON.stringify(id)} } puts a copy into a workflow)`,
     ...(description ? [description] : []),
+    ...guidanceLines(guidance, ""),
     `As a step it is ${expectedSpan(step)} rows tall on the canvas, with all of it shown, and has:`,
     ...own,
     "",
@@ -337,8 +347,11 @@ export function toolList(query = "", composites: readonly SavedCompositeStep[] =
     );
   const saved = composites
     .map((composite) => ({ ...composite, summary: compositeSummary(composite.step) }))
-    .filter((composite) => matches(`${composite.path} ${composite.summary}`))
-    .map((composite) => `${SAVED_COMPOSITE_PREFIX}${composite.path}: ${composite.name}. ${composite.summary}`);
+    .filter((composite) => matches(`${composite.path} ${composite.summary} ${composite.guidance ?? ""}`))
+    .flatMap((composite) => [
+      `${SAVED_COMPOSITE_PREFIX}${composite.path}: ${composite.name}. ${composite.summary}`,
+      ...guidanceLines(composite.guidance, "  "),
+    ]);
   const standard = standardWorkflows()
     .filter((workflow) => matches(`${workflow.id} ${workflow.name} ${workflow.description}`))
     .map((workflow) => `${workflow.id}: ${workflow.name}. ${workflow.description} (${compositeSummary(workflow.step)})`);

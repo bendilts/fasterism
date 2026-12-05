@@ -293,6 +293,8 @@
                     <span class="when" [title]="dateAndTime(composite.modified)">{{ ago(composite.modified) }}</span>
                     @if (composite.problem; as problem) {
                       <span class="error" [title]="problem">Cannot be used here: {{ problem }}</span>
+                    } @else if (composite.guidance; as guidance) {
+                      <span class="guidance" [title]="guidance">{{ guidance }}</span>
                     }
                   </span>
                   <span class="actions">
@@ -304,6 +306,18 @@
                     >
                       Download
                     </button>
+                    @if (!composite.problem) {
+                      <button
+                        type="button"
+                        title="Say when and how this composite is to be used: for yourself, and for an assistant that builds workflows for you"
+                        [attr.aria-label]="'When to use ' + composite.name"
+                        (click)="
+                          start({ type: 'guidance', path: composite.path, name: composite.name, guidance: composite.guidance ?? '' })
+                        "
+                      >
+                        {{ composite.guidance ? 'Notes' : 'Add notes' }}
+                      </button>
+                    }
                     <button
                       type="button"
                       [attr.aria-label]="'Rename ' + composite.name"
@@ -384,6 +398,33 @@
       <div class="buttons">
         <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
         <button type="button" class="primary" [disabled]="busy() || destination() === undefined" (click)="confirmMove()">Move here</button>
+      </div>
+    </div>
+  </app-modal>
+}
+@if (describing(); as describing) {
+  @let title = 'When to use “' + describing.name + '”';
+  <app-modal [label]="title" (dismissed)="cancel()">
+    <div class="move notes">
+      <h2>{{ title }}</h2>
+      <p>
+        What it is for, what to connect to it, which settings matter. It is kept in the composite’s file, so it goes with it when you give
+        it to someone. An assistant that builds a workflow for you reads it to decide when to use this composite.
+      </p>
+      <textarea
+        #notes
+        rows="10"
+        autofocus
+        aria-label="When to use it"
+        [attr.maxlength]="maxGuidance"
+        [value]="describing.guidance"
+      ></textarea>
+      @if (actionError(); as problem) {
+        <p class="error" role="alert">{{ problem }}</p>
+      }
+      <div class="buttons">
+        <button type="button" [disabled]="busy()" (click)="cancel()">Cancel</button>
+        <button type="button" class="primary" [disabled]="busy()" (click)="saveGuidance(notes.value)">Save</button>
       </div>
     </div>
   </app-modal>

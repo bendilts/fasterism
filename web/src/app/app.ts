@@ -7,6 +7,7 @@ import { apiGet } from './api';
 import { ClaudePanel } from './claude/claude-panel';
 import { SetupState } from './setup/setup-state';
 import { ClaudeTerminal } from './claude/claude-terminal';
+import { CompositeInstallDialog } from './composites/composite-install-dialog';
 import { CompositeSaver } from './composites/composite-saver';
 import { SaveCompositeDialog } from './composites/save-composite-dialog';
 import { Generations } from './execution/generations';
@@ -28,6 +29,7 @@ const HEALTH_RETRY_MS = 5000;
   imports: [
     ChecksPanel,
     ClaudeTerminal,
+    CompositeInstallDialog,
     ExecutionHistory,
     MainMenu,
     Modal,

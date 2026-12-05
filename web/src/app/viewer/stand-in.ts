@@ -14,6 +14,7 @@ import { defaultSettings } from '@fasterism/shared/settings';
 import { WRITE_UP } from '@fasterism/shared/tool/custom';
 import { isShareRuns, type ShareRuns } from '@fasterism/shared/sharing';
 import { parseWorkflow } from '@fasterism/shared/workflow/file';
+import { isNodeId, type NodeId } from '@fasterism/shared/workflow/ids';
 import type { OpenedWorkflow } from '@fasterism/shared/workflow/library';
 import type { Workflow } from '@fasterism/shared/workflow/workflow';
 
@@ -27,6 +28,16 @@ const KEPT_OUTPUTS = 'shared';
 export function backPath(location: Pick<Location, 'search'>): string | undefined {
   const given = new URLSearchParams(location.search).get('back') ?? '';
   return /^\/[A-Za-z0-9/_.-]*$/.test(given) && !given.includes('//') && !given.includes('..') ? given : undefined;
+}
+
+/**
+ * The composite step the viewer is to show the inside of, and nothing around it, as the page's address says
+ * (`?inside=`: the ids of the composites it is inside of, then its own, joined with "/"): a composite of
+ * the workflow, shown as it was used there. Undefined: the workflow whole.
+ */
+export function insidePath(location: Pick<Location, 'search'>): NodeId[] | undefined {
+  const ids = (new URLSearchParams(location.search).get('inside') ?? '').split('/');
+  return ids.every(isNodeId) ? ids : undefined;
 }
 
 /** What the workflow is called as the editor asks for it: there is one, whatever it is called. */
