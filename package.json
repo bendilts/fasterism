@@ -1,7 +1,7 @@
 {
   "name": "fasterism",
   "private": true,
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Standalone node-graph workflow builder for astrophotography on Siril: a local Node service that runs the workflows and serves the Angular editor",
   "license": "MIT",
   "type": "module",
@@ -20,6 +20,7 @@
     "test": "npm test -w shared && npm test -w server && npm test -w web -- --watch=false",
     "typecheck": "npm run typecheck -w shared && npm run typecheck -w server && npm run typecheck -w web",
     "workflow": "node server/src/assistant/main.ts",
+    "icons": "node scripts/icons.mjs",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

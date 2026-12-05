@@ -4,6 +4,11 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.3.3 (2026-12-05)
+
+- The app carries only the icons it uses: its icon font is 12 kB where it was half a megabyte, which matters to
+  whoever opens a shared workflow in the viewer on fasterism.com.
+
 ## 0.3.2 (2026-12-05)
 
 - **A composite step shown alone does not enlarge its picture.** In the viewer of one composite step, a click on

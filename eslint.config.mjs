@@ -31,6 +31,8 @@ export default tseslint.config(
         setInterval: "readonly",
         clearInterval: "readonly",
         URL: "readonly",
+        fetch: "readonly",
+        Buffer: "readonly",
       },
     },
   },

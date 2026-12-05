@@ -27,7 +27,7 @@ runs, makes the app's own Python environment, asks for the home folder and the f
 | `server/` | the service (TypeScript, run directly by Node ≥ 22.18, with no third-party runtime dependencies but the optional `node-pty` of the Claude panel): `/api/*` is the JSON API (`src/api.ts`, add routes with `route()`), every other path is the built Angular app (`src/static.ts`), and `src/service.ts` tells the two apart for each request; `src/engine/` executes the workflows |
 | `server/worker/` | the engine's worker, in Python: one process for each job, which does the app's own arithmetic and runs Siril and the other programs ("The worker" ([engine.md](engine.md))). It runs in a Python environment of the app's own, made when it is first wanted |
 | `web/` | the Angular app (the editor); built into `web/dist/web/browser`, which the server serves |
-| `scripts/` | `serve.mjs`, the dev loop (`ng build --watch` + `node --watch server/src/main.ts`); `measure-steps.ts`, which measures how tall the steps are ("Rows and spans" ([canvas.md](canvas.md))); `help-index.mjs` and `help-coverage.ts`, for the help of the tools' settings ([tools.md](tools.md)) |
+| `scripts/` | `serve.mjs`, the dev loop (`ng build --watch` + `node --watch server/src/main.ts`); `measure-steps.ts`, which measures how tall the steps are ("Rows and spans" ([canvas.md](canvas.md))); `help-index.mjs` and `help-coverage.ts`, for the help of the tools' settings ([tools.md](tools.md)); `icons.mjs`, which makes the icon font ("Icons", below) |
 | `docs/brand/` | the name and its mark: what *Fasterism* and *f/asterism* mean, the icon and logo files, their colours ([brand/README.md](brand/README.md)) |
 | `knowledge/`, `.claude/skills/` | not developer documentation: what an AI assistant reads to help a user process images, and how it works on their workflows ([assistant.md](assistant.md)) |
 
@@ -38,6 +38,22 @@ compiled to `server/dist`, shared to `shared/dist`), `npm run workflow` (the ass
 [assistant.md](assistant.md)), `npm run build:viewer -w web` (the read-only editor the website shows shared workflows with: [sharing.md](sharing.md), "The viewer"), `npm run test:gpu` (the web app's specs of its WebGPU arithmetic, in a headless
 Chrome). The tests need neither Siril nor Python: those of the engine run a stand-in for the worker
 (`server/test/fake-worker.mjs`), and what the worker's Python does is not under `npm test`.
+
+**Icons.** An icon is a Material Symbols name drawn by the font's ligatures: `<span data-icon="close"
+aria-hidden="true"></span>` (`web/src/styles.scss`), or the `icon-font` mixin with the name as `content`. The
+font the app carries, `web/src/icons/material-symbols-outlined.woff2`, **holds only the icons the app uses**
+(about 12 kB; the whole font is half a megabyte, which the website's viewer would hand to every visitor), and
+`names.json` beside it says which. **After using an icon the app did not use before, run `npm run icons`** and
+commit `web/src/icons/`: an icon that is not in the font is drawn as its letters. The script
+(`scripts/icons.mjs`) reads the names from the source (`iconsUsed`: `data-icon="…"`, the quoted names in an
+`[attr.data-icon]` expression, a stylesheet's `content`, and any quoted text of a `.ts` file that is the name
+of an icon, so that one held in the code and given to a template is found; a name put together from pieces is
+not, so write names out), asks Google Fonts for a font of exactly those (`icon_names`; it needs the network,
+and sends nothing but the names) and writes both files. `shared/test/icons.test.ts` fails while `names.json`
+is not what the source uses, so `npm test` says when the font is behind; `npm run icons -- --check` says which
+names. `@material-symbols/font-400` is still a dependency for one thing: its list of the icons there are, which
+tells a name from any other text. The site's viewer is built from this app, so a new icon also means a new
+viewer there.
 
 Server options: `--port` (7400), `--host` (127.0.0.1), `--web-dir`, `--settings`, `--no-open`; or
 `FASTERISM_PORT` / `FASTERISM_HOST` / `FASTERISM_SETTINGS` / `FASTERISM_OPEN=0`. The service

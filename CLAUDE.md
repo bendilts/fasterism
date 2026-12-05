@@ -27,6 +27,10 @@ documents).
   the site. Without it the site shows shared workflows with an old editor, and one made by a newer app may not
   be read at all. Say so when such a change is done, and do it when asked to commit or release.
 
+- **The icon font holds only the icons the app uses** (`docs/README.md`, "Icons"). After using an icon that was
+  not used before (a new `data-icon` name, in a template or in code), run `npm run icons` and commit
+  `web/src/icons/`: without it the icon is drawn as its letters, and `npm test` fails.
+
 Checks before calling a change done: `npm run lint`, `npm run format:check`, `npm run typecheck`, `npm test`.
 The tools are all compiled in (`shared/src/tool/`), so the tests are the same on every machine, and they need
 neither Siril nor Python: those of the engine run a stand-in for the worker. What the worker's Python does
