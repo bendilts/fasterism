@@ -416,12 +416,20 @@ export class CanvasLines {
       return { x: (rect.left - origin.left) / zoom, y: (rect.top - origin.top) / zoom };
     };
     // A channel is centred on the line between two columns (or rows); the first one lies in the first cell's padding.
-    // (by the cell each column has in the row past the layout's last, which no step covers)
+    // By the first cell there is of each column: every cell of a column begins at the same place, and a column
+    // always has one (a step that spans rows has no cell in those it covers, but it has its own). Not by the row
+    // past the layout's last alone, which is not there where the canvas is the workflow and no more
+    // (CanvasView.bare, the viewer): no line that turns was drawn there.
     const vertical: number[] = [];
-    for (const cell of grid.querySelectorAll<HTMLElement>(`.cell[data-cell$=":${this.canvas.layout().rows.length}"]`)) {
+    let last: HTMLElement | undefined;
+    for (const cell of grid.querySelectorAll<HTMLElement>('.cell[data-cell]')) {
       const column = Number(cell.dataset['cell']?.split(':')[0]);
+      if (!Number.isInteger(column) || vertical[column] !== undefined) continue;
       vertical[column] = corner(cell).x + (column === 0 ? gutter(routing.vertical[0] ?? 0, PAD_X, true) / 2 : 0);
+      if (column === vertical.length - 1) last = cell;
     }
+    // (and the channel right of the last column that is drawn, where that column's cell ends)
+    if (last) vertical.push(corner(last).x + last.getBoundingClientRect().width / zoom);
     // (the rows are as tall as they are said to be, and a step that spans several has no cell in the ones it covers: nothing to measure)
     const horizontal: number[] = [];
     let top = 0;

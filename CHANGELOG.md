@@ -4,6 +4,11 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.3.1 (2026-12-05)
+
+- **The viewer draws every line.** A line that turns on its way from one step to another was not drawn in the
+  viewer of a shared workflow: only the straight ones were. The editor itself was not affected.
+
 ## 0.3.0 (2026-12-05)
 
 ### The viewer

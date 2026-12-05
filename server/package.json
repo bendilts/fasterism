@@ -1,7 +1,7 @@
 {
   "name": "@fasterism/server",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "The fasterism service: JSON API under /api, the built Angular app everywhere else",
   "type": "module",
   "bin": {
