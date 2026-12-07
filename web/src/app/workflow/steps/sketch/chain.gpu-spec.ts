@@ -7,8 +7,10 @@ import { picture, testImage } from './gpu-testing';
 import { reducedSize, reductionFactor } from './reduce';
 import { Sketcher, type ChainLink } from './sketcher';
 import { automaticGhs } from './chain-testing';
-import { BLEND } from '@fasterism/shared/tool/custom';
-import { PM } from '@fasterism/shared/tool/siril';
+import { BLEND, NEUTRALIZE } from '@fasterism/shared/tool/custom';
+import { linksOf } from '../composite-picture';
+import type { ChainStep } from '../live-arriving';
+import { PM, RMGREEN } from '@fasterism/shared/tool/siril';
 import { liveStageOf } from './stages';
 import { laneLinks, laneSteps } from './lanes-testing';
 
@@ -61,6 +63,27 @@ function withSplit(): ChainLink[] {
   return [...chain('g = 3, s0 = 0.16, k = 0.35'), { kernel: request.kernel, params: request.params } as ChainLink];
 }
 
+/** A Background neutralization between two steps: its backgrounds found in a region of the first's result, where that is. */
+function withNeutralization(): ChainLink[] {
+  const steps: ChainStep[] = [
+    { tool: RMGREEN.id, params: { type: 'maximumMask', amount: 0.7 }, mask: undefined, kind: 'stretched' },
+    {
+      tool: NEUTRALIZE.id,
+      params: { left: 80, top: 60, width: 240, height: 180, low: 0.02, high: 0.6 },
+      mask: undefined,
+      kind: 'stretched',
+    },
+    { tool: RMGREEN.id, params: { type: 'maximumMask', amount: 0.3 }, mask: undefined, kind: 'stretched' },
+  ];
+  const none = steps.map(() => undefined);
+  return linksOf(
+    steps,
+    { image: IMAGE, masks: none, others: steps.map(() => []), flows: none, stars: none },
+    { channels: IMAGE.statistics.channels, stretch: null },
+    undefined,
+  );
+}
+
 describe('steps in a row on the GPU', () => {
   const size = reducedSize(WIDTH, HEIGHT, reductionFactor(WIDTH, HEIGHT));
   const cases: [string, ChainLink[]][] = [
@@ -77,6 +100,7 @@ describe('steps in a row on the GPU', () => {
       [...chain('g = 3, s0 = 0.16, k = 0.35').slice(0, 2), automaticGhs(IMAGE)],
     ],
     ['a blend screening other images over what the steps before give (an image joined to one kept on the GPU)', withBlend()],
+    ['a Background neutralization after a step, its backgrounds measured on the GPU', withNeutralization()],
     ['a Split into Pixel math after the steps, its images the channels of what arrives', withSplit()],
     ['the stars two stretches carry, into a blend that screens them back (lanes)', laneLinks(IMAGE, STARS, laneSteps(false))],
     ['the stars two stretches carry, their colour kept', laneLinks(IMAGE, STARS, laneSteps(true))],

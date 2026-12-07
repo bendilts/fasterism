@@ -41,6 +41,8 @@ describe('the combination on the GPU', () => {
     ['an LRGB combination: a colour image with L', ['rgb', 'l'], [COLOUR, L], EVEN],
     ['an LRGB combination: a colour image with L, weighted (the colour image is not)', ['rgb', 'l'], [COLOUR, L], WEIGHTED],
     ['a colour image alone', ['rgb'], [COLOUR], WEIGHTED],
+    ['a channel combination with no image for B: black', ['r', 'g'], [R, G], WEIGHTED],
+    ['an LRGB combination with an image for G only', ['g', 'l'], [G, L], EVEN],
     ['a colour image where one channel is wanted, for G and for L', ['r', 'g', 'b', 'l'], [R, THREE, B, THREE], WEIGHTED],
   ];
   for (const [name, keys, images, combination] of cases) {

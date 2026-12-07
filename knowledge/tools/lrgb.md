@@ -18,7 +18,8 @@ sources:
 ## What it does
 
 Replaces the brightness of a colour image with a separately processed luminance image and keeps the colour.
-The colour comes from one colour image, or from three greyscale images given as R, G and B. It is Siril's
+The colour comes from one colour image, or from greyscale images given as R, G and B (a channel left
+unconnected is black). It is Siril's
 composition with a luminance layer.
 
 ## Use it when

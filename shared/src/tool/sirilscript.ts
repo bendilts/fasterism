@@ -532,7 +532,8 @@ const ccm: Builder = (settings, context) => {
 function weighted(port: string, factor: number, lines: string[]): string {
   if (factor === 1) return port;
   const name = `weighted_${port.slice("in_".length)}`;
-  lines.push(`load ${port}`, `fmul ${n(factor)}`);
+  // (Siril's fmul takes no 0: a weight of 0 is the image less itself, as a channel with no image is)
+  lines.push(`load ${port}`, factor === 0 ? `isub ${port}` : `fmul ${n(factor)}`);
   if (factor > 1) lines.push("limit -clip");
   lines.push(`save ${name}`);
   return name;
@@ -544,10 +545,29 @@ const CHANNEL_PORTS = [
   { port: "in_b", weight: "kB", label: "B" },
 ] as const;
 
+/** The file that stands for a channel nothing arrives on: black, of the size of the images that do. */
+const BLACK = "black";
+
+/**
+ * The files of R, G and B for a combination: each image that arrives, weighted, and for a channel nothing
+ * arrives on a black image of the size of the first that does (that image less itself: Siril's `fmul` takes no
+ * 0), so that two
+ * channels, or one, make a colour image whose other channels are empty. `present` are the channels with a line:
+ * at least one.
+ */
+function channelFiles(settings: Parameters<Builder>[0], present: readonly (typeof CHANNEL_PORTS)[number][], lines: string[]): string[] {
+  const [first] = present;
+  if (first && present.length < CHANNEL_PORTS.length) lines.push(`load ${first.port}`, `isub ${first.port}`, `save ${BLACK}`);
+  return CHANNEL_PORTS.map((channel) =>
+    present.includes(channel) ? weighted(channel.port, settings.number(channel.weight), lines) : BLACK,
+  );
+}
+
 const rgbcomp: Builder = (settings, context) => {
-  for (const { port, label } of CHANNEL_PORTS) needsLine(context, port, label);
+  const present = CHANNEL_PORTS.filter(({ port }) => context.connected.has(port));
+  if (present.length === 0) throw new Error("Nothing arrives on R, G or B: connect an image to at least one of them");
   const lines: string[] = [];
-  const files = CHANNEL_PORTS.map(({ port, weight }) => weighted(port, settings.number(weight), lines));
+  const files = channelFiles(settings, present, lines);
   lines.push(`rgbcomp ${files.join(" ")} -out=result`);
   return { lines, load: false, result: "result.fit" };
 };
@@ -561,12 +581,12 @@ const lrgb: Builder = (settings, context) => {
       "LRGB combination takes its colour from the colour image or from R, G and B, not from both: disconnect one or the other",
     );
   }
-  if (!colourImage && channels.length < CHANNEL_PORTS.length) {
-    throw new Error("LRGB combination needs its colour: connect a colour image, or an image to each of R, G and B");
+  if (!colourImage && channels.length === 0) {
+    throw new Error("LRGB combination needs its colour: connect a colour image, or an image to at least one of R, G and B");
   }
   const lines: string[] = [];
   const luminance = weighted("in_l", settings.number("kL"), lines);
-  const colour = colourImage ? "in_rgb" : CHANNEL_PORTS.map(({ port, weight }) => weighted(port, settings.number(weight), lines)).join(" ");
+  const colour = colourImage ? "in_rgb" : channelFiles(settings, channels, lines).join(" ");
   lines.push(`rgbcomp -lum=${luminance} ${colour} -out=result`);
   return { lines, load: false, result: "result.fit" };
 };

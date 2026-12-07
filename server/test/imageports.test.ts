@@ -194,7 +194,13 @@ test("a combination has no image of its own: the images on its ports are all the
     load: false,
     result: "result.fit",
   });
-  await assert.rejects(combining("tool_siril_rgbcomp", ["in_r", "in_g"]), /^Error: Nothing arrives on B: connect an image to it$/);
+  // a channel nothing arrives on is black, made of the first image that does arrive
+  assert.deepEqual((await combining("tool_siril_rgbcomp", ["in_r", "in_g"])).lines, [
+    "load in_r",
+    "isub in_r",
+    "save black",
+    "rgbcomp in_r in_g black -out=result",
+  ]);
 
   // luminance into a colour image, or into R, G and B: one or the other
   assert.deepEqual((await combining("tool_siril_lrgb", ["in_l", "in_rgb"], ["in_rgb"])).lines, ["rgbcomp -lum=in_l in_rgb -out=result"]);
@@ -202,7 +208,13 @@ test("a combination has no image of its own: the images on its ports are all the
     "rgbcomp -lum=in_l in_r in_g in_b -out=result",
   ]);
   await assert.rejects(combining("tool_siril_lrgb", ["in_l", "in_rgb", "in_r"], ["in_rgb"]), /not from both/);
-  await assert.rejects(combining("tool_siril_lrgb", ["in_l", "in_r", "in_g"]), /needs its colour/);
+  assert.deepEqual((await combining("tool_siril_lrgb", ["in_l", "in_r", "in_g"])).lines, [
+    "load in_r",
+    "isub in_r",
+    "save black",
+    "rgbcomp -lum=in_l in_r in_g black -out=result",
+  ]);
+  await assert.rejects(combining("tool_siril_lrgb", ["in_l"]), /needs its colour/);
   await assert.rejects(combining("tool_siril_lrgb", ["in_rgb"], ["in_rgb"]), /^Error: Nothing arrives on L: connect an image to it$/);
 
   // the four images of a mosaic's cells

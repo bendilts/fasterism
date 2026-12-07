@@ -1,7 +1,7 @@
 ---
 tool: tool_siril_rgbcomp
 title: Channel combination
-summary: Makes one colour image of three single-channel images as its red, green and blue, each with a weight; RGB and palettes.
+summary: Makes a colour image of single-channel images as its red, green and blue, each weighted; an unconnected channel is black.
 tier: full
 stage: either
 distribution: siril
@@ -18,7 +18,7 @@ sources:
 
 Takes three registered greyscale images and makes them the red, green and blue channel of one colour image.
 Which image goes to which port is the whole mapping: R, G and B masters give natural colour, narrowband
-masters give a palette. Each channel can be multiplied by a weight on the way in.
+masters give a palette. Each channel can be multiplied by a weight on the way in. A port with nothing connected gives a black channel.
 
 ## Use it when
 
@@ -57,6 +57,8 @@ green until the palette is balanced. Neither is a fault of this step.
 - A weight above 1 clips what it pushes past white: bright stars lose their cores in that channel and turn the
   complementary colour.
 - Channels wired to the wrong ports give wrong colour and no error.
+- A port left unconnected is no error either: that channel is black, so a forgotten line shows as a picture
+  without that colour.
 - A channel with no signal (a thin OIII stack) contributes only noise of its colour; no weight fixes that
   (`empty-channel`).
 - The three inputs should all be linear or all stretched; a mix gives an image the app calls "unknown".
@@ -68,8 +70,8 @@ combined image by formula, per channel, with its weights as sliders; LRGB combin
 
 ## In Fasterism
 
-Ports: `in_r`, `in_g`, `in_b` (one image each, all required), `out_image`. One master may be connected to two
-ports. The step's editor draws the combination live as the weights move. A weight other than 1 is applied by
+Ports: `in_r`, `in_g`, `in_b` (one image each; at least one connected, and a channel with none is black, of
+the size of the others), `out_image`. One master may be connected to two ports. The step's editor draws the combination live as the weights move. A weight other than 1 is applied by
 the app to a copy of that channel (cut off at white above 1) before Siril combines. The result is of the kind
 its inputs are. The standard Linear colour block (`standard_linear_colour`) begins with this step at weights
 of 1.

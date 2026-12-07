@@ -6,9 +6,9 @@ const shown = (port: string): string =>
 
 export const ABOUT: ToolAbout = {
   text: [
-    "Puts a luminance image onto a colour image: detail and brightness come from L, the colour from the image on Colour image or from the three on R, G and B.",
+    "Puts a luminance image onto a colour image: detail and brightness come from L, the colour from the image on Colour image or from those on R, G and B (a channel with no image connected is black).",
     "For the L of a mono camera with its RGB, and for a narrowband or synthetic luminance (Hα as L). It is made for stretched images: stretch L and the colour separately until they are about as bright as each other, then combine. All of them must be registered and of one size.",
-    "! Give the colour as one colour image or as R, G and B, not both, and all three if any: the step says which is wrong. A luminance much brighter than the colour washes the colour out.",
+    "! Give the colour as one colour image or as R, G and B, not both: the step says so. A luminance much brighter than the colour washes the colour out.",
     "**Instead:** Channel combination for colour without a luminance; Blend images for a weighted mix of two images.",
   ],
 };

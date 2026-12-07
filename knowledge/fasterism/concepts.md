@@ -187,10 +187,12 @@ by itself, two of them cannot be compared by eye: compare numbers.
   combination and LRGB combination, Curves, Pixel math and Blend images. These need the image arriving: the
   step before generated, or itself one of the stretches, Curves, Remove green noise, Saturation, Background
   neutralization or a Pixel math of I1 alone, drawn in the browser in its place. The picture beside one of
-  those can be switched ("Live picture of") to a later step reached through such steps only, so that green
+  those can be switched ("Live picture of") to a later step reached through such steps only (a Blend images
+  or a Pixel math of several images among them, the other images generated), so that green
   removal or a stretch is set on what a neutralization or a formula before it gives. What a step finds of the
-  whole image arriving (a statistic in a formula, Saturation's background threshold, a neutralization's sky)
-  is found only by the first step drawn: further along the chain it says to generate the step before it.
+  whole image arriving (a statistic in a formula, Saturation's background threshold, Flatten's large scales)
+  is found only by the first step drawn, so the list offers no step past one of those that it cannot reach
+  that way; a Background neutralization along the way measures its sky in what the step before it gives.
 - **A real preview**, the tool itself run on a part of the image: on a crop at full resolution for
   BlurXTerminator, NoiseXTerminator, both star removers (starless and stars), Denoise, Deconvolution, Unsharp
   mask, Wavelet sharpening, the Edge-preserving, Median and Gaussian filters, Remove purple fringing and

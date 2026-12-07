@@ -32,6 +32,15 @@ gives each channel less its median plus the least of the three medians.
   would tint a sky made grey before it. Both go on the starless image of Star removal; the stars, which
   have no sky of their own, are not neutralized.
 - On a linear image (the step warns otherwise).
+- Not the tool for the colour balance of a stretched image. What it takes out is a level added to each
+  channel, which is what a sky's cast is while the image is linear; after a stretch the cast is no longer a
+  constant, and taking one off shifts the whole channel and crushes its darkest pixels. There the sky's
+  balance is set by the stretches: each channel's black point and background target where the channels are
+  stretched apart before a combination, a stretch of one channel (`channels`) on a colour image.
+- Remove green noise, later, moves a grey sky a little: it lowers green only where green stands above red
+  and blue, which in a grey sky is half of the noise, and with lightness kept it raises red and blue to make
+  up for it, so the sky comes out magenta by a few per cent (4 to 5 % at an amount of 0.3 on a narrowband
+  palette). That too is corrected with a stretch, not by neutralizing again.
 
 ## In Fasterism
 

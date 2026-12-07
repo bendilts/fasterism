@@ -650,7 +650,10 @@ export const PM = defineTool({
 
 // ---- Channels ----
 
-/** Three images of one channel each, as the red, green and blue of one. */
+/**
+ * Three images of one channel each, as the red, green and blue of one. A channel nothing arrives on is black
+ * (sirilscript.ts `channelFiles`); at least one has to arrive.
+ */
 export const RGBCOMP = defineTool({
   id: "tool_siril_rgbcomp",
   kind: "siril",
@@ -659,9 +662,9 @@ export const RGBCOMP = defineTool({
   name: "Channel combination",
   categories: ["Channels"],
   inputs: [
-    { id: "in_r", label: "R", kind: "file" },
-    { id: "in_g", label: "G", kind: "file" },
-    { id: "in_b", label: "B", kind: "file" },
+    { id: "in_r", label: "R", kind: "file", optional: true },
+    { id: "in_g", label: "G", kind: "file", optional: true },
+    { id: "in_b", label: "B", kind: "file", optional: true },
   ],
   outputs: [RESULT],
   fields: { kR: weight("Weight R"), kG: weight("Weight G"), kB: weight("Weight B") },
@@ -669,7 +672,8 @@ export const RGBCOMP = defineTool({
 
 /**
  * A luminance image put on a colour image (Siril's `rgbcomp -lum=`): the colour is the image on "Colour image",
- * or else the three on R, G and B. The weights are of the images that arrive on the channel ports.
+ * or else those on R, G and B, of which a channel nothing arrives on is black. The weights are of the images
+ * that arrive on the channel ports.
  */
 export const LRGB = defineTool({
   id: "tool_siril_lrgb",

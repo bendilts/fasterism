@@ -59,8 +59,13 @@ describe('the images of a combination', () => {
     expect(combined([image(0.6, 0.1, 0.9), image(0.3), image(0.2)], ['r', 'g', 'b'])).toEqual([0.6, 0.3, 0.2]);
   });
 
+  it('takes a channel that has no image as black', () => {
+    expect(combined([image(0.6), image(0.3)], ['r', 'g'])).toEqual([0.6, 0.3, 0]);
+    expect(combined([image(0.4)], ['b'])).toEqual([0, 0, 0.4]);
+  });
+
   it('cannot be put together without a colour', () => {
-    expect(() => combined([image(0.6), image(0.3)], ['r', 'g'])).toThrow(/R, G and B/);
+    expect(() => combined([image(0.6)], ['l'])).toThrow(/R, G and B/);
   });
 });
 

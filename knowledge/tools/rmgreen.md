@@ -39,6 +39,12 @@ above the other two is taken for noise or for a palette's side effect.
 On the combined, stretched image: Siril's documentation designs it for stretched data. On the starless image
 where stars are apart. For broadband data only after colour calibration, and usually not at all.
 
+It judges green by red and blue, so the channels must be near balance when it runs: neutralized while
+linear, or each stretched to the same sky level. It tints a grey sky a little magenta (it takes the green
+half of the sky's noise down and, keeping lightness, lifts red and blue; 4 to 5 % at an amount of 0.3 on a
+narrowband palette): where that shows, correct it with a stretch of the channels, not with a Background
+neutralization of the stretched image, which is a linear image's tool.
+
 ## Settings that matter
 
 - `type` (Protection type, Siril's 0 to 3): `averageNeutral` limits green to the mean of red and blue, the

@@ -5,10 +5,13 @@ import { removeGreenSettingsOf } from '../rmgreen/rmgreen';
 import { picture, testImage } from './gpu-testing';
 import { reducedSize, reductionFactor } from './reduce';
 import { automaticGhs } from './chain-testing';
-import { BLEND, COLORIZE } from '@fasterism/shared/tool/custom';
+import { BLEND, COLORIZE, FLATTEN, NEUTRALIZE } from '@fasterism/shared/tool/custom';
+import { neutralDrawing, neutralizeSettingsOf } from '../neutralize/neutralize';
+import { RMGREEN } from '@fasterism/shared/tool/siril';
 import { linksOf, type Source } from '../composite-picture';
 import type { ChainStep } from '../live-arriving';
-import { PM } from '@fasterism/shared/tool/siril';
+import { PM, RGBCOMP } from '@fasterism/shared/tool/siril';
+import { renderCombination } from '../combination/render';
 import { liveStageOf } from './stages';
 import { Sketcher, type ChainLink } from './sketcher';
 import { laneLinks, laneSteps } from './lanes-testing';
@@ -153,6 +156,83 @@ describe('steps in a row drawn as one picture', () => {
     expect(drawn.shown.map((channel) => [...channel])).toEqual(expected.shown.map((channel) => [...channel]));
   });
 
+  it('draw a Pixel math of two grey images as a colour one (a palette of two channels), and a blend after it', async () => {
+    const [h, s] = [0, 1].map((c) => picture(WIDTH, HEIGHT, [IMAGE.values.channels[c] ?? new Float32Array(0)]));
+    if (!h || !s) throw new Error('two images');
+    const params = {
+      singleExpression: false,
+      expressionRed: 'max(I1, I2)',
+      expressionGreen: 'k*I1',
+      expressionBlue: 'k*I2',
+      parameters: 'k = 0.5',
+    };
+    const request = liveStageOf(PM.id)?.request(params, h.statistics, undefined, [s.statistics]);
+    if (!request) throw new Error('Pixel math is drawn live');
+    expect(request.channels).toBe(3);
+    const palette = { kernel: request.kernel, params: request.params, channels: request.channels, others: [s] } as ChainLink;
+    const drawn = await new Sketcher({ gpu: false }).drawChain(h, [palette], size);
+    // the formula as the step's own picture draws it, given the two images
+    const expected = await new Sketcher({ gpu: false }).draw(
+      { kernel: request.kernel, params: request.params, images: [h, s], channels: 3 } as never,
+      size,
+    );
+    expect(drawn.shown.length).toBe(3);
+    expect(drawn.shown.map((channel) => [...channel])).toEqual(expected.shown.map((channel) => [...channel]));
+    // and stars screened onto it after: the blend of the palette at full size and the stars
+    const whole = await new Sketcher({ gpu: false }).draw(
+      { kernel: request.kernel, params: request.params, images: [h, s], channels: 3 } as never,
+      { width: WIDTH, height: HEIGHT },
+    );
+    const between = picture(
+      WIDTH,
+      HEIGHT,
+      whole.shown.map((channel) => channel.slice()),
+    );
+    const blend = liveStageOf(BLEND.id)?.request({ mode: 'screen', wa: 1, wb: 0.8 }, between.statistics, undefined, [IMAGE.statistics]);
+    if (!blend) throw new Error('Blend is drawn live');
+    const both = await new Sketcher({ gpu: false }).drawChain(
+      h,
+      [palette, { kernel: blend.kernel, params: blend.params, others: [IMAGE] } as ChainLink],
+      size,
+    );
+    const screened = await new Sketcher({ gpu: false }).draw(
+      { kernel: blend.kernel, params: blend.params, images: [between, IMAGE] } as never,
+      size,
+    );
+    expect(both.shown.map((channel) => [...channel])).toEqual(screened.shown.map((channel) => [...channel]));
+  });
+
+  it("draw a Channel combination as the step's own picture does (render.ts), one image on two channels and one channel empty", async () => {
+    const [h, s] = [0, 1].map((c) => picture(WIDTH, HEIGHT, [IMAGE.values.channels[c] ?? new Float32Array(0)]));
+    if (!h || !s) throw new Error('two images');
+    const stage = liveStageOf(RGBCOMP.id);
+    const weights = { kR: 1, kG: 0.5, kB: 3 };
+    // S on R, H on G and on B
+    const all = stage?.request(weights, s.statistics, undefined, [h.statistics, h.statistics]);
+    if (!all) throw new Error('Channel combination is drawn live');
+    const full = { width: WIDTH, height: HEIGHT };
+    const drawn = await new Sketcher({ gpu: false }).drawChain(
+      s,
+      [{ kernel: all.kernel, params: all.params, channels: all.channels, others: [h, h] } as ChainLink],
+      full,
+    );
+    const own = [0, 1, 2].map(() => new Float32Array(WIDTH * HEIGHT));
+    const planes = (image: typeof h) => image.values.channels[0] ?? new Float32Array(0);
+    renderCombination({ r: planes(s), g: planes(h), b: planes(h) }, own, { weights: { r: 1, g: 0.5, b: 3, l: 1 } });
+    expect(drawn.shown.map((channel) => [...channel])).toEqual(own.map((channel) => [...channel]));
+    // nothing on R, reached on G
+    const two = stage?.request(weights, h.statistics, undefined, [undefined, h.statistics], undefined, undefined, 1);
+    if (!two) throw new Error('Channel combination is drawn live');
+    const without = await new Sketcher({ gpu: false }).drawChain(
+      h,
+      [{ kernel: two.kernel, params: two.params, channels: two.channels, others: [h] } as ChainLink],
+      full,
+    );
+    expect(without.shown.map((channel) => [...channel])).toEqual(
+      [new Float32Array(WIDTH * HEIGHT), own[1], own[2]].map((c) => [...(c ?? [])]),
+    );
+  });
+
   it('draw a blend reached on B (the stars changed, A as it is) as the blend of the two', async () => {
     const stars = picture(
       WIDTH,
@@ -224,6 +304,64 @@ describe('steps in a row drawn as one picture', () => {
     expect(drawn.shown.map((channel) => [...channel])).toEqual(expected.shown.map((channel) => [...channel]));
     // (green is not left at 0: the bright parts of the red fade to white, and the stars are white)
     expect(Math.max(...(drawn.shown[1] ?? []))).toBeGreaterThan(0.5);
+  });
+});
+
+describe('a Background neutralization after another step', () => {
+  const REGION = { left: 40, top: 30, width: 120, height: 90, low: 0.02, high: 0.6 };
+  const steps: ChainStep[] = [
+    { tool: RMGREEN.id, params: { type: 'maximumMask', amount: 0.7 }, mask: undefined, kind: 'stretched' },
+    { tool: NEUTRALIZE.id, params: REGION, mask: undefined, kind: 'stretched' },
+    { tool: RMGREEN.id, params: { type: 'maximumMask', amount: 0.3 }, mask: undefined, kind: 'stretched' },
+  ];
+  const sourceOf = (image: typeof IMAGE): Source => ({
+    image,
+    masks: steps.map(() => undefined),
+    others: steps.map(() => []),
+    flows: steps.map(() => undefined),
+    stars: steps.map(() => undefined),
+  });
+  /** The first step at full size, and the backgrounds the step itself finds in what it gave. */
+  async function levelsOf(): Promise<readonly number[]> {
+    const [first] = linksOf(steps.slice(0, 1), sourceOf(IMAGE), { channels: IMAGE.statistics.channels, stretch: null }, undefined);
+    const whole = await new Sketcher({ gpu: false }).draw({ ...(first as ChainLink), images: [IMAGE] } as never, {
+      width: WIDTH,
+      height: HEIGHT,
+    });
+    const between = { width: WIDTH, height: HEIGHT, channels: whole.shown.map((channel) => channel.slice()) };
+    return neutralDrawing(between, neutralizeSettingsOf(REGION)).levels;
+  }
+
+  it("finds its backgrounds in the region of that step's result, as the step does in the whole image", async () => {
+    const levels = await levelsOf();
+    expect(new Set(levels).size).toBe(3);
+    const links = linksOf(steps, sourceOf(IMAGE), { channels: IMAGE.statistics.channels, stretch: null }, undefined);
+    // (the sample, between the first step and the neutralization)
+    expect(links.map((link) => link.kernel)).toEqual(['rmgreen', 'neutralSample', 'neutralize', 'rmgreen']);
+    const drawn = await new Sketcher({ gpu: false }).drawChain(IMAGE, links, size);
+    // one by one, with those backgrounds
+    const byHand: ChainLink[] = [
+      links[0] as ChainLink,
+      { kernel: 'neutralize', params: { levels, least: Math.min(...levels) } },
+      { kernel: 'rmgreen', params: removeGreenSettingsOf({ type: 'maximumMask', amount: 0.3 }) },
+    ];
+    const expected = await new Sketcher({ gpu: false }).drawChain(IMAGE, byHand, size);
+    drawn.shown.forEach((channel, c) =>
+      channel.forEach((value, i) => expect(Math.abs(value - (expected.shown[c]?.[i] ?? NaN))).toBeLessThan(1e-6)),
+    );
+  });
+
+  it('says so where no pixel of what is drawn is of the background', async () => {
+    const outside: ChainStep[] = [steps[0] as ChainStep, { ...(steps[1] as ChainStep), params: { ...REGION, left: 5000 } }];
+    const links = linksOf(outside, sourceOf(IMAGE), { channels: IMAGE.statistics.channels, stretch: null }, undefined);
+    await expect(Promise.resolve().then(() => new Sketcher({ gpu: false }).drawChain(IMAGE, links, size))).rejects.toThrow(
+      /no pixel of the region/,
+    );
+  });
+
+  it('is not what a Flatten large scales can do: that one is drawn only first', () => {
+    expect(liveStageOf(NEUTRALIZE.id)?.measured).toBeDefined();
+    expect(liveStageOf(FLATTEN.id)?.measured).toBeUndefined();
   });
 });
 

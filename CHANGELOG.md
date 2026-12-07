@@ -4,6 +4,31 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.4.0 (2026-12-07)
+
+### Combinations
+
+- **A missing channel is black.** Channel combination no longer needs an image on each of R, G and B, and LRGB
+  combination no longer needs all three beside its luminance: a channel with nothing connected is taken as
+  black, so two channels make a picture. A weight of 0 gives a black channel too, where the step failed before.
+
+### Live pictures
+
+- **"Live picture of" goes through a Channel combination.** A stretch of one channel can be set on the
+  combined picture, or on a step after it, and the combination's own picture can be switched to a later step.
+- **And through a Pixel math of several images**, whichever of its images is the one that changes.
+- **A Background neutralization along the way measures its sky** in what the step before it gives, where it
+  said to generate that step first.
+- **The list offers only what can be drawn.** A step that needs the whole image arriving (Flatten large
+  scales, Saturation with a background factor, a formula with a statistic) starts the drawing where it can, and
+  the steps past it are not offered where it cannot.
+
+### Fixes
+
+- **Tidy keeps each channel in its lane.** After a step that carries several channels (a common crop), each
+  channel's steps go on in that channel's own lane, and a lane is placed under every step above it in its
+  columns, not the nearest alone.
+
 ## 0.3.4 (2026-12-05)
 
 - **Three icons are drawn again.** "Show more" and "Show less" on a step, and one other, showed the icon's name

@@ -12,7 +12,9 @@
 // neutralization. They are given that image (`whole`) where it is had: the first step drawn, applied to a
 // picture of a generated step or to an image worked out live whole (live-images.ts). A step drawn after another
 // in one drawing (Sketcher.drawChain) is not: its image is on the GPU or with the workers, and only five
-// statistics of it are measured there (`readsStatistics`), so such a step says to generate the one before.
+// statistics of it are measured there (`readsStatistics`), so such a step is never put after another
+// (live-arriving.ts `liveChain`: its chain starts at it), but for a Background neutralization, which has what it
+// reads measured there (`measured`: the medians of the background's pixels alone).
 //
 // A step that is not here has to be generated before the step after it can show a live picture.
 import type { PictureStatistics, PictureValues } from '@fasterism/shared/picture/values';
@@ -31,13 +33,13 @@ import { colorizeSettingsOf } from '@fasterism/shared/tool/colorize';
 import { curvesSettingsOf } from '@fasterism/shared/tool/curves';
 import { ghsSettingsOf, resolvedGhs } from '@fasterism/shared/tool/ghs';
 import { mtfSettingsOf } from '@fasterism/shared/tool/mtf';
-import { ASINH, GHT, MTF, PM, RMGREEN, SATU } from '@fasterism/shared/tool/siril';
+import { ASINH, GHT, MTF, PM, RGBCOMP, RMGREEN, SATU } from '@fasterism/shared/tool/siril';
 import { PM_IMAGES, pmSettingsOf } from '@fasterism/shared/tool/sirilpm';
 import { namedImages, pmError, resultChannels, statisticKey, statisticsUsed } from '@fasterism/shared/tool/sirilpm-evaluate';
 import { sirilStatistic } from '@fasterism/shared/tool/sirilpm-statistics';
-import { needsStatistics, sirilScript } from '@fasterism/shared/tool/sirilscript';
+import { needsStatistics, sirilNumber, sirilScript } from '@fasterism/shared/tool/sirilscript';
 import { arcsinhSettingsOf } from '../arcsinh/arcsinh';
-import { neutralDrawing, neutralizeSettingsOf } from '../neutralize/neutralize';
+import { neutralDrawing, neutralFrom, neutralizeSettingsOf, neutralSample } from '../neutralize/neutralize';
 import { removeGreenSettingsOf } from '../rmgreen/rmgreen';
 import { greenStatistics, saturationDrawing, saturationSettingsOf } from '../saturation/satu';
 import { STARS_IN, STARS_OUT } from '@fasterism/shared/tool/stretchstars';
@@ -104,9 +106,26 @@ export interface LiveStage {
    * left out.
    */
   readsStatistics?(params: Readonly<Record<string, unknown>>): boolean;
+  /**
+   * For a step that reads the whole image (`readsWhole`), after another step in one drawing, where that image is
+   * never had on the page: `sample` is a drawing on the image arriving (the step before's result) of what the
+   * step measures of it, whose pixels drawn are at `at` in the whole image, and `request` the step's own drawing
+   * from the statistics of that drawing's result. Without it such a step is drawn only as the first of a chain
+   * (live-arriving.ts `liveChain`).
+   */
+  readonly measured?: {
+    sample(params: Readonly<Record<string, unknown>>, at: Placement): StageRequest;
+    request(params: Readonly<Record<string, unknown>>, sampled: PictureStatistics): StageRequest;
+  };
 }
 
 const IMAGE = { input: 'in_image', output: 'out_image' } as const;
+/** The images of a Channel combination in their order, R first, each with its weight. */
+const COMBINED = [
+  { label: 'R', weight: 'kR' },
+  { label: 'G', weight: 'kG' },
+  { label: 'B', weight: 'kB' },
+] as const;
 /** What the image arriving at a Split is called in a drawing of Pixel math whose images are its channels (no expression can name it). */
 const ARRIVING = '#split';
 const MASK = 'in_mask';
@@ -190,31 +209,41 @@ const STAGES: Readonly<Record<string, LiveStage>> = {
   [PM.id]: {
     ...IMAGE,
     mask: MASK,
-    // (an expression may name the images on these: with one connected, the step is generated)
-    without: PM_IMAGES.filter((image) => image.port !== IMAGE.input).map((image) => image.port),
+    // (I2 to I10, each read as it is beside the image arriving: a palette made of two stretched channels)
+    others: PM_IMAGES.filter((image) => image.port !== IMAGE.input).map((image) => image.port),
     readsWhole: (params) => statisticsUsed(pmSettingsOf(params)).length > 0,
-    request(params, arriving, whole, _others, _at, views) {
+    request(params, arriving, whole, others = [], _at, views, via = 0) {
       const settings = pmSettingsOf(params);
       // (with a Split before it drawn as part of it, its images are channels of what arrives at the Split, named
       // apart from them: PmDrawing.views)
       const viewed = Object.entries(views ?? {});
-      const named = viewed.length > 0 ? ARRIVING : 'I1';
+      // every image (I1 to I10): the one arriving at its place, the others in theirs
+      const rest = [...others];
+      const slots: (PictureStatistics | undefined)[] =
+        viewed.length > 0 ? [] : PM_IMAGES.map((_, index) => (index === via ? arriving : rest.shift()));
+      const own = PM_IMAGES[via]?.name ?? 'I1';
+      const named = viewed.length > 0 ? ARRIVING : own;
       const images: Record<string, { channels: number }> =
         viewed.length > 0
           ? Object.fromEntries(viewed.map(([name]) => [name, { channels: 1 }]))
-          : { I1: { channels: arriving.channels.length } };
+          : Object.fromEntries(
+              slots.flatMap((one, index) => (one === undefined ? [] : [[PM_IMAGES[index]?.name ?? '', { channels: one.channels.length }]])),
+            );
       // what Siril would refuse, the step fails with
       const error = pmError(settings, { connected: new Set(Object.keys(images)), images });
       if (error !== undefined) throw new Error(error);
-      // (a stage gives the channels it is given: three expressions on a grey image make a colour one)
-      const counts = { [named]: arriving.channels.length };
-      if (resultChannels(settings, images, namedImages(settings)) !== arriving.channels.length)
+      // (the result has the channels the formulas make: three expressions on grey images make a colour one)
+      const made = resultChannels(settings, images, namedImages(settings));
+      if (viewed.length > 0 && made !== arriving.channels.length)
         throw new Error('Three expressions make a colour image of a grey one: generate the step');
       // a statistic is of the whole image arriving, worked out from every pixel of it as Siril works it out (kept for the image)
       const statistics: Record<string, number> = {};
       const uses = statisticsUsed(settings);
       if (uses.length > 0 && !whole)
         throw new Error('A statistic of an image is worked out from the whole image arriving: generate the step before this one');
+      // (and of no other image: of those only the picture is had here)
+      if (viewed.length === 0 && uses.some((use) => use.image !== own))
+        throw new Error('A statistic of another image than the one that changes is worked out from the whole of it: generate the step');
       for (const use of uses) {
         const channel = views && Object.hasOwn(views, use.image) ? views[use.image] : undefined;
         const of = channel === undefined ? (whole?.channels ?? []) : [whole?.channels[channel]].flatMap((one) => (one ? [one] : []));
@@ -223,13 +252,19 @@ const STAGES: Readonly<Record<string, LiveStage>> = {
           if (value !== undefined && value !== null) statistics[statisticKey(use.image, index, use.statistic)] = value;
         });
       }
-      return stage('pixelMath', {
-        settings,
-        names: [named],
-        counts,
-        statistics,
-        ...(viewed.length > 0 ? { views: Object.fromEntries(viewed.map(([name, channel]) => [name, { image: ARRIVING, channel }])) } : {}),
-      });
+      if (viewed.length > 0)
+        return stage('pixelMath', {
+          settings,
+          names: [named],
+          counts: { [named]: arriving.channels.length },
+          statistics,
+          views: Object.fromEntries(viewed.map(([name, channel]) => [name, { image: ARRIVING, channel }])),
+        });
+      // (the drawing's images: the one arriving first, then the others in their order)
+      const names = Object.keys(images);
+      const ordered = [own, ...names.filter((name) => name !== own)];
+      const counts = Object.fromEntries(ordered.map((name) => [name, images[name]?.channels ?? 1]));
+      return stage('pixelMath', { settings, names: ordered, counts, statistics }, made === arriving.channels.length ? undefined : made);
     },
   },
   // (Pixel math's kernel on the blend's expression, as the step's own picture draws it: blend-step.ts)
@@ -264,6 +299,38 @@ const STAGES: Readonly<Record<string, LiveStage>> = {
       );
     },
   },
+  // (a combination as a formula for each channel: the image on a port times its weight, cut off at white as the
+  // step cuts it, and nothing for a channel with no image: sirilscript.ts `channelFiles`, combination/render.ts)
+  [RGBCOMP.id]: {
+    input: 'in_r',
+    output: 'out_image',
+    others: ['in_g', 'in_b'],
+    request(params, arriving, _whole, others = [], _at, _views, via = 0) {
+      const rest = [...others];
+      const slots: (PictureStatistics | undefined)[] = COMBINED.map((_, index) => (index === via ? arriving : rest.shift()));
+      const counts: Record<string, number> = {};
+      const expressions = COMBINED.map(({ label, weight }, index) => {
+        const one = slots[index];
+        if (one === undefined) return '0';
+        if (one.channels.length !== 1) throw new Error(`The image on ${label} is in colour: Siril takes an image of one channel there`);
+        counts[`I${index + 1}`] = 1;
+        const factor = params[weight];
+        return `I${index + 1}*${sirilNumber(typeof factor === 'number' && Number.isFinite(factor) ? Math.max(0, factor) : 1)}`;
+      });
+      const names = COMBINED.map((_, index) => `I${index + 1}`);
+      // (the drawing's images: the one arriving first, then the others in their order)
+      const ordered = [names[via], ...names.filter((_, index) => index !== via)].flatMap((name) =>
+        name !== undefined && counts[name] !== undefined ? [name] : [],
+      );
+      const settings = pmSettingsOf({
+        singleExpression: false,
+        expressionRed: expressions[0],
+        expressionGreen: expressions[1],
+        expressionBlue: expressions[2],
+      });
+      return stage('pixelMath', { settings, names: ordered, counts, statistics: {}, clip: true }, 3);
+    },
+  },
   [FLATTEN.id]: {
     ...IMAGE,
     // (its large scales are of the whole image arriving)
@@ -291,6 +358,11 @@ const STAGES: Readonly<Record<string, LiveStage>> = {
         throw new Error('Background neutralization takes a colour image: a grey one has no colour to neutralize');
       if (!whole) throw new Error('The background is measured in a region of the whole image arriving: generate the step before this one');
       return stage('neutralize', neutralDrawing(whole, neutralizeSettingsOf(params)));
+    },
+    // (after another step: its backgrounds are the medians of the background's pixels of that step's result)
+    measured: {
+      sample: (params, at) => stage('neutralSample', neutralSample(neutralizeSettingsOf(params), at)),
+      request: (params, sampled) => stage('neutralize', neutralFrom(sampled.channels, neutralizeSettingsOf(params))),
     },
   },
 };

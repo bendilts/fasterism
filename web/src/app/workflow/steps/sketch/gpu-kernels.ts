@@ -9,7 +9,7 @@ import { COMBINATION_KERNEL } from '../combination/combination-gpu';
 import { CURVES_KERNEL } from '../curves/curves-gpu';
 import { GHS_KERNEL } from '../ghs/ghs-gpu';
 import { HISTOGRAM_KERNEL } from '../histogram/histogram-gpu';
-import { NEUTRALIZE_KERNEL } from '../neutralize/neutralize-gpu';
+import { NEUTRAL_SAMPLE_KERNEL, NEUTRALIZE_KERNEL } from '../neutralize/neutralize-gpu';
 import { PIXELMATH_KERNEL } from '../pixelmath/pixelmath-gpu';
 import { REMOVE_GREEN_KERNEL } from '../rmgreen/rmgreen-gpu';
 import { SATURATION_KERNEL } from '../saturation/satu-gpu';
@@ -66,6 +66,7 @@ export const GPU_KERNELS = {
   rmgreen: REMOVE_GREEN_KERNEL,
   saturation: SATURATION_KERNEL,
   neutralize: NEUTRALIZE_KERNEL,
+  neutralSample: NEUTRAL_SAMPLE_KERNEL,
   colorize: COLORIZE_KERNEL,
   flatten: FLATTEN_KERNEL,
   pixelMath: PIXELMATH_KERNEL,

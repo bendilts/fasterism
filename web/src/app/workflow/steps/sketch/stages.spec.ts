@@ -4,7 +4,7 @@ import { largeScalesOf, WHOLE_IMAGE } from '@fasterism/shared/tool/flatten';
 import { sirilStatistic } from '@fasterism/shared/tool/sirilpm-statistics';
 import { HEIGHT, RUNS, testImage, WIDTH } from '../neutralize/neutralize-runs';
 import { neutralDrawing } from '../neutralize/neutralize';
-import { ASINH, CROP, GHT, MTF, PM, RMGREEN, SATU } from '@fasterism/shared/tool/siril';
+import { ASINH, CROP, GHT, MTF, PM, RGBCOMP, RMGREEN, SATU } from '@fasterism/shared/tool/siril';
 import { liveStageOf } from './stages';
 
 const channel = { median: 0.2, mad: 0.05, minimum: 0, maximum: 1, mean: 0.25 };
@@ -51,9 +51,10 @@ describe('the steps worked out live in place of generating them', () => {
     expect(() => stage?.request({ amount: 0.5, backgroundFactor: 0 }, GREY)).toThrow(/colour image/);
   });
 
-  it('Pixel math is one of its image alone, as many channels as it has, and a statistic of it only where it has the whole image', () => {
+  it('Pixel math is one of its image and of its other images as they are, and a statistic of the first only where it has the whole image', () => {
     const stage = liveStageOf(PM.id);
-    expect(stage?.without).toEqual(['in_i2', 'in_i3', 'in_i4', 'in_i5', 'in_i6', 'in_i7', 'in_i8', 'in_i9', 'in_i10']);
+    expect(stage?.without).toBeUndefined();
+    expect(stage?.others).toEqual(['in_i2', 'in_i3', 'in_i4', 'in_i5', 'in_i6', 'in_i7', 'in_i8', 'in_i9', 'in_i10']);
     const params = { expressionRed: 'k*I1', expressionGreen: 'I1', expressionBlue: 'I1', singleExpression: false, parameters: 'k = 0.5' };
     const request = stage?.request(params, COLOUR);
     expect(request?.kernel).toBe('pixelMath');
@@ -76,7 +77,25 @@ describe('the steps worked out live in place of generating them', () => {
     expect(withStatistics?.params).toMatchObject({
       statistics: { 'I1:0:median': of(0, 'median'), 'I1:2:median': of(2, 'median'), 'I1:1:noise': of(1, 'noise') },
     });
-    expect(() => stage?.request(params, GREY)).toThrow(/colour image of a grey one/);
+    // three expressions on a grey image make a colour one
+    expect(stage?.request(params, GREY).channels).toBe(3);
+    expect(stage?.request(params, COLOUR).channels).toBeUndefined();
+    // two grey images into a palette: the one arriving first among the drawing's images, wherever it arrives
+    const palette = {
+      singleExpression: false,
+      expressionRed: 'max(I1, I2)',
+      expressionGreen: 'k*I1',
+      expressionBlue: 'k*I2',
+      parameters: 'k = 0.5',
+    };
+    const onFirst = stage?.request(palette, GREY, undefined, [GREY]);
+    expect(onFirst).toMatchObject({ kernel: 'pixelMath', channels: 3, params: { names: ['I1', 'I2'], counts: { I1: 1, I2: 1 } } });
+    const onSecond = stage?.request(palette, GREY, undefined, [GREY], undefined, undefined, 1);
+    expect(onSecond?.params).toMatchObject({ names: ['I2', 'I1'], counts: { I1: 1, I2: 1 } });
+    // an image the formula names that is not connected: what Siril would refuse
+    expect(() => stage?.request(palette, GREY)).toThrow();
+    // a statistic of another image than the one arriving: only its picture is had, so the step is generated
+    expect(() => stage?.request({ expression: 'I1 - med(I2)' }, GREY, WHOLE, [GREY])).toThrow(/another image/);
     expect(stage?.request({ expression: 'I1*2', rescale: true }, GREY).kernel).toBe('pixelMath');
   });
 
@@ -149,6 +168,27 @@ describe('the steps worked out live in place of generating them', () => {
     // a grey image blended with colour stars is in colour
     expect(stage?.request({ mode: 'screen' }, GREY, undefined, [COLOUR])?.channels).toBe(3);
     expect(() => stage?.request({}, COLOUR, undefined, [])).toThrow(/image on B/);
+  });
+
+  it('Channel combination is one, on R, with G and B after it: each image times its weight, a channel with none black', () => {
+    const stage = liveStageOf(RGBCOMP.id);
+    expect(stage).toMatchObject({ input: 'in_r', output: 'out_image', others: ['in_g', 'in_b'] });
+    const drawn = stage?.request({ kR: 1, kG: 0.9, kB: 1.1 }, GREY, undefined, [GREY, GREY]);
+    expect(drawn?.kernel).toBe('pixelMath');
+    expect(drawn?.channels).toBe(3);
+    expect(drawn?.params).toMatchObject({
+      names: ['I1', 'I2', 'I3'],
+      counts: { I1: 1, I2: 1, I3: 1 },
+      clip: true,
+      settings: { singleExpression: false, expressionRed: 'I1*1', expressionGreen: 'I2*0.9', expressionBlue: 'I3*1.1' },
+    });
+    // reached on G (the image that changes), nothing on B: the drawing's first image is G's
+    const onG = stage?.request({ kG: 2 }, GREY, undefined, [GREY, undefined], undefined, undefined, 1);
+    expect(onG?.params).toMatchObject({
+      names: ['I2', 'I1'],
+      settings: { expressionRed: 'I1*1', expressionGreen: 'I2*2', expressionBlue: '0' },
+    });
+    expect(() => stage?.request({}, GREY, undefined, [COLOUR, GREY])).toThrow(/image on G is in colour/);
   });
 
   it('Flatten large scales is one, its large scales made of the whole image and kept, placed where a part is', () => {

@@ -12,7 +12,13 @@
 // (`neutralDrawing`, on the page) and the kernel only subtracts. The region's samples are sorted once for an
 // image and a region (`sortedRegion`: a radix sort of their bits), so that the limits can be dragged with the
 // median found by two binary searches.
-import type { PictureValues } from '@fasterism/shared/picture/values';
+//
+// After another step in one drawing (a chain: ../composite-picture.ts) the image arriving is never had whole on
+// the page: it is the step before's result, where that was worked out. The backgrounds are then found there: a
+// drawing of the background's pixels alone (`neutralSample`, the `neutralSample` kernel: every other pixel is no
+// number, which no statistic counts), whose medians are the backgrounds (`neutralFrom`).
+import type { ChannelStatistics, PictureValues } from '@fasterism/shared/picture/values';
+import type { Placement } from '@fasterism/shared/tool/flatten';
 
 const f = Math.fround;
 
@@ -31,6 +37,80 @@ export interface NeutralizeSettings {
 export interface NeutralizeDrawing {
   readonly levels: readonly number[];
   readonly least: number;
+}
+
+/**
+ * What the kernel that leaves the background's pixels alone is given: the region in the whole image (`right` and
+ * `bottom` are the first column and row past it), the limits as 32-bit floats, and where the pixels drawn are in
+ * the whole image.
+ */
+export interface NeutralSample {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly low: number;
+  readonly high: number;
+  readonly place: Placement;
+}
+
+/** The drawing of the background's pixels for these settings, of an image whose pixels drawn are at `place` in it. */
+export function neutralSample(settings: NeutralizeSettings, place: Placement): NeutralSample {
+  const whole = (value: number): number => Math.trunc(Math.max(0, value));
+  const [left, top, across, down] = [whole(settings.left), whole(settings.top), whole(settings.width), whole(settings.height)];
+  const all = across === 0 || down === 0;
+  return {
+    left: all ? 0 : left,
+    top: all ? 0 : top,
+    right: all ? Infinity : left + across,
+    bottom: all ? Infinity : top + down,
+    low: f(settings.low),
+    high: f(settings.high),
+    place,
+  };
+}
+
+/** A band of the image with the background's pixels as they are and no number (NaN) for every other: rows `top` up to `top + rows` into `out`. */
+export function sampleBand(
+  channels: readonly Float32Array[],
+  width: number,
+  top: number,
+  rows: number,
+  sample: NeutralSample,
+  out: readonly Float32Array[],
+): void {
+  const { place } = sample;
+  out.forEach((into, c) => {
+    const from = channels[c] ?? channels[0];
+    if (!from) return;
+    for (let r = 0; r < rows; r++) {
+      const y = place.top + (top + r) * place.step;
+      const inRows = y >= sample.top && y < sample.bottom;
+      for (let x = 0; x < width; x++) {
+        const at = r * width + x;
+        const px = place.left + x * place.step;
+        const v = from[at] ?? 0;
+        into[at] = inRows && px >= sample.left && px < sample.right && v > sample.low && v < sample.high ? v : NaN;
+      }
+    }
+  });
+}
+
+/**
+ * The drawing from the statistics of the background's pixels (of a `neutralSample` drawing's result): the median
+ * of each channel is its background. A channel with no pixel there has no sample at all (the greatest is then
+ * given as 0, and every sample is above `low`, which is 0 or more).
+ */
+export function neutralFrom(statistics: readonly ChannelStatistics[], settings: NeutralizeSettings): NeutralizeDrawing {
+  if (statistics.length !== 3) throw new Error('Background neutralization takes a colour image: a grey one has no colour to neutralize');
+  const levels = statistics.map((channel, c) => {
+    if (!(channel.maximum > 0))
+      throw new Error(
+        `no pixel of the region is between ${String(settings.low)} and ${String(settings.high)} in channel ${c + 1} of what is shown: widen the limits, or zoom out to the region`,
+      );
+    return channel.median;
+  });
+  return { levels, least: Math.min(...levels) };
 }
 
 /** A setting as the worker's `setting` reads it: a finite number, or the default. */

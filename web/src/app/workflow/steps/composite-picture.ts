@@ -11,10 +11,10 @@ import { PictureData } from './picture-values';
 import { displayStretch } from './pixelmath/render';
 import type { KernelName, KernelParams } from './sketch/kernels';
 import { after, Sketcher, type ChainDrawing, type ChainInput, type ChainLink, type Maybe } from './sketch/sketcher';
-import { liveStageOf } from './sketch/stages';
-import { draftable, draftPicture, draftValues } from './sketch/draft';
+import { liveStageOf, type StageRequest } from './sketch/stages';
+import { DRAFT_STRIDE, draftable, draftPicture, draftValues } from './sketch/draft';
 import { gpuUsable } from './sketch/gpu';
-import type { Placement } from '@fasterism/shared/tool/flatten';
+import { WHOLE_IMAGE, type Placement } from '@fasterism/shared/tool/flatten';
 
 /** The image the first step of the chain is applied to, as loaded, and the mask of each step (undefined: none). */
 export interface Source {
@@ -25,6 +25,8 @@ export interface Source {
   /** Each step's image where that is a picture and not the step before (ChainStep.flow), and its stars where they are one (ChainStep.stars). */
   readonly flows: readonly (ValuedPicture | undefined)[];
   readonly stars: readonly (ValuedPicture | undefined)[];
+  /** Where the image's pixels are in the whole image, where the image does not say (a draft: every second pixel of it). */
+  readonly place?: Placement;
 }
 
 /**
@@ -42,7 +44,8 @@ export interface Source {
  * workers) as the engine finds them for a picture. The first step is given the whole image it is applied to
  * where what it does is found from it (a formula's med(I1), Saturation's threshold, the backgrounds of a
  * neutralization: stages.ts `readsWhole`), fetched at full size even while the picture is zoomed in; a step after
- * the first that needs it says to generate the step before it.
+ * the first is never one that needs it (live-arriving.ts `liveChain`), but for a Background neutralization, whose
+ * backgrounds are measured in the step before's result where that is (`linksOf`, stages.ts `measured`).
  *
  * It is shown as the engine will show the result: through a screen stretch if the workflow says it is linear, or
  * where it does not say and the image arriving was shown stretched, if it looks linear. Pressing on the picture
@@ -227,6 +230,7 @@ function draftSource(source: Source): Source {
   const { width, height } = source.image.values;
   return {
     image: draftPicture(source.image),
+    place: { left: 0, top: 0, step: DRAFT_STRIDE },
     masks: source.masks.map((mask) => mask && draftValues({ width, height, channels: [...mask] }).channels),
     others: source.others.map((others) => others.map(thin)),
     flows: source.flows.map(thin),
@@ -324,6 +328,31 @@ export function linksOf(
       return picture;
     });
     const arriving = flow === -1 ? source.image.statistics : typeof flow === 'number' ? undefined : flow.statistics;
+    const stage = liveStageOf(step.tool);
+    const measured = index > 0 && stage?.readsWhole?.(step.params) === true ? stage.measured : undefined;
+    if (measured) {
+      // (the whole image arriving is not had: what the step measures of it is drawn from the step before's
+      // result, where that is, and the step's own drawing made from the statistics of that)
+      const sample = push({
+        ...drawingOf(measured.sample(step.params, source.place ?? source.image.place ?? WHOLE_IMAGE)),
+        inputs: [flow],
+      });
+      const mask = source.masks[index];
+      const masked = mask ? { mask, inverted: maskInverted(step.params) } : {};
+      const given = (sampled: PictureStatistics): ChainDrawing => ({ ...drawingOf(measured.request(step.params, sampled)), ...masked });
+      // (what it is drawn as before then: its kernel, for whether the GPU can draw it)
+      let first: ChainDrawing;
+      try {
+        first = given(toldOf(flow));
+      } catch {
+        first = { kernel: 'histogram', params: DEFAULT_MTF };
+      }
+      const link: ChainLink = { ...first, given, givenFrom: sample };
+      drawings[index] = link;
+      flowOf[index] = flow;
+      main[index] = push({ ...link, inputs });
+      return;
+    }
     const link = linkOf(
       step,
       source.masks[index],
@@ -338,6 +367,12 @@ export function linksOf(
     main[index] = push({ ...link, inputs });
   });
   return links;
+}
+
+/** A stage's drawing as a link of a chain has it. */
+function drawingOf({ kernel, params, channels }: StageRequest): ChainDrawing {
+  // (a stage pairs a kernel with the params it was registered with: stages.ts `stage`)
+  return { kernel, params: params as KernelParams<KernelName>, ...(channels === undefined ? {} : { channels }) };
 }
 
 /**

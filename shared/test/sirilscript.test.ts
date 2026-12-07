@@ -534,7 +534,30 @@ test("a combination: the images as they arrive, or weighted copies of them", () 
     load: false,
     result: "result.fit",
   });
-  assert.throws(() => sirilScript(RGBCOMP, {}, context(undefined, "in_r", "in_b")), /Nothing arrives on G/);
+  // a weight of 0 is the image less itself: Siril's fmul takes no 0
+  assert.deepEqual(sirilScript(RGBCOMP, { kG: 0 }, all).lines, [
+    "load in_g",
+    "isub in_g",
+    "save weighted_g",
+    "rgbcomp in_r weighted_g in_b -out=result",
+  ]);
+  // a channel nothing arrives on is black: the first image that does arrive, less itself
+  assert.deepEqual(sirilScript(RGBCOMP, { kB: 0.5 }, context(undefined, "in_r", "in_b")).lines, [
+    "load in_r",
+    "isub in_r",
+    "save black",
+    "load in_b",
+    "fmul 0.5",
+    "save weighted_b",
+    "rgbcomp in_r black weighted_b -out=result",
+  ]);
+  assert.deepEqual(sirilScript(RGBCOMP, {}, context(undefined, "in_g")).lines, [
+    "load in_g",
+    "isub in_g",
+    "save black",
+    "rgbcomp black in_g black -out=result",
+  ]);
+  assert.throws(() => sirilScript(RGBCOMP, {}, context(undefined)), /Nothing arrives on R, G or B/);
   // with a luminance: on a colour image, or on three channels
   assert.deepEqual(sirilScript(LRGB, { kL: 0.8, kR: 3 }, context(undefined, "in_l", "in_rgb")).lines, [
     "load in_l",
@@ -549,7 +572,14 @@ test("a combination: the images as they arrive, or weighted copies of them", () 
     "rgbcomp -lum=in_l in_r weighted_g in_b -out=result",
   ]);
   assert.throws(() => sirilScript(LRGB, {}, context(undefined, "in_rgb")), /Nothing arrives on L/);
-  assert.throws(() => sirilScript(LRGB, {}, context(undefined, "in_l", "in_r")), /needs its colour/);
+  // (of R, G and B those that arrive, the others black)
+  assert.deepEqual(sirilScript(LRGB, {}, context(undefined, "in_l", "in_r")).lines, [
+    "load in_r",
+    "isub in_r",
+    "save black",
+    "rgbcomp -lum=in_l in_r black black -out=result",
+  ]);
+  assert.throws(() => sirilScript(LRGB, {}, context(undefined, "in_l")), /needs its colour/);
   assert.throws(() => sirilScript(LRGB, {}, context(undefined, "in_l", "in_rgb", "in_g")), /not from both/);
   assert.throws(() => sirilScript(MERGE_CFA, {}, context(undefined, "in_cfa0", "in_cfa1", "in_cfa3")), /CFA 2/);
   assert.deepEqual(sirilScript(MERGE_CFA, { bayerPattern: "GBRG" }, context(undefined, "in_cfa0", "in_cfa1", "in_cfa2", "in_cfa3")).lines, [

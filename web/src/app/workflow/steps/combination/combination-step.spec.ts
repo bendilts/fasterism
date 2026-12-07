@@ -165,16 +165,17 @@ describe('the combination step', () => {
     await settle();
     expect([...selection.nodes()]).toEqual(['node_2']);
     // nothing is connected: the step says what it would fail with
-    expect(preview()?.textContent).toContain('Nothing arrives on R');
+    expect(preview()?.textContent).toContain('Nothing arrives on R, G or B');
 
-    // the step before has been generated as it is now, and gave an image: it takes one on each of R, G and B
+    // the step before has been generated as it is now, and gave an image: the picture is of the channels that
+    // have a line (one without is black)
     await wire('in_r', 'in_g');
     TestBed.inject(Generations).receive(JSON.stringify(generated()));
     await settle();
-    expect(preview()?.textContent).toContain('Nothing arrives on B');
-    expect(preview()?.querySelector('app-combination-preview')).toBeNull();
-    await wire('in_b');
     expect(preview()?.querySelector('app-combination-preview')).not.toBeNull();
+    expect(Object.keys(drawn()?.sources() ?? {})).toEqual(['r', 'g']);
+    await wire('in_b');
+    expect(Object.keys(drawn()?.sources() ?? {})).toEqual(['r', 'g', 'b']);
 
     // generating the step closes it: first waiting in a generation, then done
     const own = fingerprints(flatten(store.document())).get('node_2') ?? '';

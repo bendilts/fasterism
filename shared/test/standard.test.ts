@@ -253,7 +253,7 @@ test("the survey Linear channel blocks find the gradient against a survey or the
  * spectra of its stars (which needs the plate solution), then sharpened and denoised as one colour image.
  */
 test("the Linear colour block combines the masters and calibrates the colour of the solved image", () => {
-  assert.deepEqual(ports("standard_linear_colour"), { inputs: ["Red: file", "Green: file", "Blue: file"], outputs: ["Linear: file"] });
+  assert.deepEqual(ports("standard_linear_colour"), { inputs: ["Red: file?", "Green: file?", "Blue: file?"], outputs: ["Linear: file"] });
   const { block, nodes, into, changed } = inside("standard_linear_colour");
   assert.deepEqual(
     ["node_combined", "node_solved", "node_gradient", "node_calibrated", "node_deconvolved", "node_denoised"].map(
@@ -294,7 +294,7 @@ test("the Linear colour block combines the masters and calibrates the colour of 
 test("the Siril variants of the linear blocks denoise and then deconvolve with Siril's own tools, and nothing of RC Astro's", () => {
   assert.deepEqual(ports("standard_linear_channel_siril"), { inputs: ["Image: file"], outputs: ["Linear: file"] });
   assert.deepEqual(ports("standard_linear_colour_siril"), {
-    inputs: ["Red: file", "Green: file", "Blue: file"],
+    inputs: ["Red: file?", "Green: file?", "Blue: file?"],
     outputs: ["Linear: file"],
   });
   for (const [id, before] of [

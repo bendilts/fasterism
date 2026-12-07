@@ -5,6 +5,7 @@ import { LRGB, RGBCOMP } from '@fasterism/shared/tool/siril';
 import { sirilScript } from '@fasterism/shared/tool/sirilscript';
 import { Field } from '../../field';
 import { PreviewedStep } from '../../previewed-step';
+import { LiveFollow } from '../live-follow';
 import { CombinationPreview, type CombinationSources } from './combination-preview';
 import type { Combination } from './render';
 
@@ -40,7 +41,7 @@ const numberOr = (value: unknown, fallback: number): number => (typeof value ===
  */
 @Component({
   selector: 'app-combination-step',
-  imports: [Field, CombinationPreview],
+  imports: [Field, LiveFollow, CombinationPreview],
   styles: `
     @use '../step' as *;
 
@@ -64,7 +65,9 @@ const numberOr = (value: unknown, fallback: number): number => (typeof value ===
     }
     @if (previewing()) {
       <aside class="preview">
-        @if (problem(); as text) {
+        <app-live-follow [targets]="followers()" [(chosen)]="following" [chain]="followed()" [first]="ownName()" />
+        @if (followed()) {
+        } @else if (problem(); as text) {
           <p>{{ text }}.</p>
         } @else if (sources(); as from) {
           <app-combination-preview [sources]="from" [combination]="combination()" [luminance]="luminance()" />
@@ -79,6 +82,11 @@ const numberOr = (value: unknown, fallback: number): number => (typeof value ===
   `,
 })
 export class CombinationStep extends PreviewedStep {
+  /** The settings as they are now, a drag included: what a step after this one is drawn with (PreviewedStep.liveSettings). */
+  protected override liveSettings(): Readonly<Record<string, unknown>> {
+    return this.values();
+  }
+
   /** Where a slider is while it is dragged, and the setting as it was when the drag began: once that changes (the drag's own edit, an undo) the sketch is over. */
   private readonly draft = signal<{ readonly id: string; readonly value: unknown; readonly from: unknown } | undefined>(undefined);
 
@@ -143,8 +151,13 @@ export class CombinationStep extends PreviewedStep {
         const rgb = this.arriving(COLOUR_INPUT);
         return rgb === undefined || l === undefined ? undefined : { rgb, l };
       }
-      if (r === undefined || g === undefined || b === undefined) return undefined;
-      return luminance && l !== undefined ? { r, g, b, l } : { r, g, b };
+      // of R, G and B those that have a line (a channel without one is black): a picture of each, and at least one
+      const wired = this.wired();
+      const channels = { r, g, b };
+      const lined = (['r', 'g', 'b'] as const).filter((channel) => wired.has(`in_${channel}`));
+      if (lined.length === 0 || lined.some((channel) => channels[channel] === undefined)) return undefined;
+      const colour: CombinationSources = Object.fromEntries(lined.map((channel) => [channel, channels[channel]]));
+      return luminance && l !== undefined ? { ...colour, l } : colour;
     },
     // the same pictures are not loaded again for an edit that leaves them be
     {

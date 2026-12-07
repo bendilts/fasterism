@@ -531,18 +531,37 @@ threshold, the backgrounds of a Background neutralization in a region of the ima
 a generated step or an image worked out live whole ("Through steps that are not generated"), which
 `composite-picture.ts` fetches at full size (`PictureData.whole`, even while the picture is zoomed in) and the
 stage measures exactly as the step's own live picture does (`sirilpm-statistics.ts`, `neutralize.ts`), once for
-an image. After another step in the same drawing it is not: that image is on the GPU or with the workers, and
+an image. After another step in the same drawing it is not had: that image is on the GPU or with the workers, and
 reading it back (the rows of a region 1200 rows tall in an image 6210 pixels wide are 89 MB, for every
 drawing) or measuring it from the picture instead (on the sky of a narrowband image, a region's median of the
-image reduced was up to 8.5·10⁻⁷ off, 1.3 % of the cast the neutralization took out) would not be the step; such a step says to
-generate the step before it, and the picture shows the image as it arrives. Zoomed in, the first step is given
+image reduced was up to 8.5·10⁻⁷ off, 1.3 % of the cast the neutralization took out) would not be the step. So
+`liveChain` never puts such a step after another: where the image arriving at it changes, the chain starts at
+it, on that image worked out live whole with the change in it ("Through steps that are not generated"), and
+where that cannot be had (the step before reads other images) there is no chain, and "Live picture of" offers
+nothing from that step on. **A Background neutralization is measured where the image is** instead (`measured`
+in `sketch/stages.ts`): `linksOf` puts a link before it that draws the step before's result with every pixel
+that is not of the background (outside the region, or not between the limits) as no number (the
+`neutralSample` kernel, `neutralize.ts` `sampleBand`), has that result measured as an automatic stretch's
+image is (no statistic counts a NaN), and makes the neutralization's drawing from the medians (`given`,
+`givenFrom`). The region is in the whole image's pixels: the sample is told where the pixels drawn are in it
+(the part zoomed in on, or a draft's every second pixel), and a part that shows nothing of the region says so.
+Zoomed in, the first step is given
 where the part's pixels are in the whole image (`ValuedPicture.place`: the corner and every how many pixels the
 server cut, `LiveValuesPicture.pictureData`), so that what it reads of the whole image is read at the right
 places (Flatten large scales' blocks, made on the page from the whole image and kept per blur by the stage).
-**A step that reads other images** (Blend images' B to H: `others` in `sketch/stages.ts`) is drawn in a chain
+**A step that reads other images** (Blend images' B to H, Pixel math's I2 to I10, Channel combination's G and B
+after its R: `others` in
+`sketch/stages.ts`) is drawn in a chain
 with them after the image arriving (`ChainLink.inputs`), each loaded with the rest at the image's size and crop
 where it is had as it is (generated, or worked out live whole). A step with one connected is not worked out as a
-live image by itself (`stageGiving`).
+live image by itself (`stageGiving`). So a palette formula of two stretched channels follows its own numbers,
+and a stretch of either channel, into the blend and the curves after it (the image that changes may arrive on
+any of its images: `ChainStep.via`), and gives the channels its formulas make, a colour image of grey ones
+(`StageRequest.channels`). A statistic in the formula can only be of the image that changes, whose whole is
+had: one of another image (`med(I2)`) says to generate the step. A Channel combination is drawn as a formula
+for each channel (its image times its weight, cut off at white; nothing for a channel no line ends on), held to
+the step's own picture (`chain.spec.ts`); one image on two of its channels is a lane, and where nothing arrives
+on R the chain goes in by the first channel that has an image. LRGB combination is not drawn in a chain.
 
 **A chain is a graph: lanes.** An image a step reads that the drag changes too is not had whole: it is a
 **lane** of the same drawing, its steps drawn beside the image's (`liveChain` in `live-arriving.ts` gives the
@@ -603,7 +622,7 @@ the picture of a step generated as it is now: of several stretches in a row, eac
 the next could be set. Where the step before is one whose kernel is the step's own arithmetic
 (`sketch/stages.ts`: the generalised hyperbolic stretch, Histogram transformation, Arcsinh stretch, Curves,
 Remove green noise, Saturation, Background neutralization, and a Pixel math step of I1 alone, with nothing on
-I2 … I10 and as many channels as it is given), it is worked out in the browser instead,
+I2 … I10: one with other images is drawn in a chain only, above), it is worked out in the browser instead,
 and so on back to the last image there is a picture of (`arrivingLive` of `live-arriving.ts`,
 `StepStatuses.arrivingLive`). Such an image has an address like a picture's (`live:7`) that stands for what it
 is worked out from: the tool and settings of its step, the address of the image arriving there (a picture's,
@@ -679,14 +698,16 @@ so, as the step would stop with an error.
 
 **The combination steps** (`steps/combination/`, one body for Channel combination and LRGB combination, both
 Siril's `rgbcomp`) show a slider for the weight of each image that is weighted (every one but a colour image,
-which is taken as it is; the weight of a channel only while a line ends on its port) and, opened and closed
+which is taken as it is; of an LRGB combination the weight of a channel only while a line ends on its port) and, opened and closed
 like the curves preview, a live picture of the combination, worked out from every pixel of the images arriving
-at their full size (`render.ts`: each channel its image multiplied by its weight and cut off at white; with a
+at their full size (`render.ts`: each channel its image multiplied by its weight and cut off at white, a channel no line ends on
+black, as the step makes it; with a
 luminance image the colour goes to hue, saturation and lightness, the luminance takes the place of the
 lightness, and it comes back; held to what Siril 1.4.4 gave for the same pixels: `combination.siril.ts`,
 `render.spec.ts`). It needs the picture of every image arriving, so the steps before must have been generated
 as they are now. Where the step could not be run as it is connected (no colour for a luminance, or two), it
-says so in the words it would fail with.
+says so in the words it would fail with. A Channel combination has "Live picture of" at the top of its picture
+("A step after this one"), so its weights are set on what the steps after it make of them.
 
 **The crop step** (`steps/crop/`, for Siril's `crop`) shows the four margins and the mode, and, opened and
 closed like the curves preview, a large picture of the image arriving at it with the part that is kept marked
@@ -995,13 +1016,16 @@ out. A step is as many rows tall as it spans, which Clean up does not change: a 
 each step above it, and what is under a short step moves up beside a tall one in the next column. What a row
 is for above all is a **lane**: the steps that pass the same image on, each reading on its main input (the
 first that has a line) what the one before gives; of several steps that carry on what one step gives, the one
-from which it is carried on furthest keeps the lane (`lanesOf`). A line along a lane, long or short, counts
+from which it is carried on furthest keeps the lane (`lanesOf`), and of those from which it is carried on
+equally far, one of the same filter as the step they read before one of another (the red that a common crop
+gives does not take the hydrogen's lane from the hydrogen). A line along a lane, long or short, counts
 for four others where the straight lines are picked, and a line from one lane to another is never made
 straight. Where the steps are of two or more of the user's filters (the app's settings, which the toolbar and
 the assistant's `tidy` give `tidyLayout`), the lanes are under each other as wholes (`laneOrder`): each has
 rows of its own, under everything the lanes above it have in the columns it runs through, from its first to
 its last (and no further down for what they have elsewhere: a lane that ends early is not pushed down by a
-tall step far to its right), and each starts lower than the one above it starts, so that the channels never
+tall step far to its right; and under every step above it in a column that has its rows, not the nearest
+alone, so that no two steps are ever given one cell), and each starts lower than the one above it starts, so that the channels never
 overlap and are never one after the other along a row. A step is of the filter it says (a composite's filter
 choice, a setting `filter`), or else of what arrives on its main input; a step that passes several images
 through side by side (as many outputs as inputs, a common crop) gives each output the filter of the input of

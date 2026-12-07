@@ -265,17 +265,23 @@ export function liveChain(workflow: DraftedWorkflow, source: FlatSource, depth =
     if (!step || !stage || step.mapped !== undefined) return undefined;
     const split = splitInto(workflow.steps, step);
     if (!split && stage.without?.some((port) => entry(step.inputs, port) !== undefined)) return undefined;
-    // the image that flows: the first of its images that changes (Blend's B: the stars changed, A as it is)
+    // the image that flows: the first of its images that changes (Blend's B: the stars changed, A as it is);
+    // where none does (the step is the one changed), its input, or the first of its images that has a line
+    // where the input need not have one (a Channel combination without an image on R)
     const ports = split ? [] : [stage.input, ...(stage.others ?? [])];
-    const via = Math.max(
-      0,
-      ports.findIndex((port) => {
-        const one = single(step, port);
-        return one !== undefined && workflow.changed(one.step);
-      }),
-    );
+    const changes = ports.findIndex((port) => {
+      const one = single(step, port);
+      return one !== undefined && workflow.changed(one.step);
+    });
+    const lined = single(step, stage.input) ? 0 : ports.findIndex((port) => single(step, port) !== undefined);
+    const via = Math.max(0, changes >= 0 ? changes : lined);
+    // a step that reads the whole image arriving (stages.ts `readsWhole`) has it only as the first of the chain,
+    // on an image that is had whole: after a step that changes it is drawn only where it can measure that step's
+    // result where it is (`measured`), and otherwise on that step's result worked out live, whole
+    const wholly = stage.readsWhole?.(step.node.params) === true && !stage.measured;
     let flow: ChainRef | string | undefined;
-    if (split)
+    if (wholly) flow = arrivingLive(workflow, step.id, split ? 'in_image' : (ports[via] ?? stage.input));
+    else if (split)
       flow = workflow.changed(split.arriving.step) ? refOf(split.arriving, at + 1) : arrivingLive(workflow, split.split, 'in_image');
     else {
       const port = ports[via] ?? stage.input;
@@ -311,6 +317,8 @@ export function liveChain(workflow: DraftedWorkflow, source: FlatSource, depth =
     const starsSource = stage.stars ? single(step, stage.stars.input) : undefined;
     const stars = stage.stars && starsSource ? arriving(step, stage.stars.input, starsSource, at + 1) : undefined;
     const index = steps.length;
+    // (and one that reads the whole image is the first: nothing its other images or stars made a step is before it)
+    if (wholly && index !== 0) return undefined;
     const own: ChainStep = {
       tool: step.tool.id,
       params: step.node.params,

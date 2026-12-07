@@ -246,7 +246,10 @@ worked on is `<port id>.fit`, so Linear match is `linear_match in_reference`, a 
 `rgbcomp in_r in_g in_b` and Merge CFA channels `merge_cfa in_cfa0 …`. A setting that is in the way of an
 image that arrives is not shown while it does (the PSF settings of Deconvolution with a line to its PSF: a
 condition on the port in its layout, below). LRGB combination takes its colour from a colour image (`in_rgb`)
-or from R, G and B, and says so when it is given both or neither. Pixel math names its images as Siril's PixelMath dialog does, I1 … I10: I1 is
+or from R, G and B, and says so when it is given both or neither. A channel of a combination that nothing
+arrives on (Channel combination, and R, G and B of LRGB combination: optional ports, of which one at least must
+have a line) is black: the script makes `black.fit`, the first channel that does arrive less itself (`isub`: Siril's `fmul` takes no 0, so a weight of 0 is
+made the same way), and gives it to `rgbcomp` in that channel's place (`channelFiles`). Pixel math names its images as Siril's PixelMath dialog does, I1 … I10: I1 is
 the image on `in_image`, I2 … I10 arrive on `in_i2` … `in_i10`, and its script stages each under its name
 (`staged` of the script: I1.fit, I2.fit, read by `pm` as `$I1$`), not as `<port>.fit`.
 

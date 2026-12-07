@@ -104,9 +104,11 @@ beside the composite while one of its shown settings is being changed is of this
 result, worked out in the browser through the steps between the setting and here. That works where each of
 those steps is one the browser can draw: a stretch (Generalised hyperbolic stretch, Histogram transformation,
 Arcsinh stretch, Stretch with its own numbers), Curves, Remove green noise, Saturation, Background
-neutralization, or a Pixel math of I1 alone. What a step finds of the whole image arriving (a statistic such as
-`med(I1)` in a formula, Saturation's background threshold, the sky a neutralization measures) is found only by
-the first of those steps, the setting's own: one further along says to generate the step before it. Otherwise
+neutralization, a Blend images, a Channel combination, or a Pixel math, of one image or of several (a palette formula of two
+channels; its statistics, if it has any, of I1 only). What a step finds of the whole image arriving (a statistic such as
+`med(I1)` in a formula, Saturation's background threshold, the large scales of a Flatten) is found only by
+the first of those steps, the setting's own; a Background neutralization further along measures its sky in what
+the step before it gives (zoomed in, with its region in view). Otherwise
 the picture is that of the setting's own step. Turn it on for a
 block tuned by its result: a palette formula with its weights shown as sliders, and the Remove green noise
 after it.

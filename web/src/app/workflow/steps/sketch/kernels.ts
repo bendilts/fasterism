@@ -13,7 +13,7 @@ import { renderCombination, type Combination } from '../combination/render';
 import { renderCurves } from '../curves/curves-render';
 import { ghsPixels, measuresLargest } from '../ghs/ghs-render';
 import { renderMtf } from '../histogram/render';
-import { renderNeutralize, type NeutralizeDrawing } from '../neutralize/neutralize';
+import { renderNeutralize, sampleBand, type NeutralizeDrawing, type NeutralSample } from '../neutralize/neutralize';
 import { renderRemoveGreen, type RemoveGreenSettings } from '../rmgreen/rmgreen';
 import { renderSaturation, type SaturationDrawing } from '../saturation/satu';
 import { copyInto, kernel, type Kernel, type Report } from './kernel';
@@ -114,6 +114,14 @@ export const KERNELS = {
     },
   }),
 
+  /** The background's pixels of a Background neutralization after another step in one drawing: what its backgrounds are the medians of (../neutralize/neutralize.ts `sampleBand`). */
+  neutralSample: kernel<NeutralSample>({
+    run(sample, band, out) {
+      sampleBand(band.images[0] ?? [], band.width, band.top, band.rows, sample, out);
+      return {};
+    },
+  }),
+
   /** The app's Colourize: three channels of the brightness of what arrives, in one hue (shared/src/tool/colorize.ts). */
   colorize: kernel<ColorizeSettings>({
     run(settings, band, out) {
@@ -148,7 +156,7 @@ export const KERNELS = {
 
   /**
    * `keys`: which image of the combination each of band.images is. The colour is the colour image where there
-   * is one, as it is; otherwise the images of R, G and B, weighted. Of an image for one channel, or for L, the
+   * is one, as it is; otherwise the images of R, G and B, weighted, a channel with no image black. Of an image for one channel, or for L, the
    * first channel is read: Siril takes only images of one channel there (the step's picture says so).
    */
   combination: kernel<{ readonly keys: readonly CombinationKey[]; readonly combination: Combination }>({
@@ -160,8 +168,12 @@ export const KERNELS = {
       const colour = image('rgb');
       const own = (key: 'r' | 'g' | 'b', index: number): Float32Array | undefined =>
         colour ? (colour[index] ?? colour[0]) : image(key)?.[0];
-      const [r, g, b] = [own('r', 0), own('g', 1), own('b', 2)];
-      if (!r || !g || !b) throw new Error('a combination needs an image for each of R, G and B, or a colour image');
+      const given = [own('r', 0), own('g', 1), own('b', 2)];
+      const some = given.find((plane) => plane !== undefined);
+      if (!some) throw new Error('a combination needs an image on at least one of R, G and B, or a colour image');
+      // (a channel nothing arrives on is black, as the step makes it: sirilscript.ts `channelFiles`)
+      const black = given.includes(undefined) ? new Float32Array(some.length) : some;
+      const [r, g, b] = given.map((plane) => plane ?? black) as [Float32Array, Float32Array, Float32Array];
       const l = image('l')?.[0];
       const { weights } = combination;
       // (a colour image is taken as it is: the weights are of the images on the channel ports)

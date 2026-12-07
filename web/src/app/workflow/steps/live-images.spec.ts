@@ -4,7 +4,7 @@ import { flatten } from '@fasterism/shared/execution/plan';
 import { previewUrl } from '@fasterism/shared/generation';
 import { statisticsOf, stretched } from '@fasterism/shared/picture/stretch';
 import type { PictureStatistics, PictureValues } from '@fasterism/shared/picture/values';
-import { addStep as addStepOfSpan, connect, setParam, type NewStep } from '@fasterism/shared/workflow/edit';
+import { addStep as addStepOfSpan, connect, removeItems, setParam, type NewStep } from '@fasterism/shared/workflow/edit';
 import { newStep } from '@fasterism/shared/workflow/graph';
 import type { NodeId } from '@fasterism/shared/workflow/ids';
 import { Generations } from '../../execution/generations';
@@ -262,6 +262,136 @@ describe('the image arriving, worked out live through steps that are not generat
       ]);
       expect(stars?.steps[1]?.others).toEqual([previewUrl(PICTURE), undefined, undefined, undefined, undefined, undefined, undefined]);
       expect(statuses.liveFollowers(['node_7']).map((follower) => follower.path.join('/'))).toEqual(['node_6']);
+    });
+
+    it('goes through a Background neutralization, which measures the step before where it is; a step that needs the whole image starts on it worked out whole, or is not offered', () => {
+      // node_3 → neutralization → a stretch; node_3 → Flatten large scales → a stretch
+      store.apply(addStep(newStep('tool_app_neutralize'), { column: 3, row: 0 })); // 4
+      store.apply(addStep(newStep('tool_siril_mtf'), { column: 4, row: 0 })); // 5
+      store.apply(addStep(newStep('tool_app_flatten'), { column: 3, row: 1 })); // 6
+      store.apply(addStep(newStep('tool_siril_mtf'), { column: 4, row: 1 })); // 7
+      // node_3 → Channel combination R (node_1 on G) → Flatten large scales
+      store.apply(addStep(newStep('tool_siril_rgbcomp'), { column: 3, row: 2 })); // 8
+      store.apply(addStep(newStep('tool_app_flatten'), { column: 4, row: 2 })); // 9
+      for (const [from, to, into] of [
+        ['node_3', 'node_4', 'in_image'],
+        ['node_4', 'node_5', 'in_image'],
+        ['node_3', 'node_6', 'in_image'],
+        ['node_6', 'node_7', 'in_image'],
+        ['node_3', 'node_8', 'in_r'],
+        ['node_1', 'node_8', 'in_g'],
+        ['node_8', 'node_9', 'in_image'],
+      ] as const)
+        store.apply(connect({ node: from, port: 'out_image' }, { node: to, port: into }));
+      generated('node_1', 'node_2', 'node_3', 'node_4', 'node_5', 'node_6', 'node_7', 'node_8', 'node_9');
+      const through = giving('node_5', { node_3: { mid: 0.3 } });
+      expect(through?.image).toBe(previewUrl(PICTURE));
+      expect(through?.steps.map((step) => step.tool)).toEqual(['tool_siril_mtf', 'tool_app_neutralize', 'tool_siril_mtf']);
+      // the Flatten is the first of its chain, on the stretch's result worked out whole with the drag in it
+      const flattened = giving('node_7', { node_3: { mid: 0.3 } });
+      expect(flattened && isLiveAddress(flattened.image)).toBe(true);
+      expect(flattened?.steps.map((step) => step.tool)).toEqual(['tool_app_flatten', 'tool_siril_mtf']);
+      // a Channel combination of two images is not worked out whole: nothing after the Flatten behind it follows the drag
+      expect(giving('node_9', { node_3: { mid: 0.3 } })).toBeUndefined();
+      const followers = statuses.liveFollowers(['node_3']).map((follower) => follower.path.join('/'));
+      expect([...followers].sort()).toEqual(['node_4', 'node_5', 'node_6', 'node_7', 'node_8']);
+      // where it is the step changed it is drawn on the picture of the step before, as ever
+      const own = giving('node_9', { node_9: { share: 0.5 } });
+      expect(own?.image).toBe(previewUrl(PICTURE));
+      expect(own?.steps.map((step) => step.tool)).toEqual(['tool_app_flatten']);
+    });
+
+    it('goes through a Channel combination into a blend: one stretched channel on two of its images, or none on R', () => {
+      // node_3 → combination R; node_1 → a stretch → combination G and B; combination → blend A; node_1 → blend B
+      store.apply(addStep(newStep('tool_siril_mtf'), { column: 3, row: 1 })); // 4
+      store.apply(addStep(newStep('tool_siril_rgbcomp'), { column: 4, row: 0 })); // 5
+      store.apply(addStep(newStep('tool_app_blend'), { column: 5, row: 0 })); // 6
+      for (const [from, to, into] of [
+        ['node_3', 'node_5', 'in_r'],
+        ['node_1', 'node_4', 'in_image'],
+        ['node_4', 'node_5', 'in_g'],
+        ['node_4', 'node_5', 'in_b'],
+        ['node_5', 'node_6', 'in_a'],
+        ['node_1', 'node_6', 'in_b'],
+      ] as const)
+        store.apply(connect({ node: from, port: 'out_image' }, { node: to, port: into }));
+      generated('node_1', 'node_2', 'node_3', 'node_4', 'node_5', 'node_6');
+      // a weight dragged: the combination of the three pictures, and the blend after it
+      const own = giving('node_6', { node_5: { kG: 0.5 } });
+      expect(own?.image).toBe(previewUrl(PICTURE));
+      expect(own?.steps.map((step) => [step.tool, step.via])).toEqual([
+        ['tool_siril_rgbcomp', undefined],
+        ['tool_app_blend', undefined],
+      ]);
+      expect(own?.steps[0]?.params['kG']).toBe(0.5);
+      expect(own?.steps[0]?.others).toEqual([previewUrl(PICTURE), previewUrl(PICTURE)]);
+      expect(statuses.liveFollowers(['node_5']).map((follower) => follower.path.join('/'))).toEqual(['node_6']);
+      // the stretch of the channel on G and B dragged: into the combination on G, the same step again for B, R as it is
+      const second = giving('node_6', { node_4: { mid: 0.2 } });
+      expect(second?.steps.map((step) => [step.tool, step.via])).toEqual([
+        ['tool_siril_mtf', undefined],
+        ['tool_siril_rgbcomp', 1],
+        ['tool_app_blend', undefined],
+      ]);
+      expect(second?.steps[1]?.others).toEqual([previewUrl(PICTURE), undefined]);
+      expect(second?.steps[1]?.lanes).toEqual([undefined, { step: 0 }]);
+      expect(statuses.liveFollowers(['node_4']).map((follower) => follower.path.join('/'))).toEqual(['node_5', 'node_6']);
+      // nothing on R: the chain starts on the first channel that has an image
+      const onR = Object.entries(store.document().graph.edges).flatMap(([id, edge]) =>
+        edge.to.node === 'node_5' && edge.to.port === 'in_r' ? [id] : [],
+      );
+      store.apply(removeItems({ nodes: [], edges: onR as never }));
+      generated('node_1', 'node_2', 'node_3', 'node_4', 'node_5', 'node_6');
+      const without = giving('node_6', { node_5: { kB: 2 } });
+      expect(without?.steps.map((step) => [step.tool, step.via])).toEqual([
+        ['tool_siril_rgbcomp', 1],
+        ['tool_app_blend', undefined],
+      ]);
+      expect(without?.steps[0]?.others).toEqual([undefined, previewUrl(PICTURE)]);
+    });
+
+    it('goes through a Pixel math of two images (a palette of two channels) into a blend, whichever of the two changes', () => {
+      // node_3 → Pixel math I1; node_1 → a stretch → Pixel math I2; Pixel math → blend A; node_1 → blend B (the stars)
+      store.apply(addStep(newStep('tool_siril_mtf'), { column: 3, row: 1 })); // 4
+      store.apply(addStep(newStep('tool_siril_pm'), { column: 4, row: 0 })); // 5
+      store.apply(addStep(newStep('tool_app_blend'), { column: 5, row: 0 })); // 6
+      for (const [field, value] of [
+        ['singleExpression', false],
+        ['expressionRed', 'max(I1, I2)'],
+        ['expressionGreen', 'k*I1'],
+        ['expressionBlue', 'k*I2'],
+        ['parameters', 'k = 0.5'],
+      ] as const)
+        store.apply(setParam('node_5', field, value));
+      for (const [from, to, into] of [
+        ['node_3', 'node_5', 'in_image'],
+        ['node_1', 'node_4', 'in_image'],
+        ['node_4', 'node_5', 'in_i2'],
+        ['node_5', 'node_6', 'in_a'],
+        ['node_1', 'node_6', 'in_b'],
+      ] as const)
+        store.apply(connect({ node: from, port: 'out_image' }, { node: to, port: into }));
+      generated('node_1', 'node_2', 'node_3', 'node_4', 'node_5', 'node_6');
+      const rest = [undefined, undefined, undefined, undefined, undefined, undefined, undefined, undefined];
+      // the formula's own number dragged: the formula on the two pictures, and the blend after it
+      const own = giving('node_6', { node_5: { parameters: 'k = 0.8' } });
+      expect(own?.image).toBe(previewUrl(PICTURE));
+      expect(own?.steps.map((step) => [step.tool, step.via])).toEqual([
+        ['tool_siril_pm', undefined],
+        ['tool_app_blend', undefined],
+      ]);
+      expect(own?.steps[0]?.params['parameters']).toBe('k = 0.8');
+      expect(own?.steps[0]?.others).toEqual([previewUrl(PICTURE), ...rest]);
+      expect(statuses.liveFollowers(['node_5']).map((follower) => follower.path.join('/'))).toEqual(['node_6']);
+      // the stretch of the second channel dragged: into the formula on I2, I1 as it is
+      const second = giving('node_6', { node_4: { mid: 0.2 } });
+      expect(second?.steps.map((step) => [step.tool, step.via])).toEqual([
+        ['tool_siril_mtf', undefined],
+        ['tool_siril_pm', 1],
+        ['tool_app_blend', undefined],
+      ]);
+      expect(second?.steps[1]?.others).toEqual([previewUrl(PICTURE), ...rest]);
+      expect(statuses.liveFollowers(['node_4']).map((follower) => follower.path.join('/'))).toEqual(['node_5', 'node_6']);
     });
 
     it('is none for a step that the change does not reach, or where a step on the way is not worked out live', () => {

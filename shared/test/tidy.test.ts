@@ -7,9 +7,11 @@ import {
   insideComposite,
   interior,
   positions,
+  setParam,
   type WorkflowEdit,
   type NewStep,
 } from "../src/workflow/edit.ts";
+import { defaultFilters } from "../src/filters.ts";
 import { isCompositeParams, type CompositeParams } from "../src/workflow/graph.ts";
 import type { NodeId } from "../src/workflow/ids.ts";
 import type { ReadonlyLayout } from "../src/workflow/layout.ts";
@@ -403,4 +405,35 @@ test("a workflow of a hundred steps is cleaned up in a moment", () => {
   // About 0.1 s where this was written, and two minutes before the swaps of neighbours counted only their own
   // crossings and the number of restarts went by the size of the workflow: generous, and still far from that.
   assert.ok(took < 2500, `took ${Math.round(took)} ms`);
+});
+
+test("a step of another filter than the step it reads is in its own filter's rows, and no two steps get one cell", () => {
+  // Files (1) → Select H (2) → Select R (3), Pick (5); Files (1) → Select S (4) → Pick (6). The red is read from
+  // what the hydrogen is (as the red of a common crop is read from a step in the hydrogen's lane): it does not
+  // carry on the hydrogen's lane, which would put it in the hydrogen's rows with the Pick of the hydrogen (5).
+  const select = (node: NodeId) => ({ node, port: "in_files" }) as const;
+  const messy = run(
+    emptyWorkflow(),
+    addStep("tool_app_files", { column: 0, row: 0 }), // 1
+    addStep("tool_app_select", { column: 0, row: 1 }), // 2
+    addStep("tool_app_select", { column: 0, row: 2 }), // 3
+    addStep("tool_app_select", { column: 0, row: 3 }), // 4
+    addStep("tool_app_pick", { column: 0, row: 4 }), // 5
+    addStep("tool_app_pick", { column: 0, row: 5 }), // 6
+    setParam("node_2", "filter", "H"),
+    setParam("node_3", "filter", "R"),
+    setParam("node_4", "filter", "S"),
+    connect(files("node_1"), select("node_2")),
+    connect(files("node_2"), select("node_3")),
+    connect(files("node_2"), intoPick("node_5")),
+    connect(files("node_1"), select("node_4")),
+    connect(files("node_4"), intoPick("node_6")),
+  );
+  const filters = defaultFilters();
+  // (`run` checks that the result is a workflow: every step in a cell)
+  const tidy = run(messy, tidyLayout(filters));
+  assert.equal(positions(tidy.layout).size, 6);
+  // the red on top, then the sulphur, then the hydrogen along one row: the order of the filters
+  assert.deepEqual(drawn(tidy.layout), [". . 3", ". 4 6", "1 2 5"]);
+  assert.equal(tidyLayout(filters)(tidy).workflow, tidy);
 });

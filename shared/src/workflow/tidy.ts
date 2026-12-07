@@ -127,7 +127,8 @@ interface Step {
  * Puts every step in its lane. A step carries on what it reads on its main input (the first of its inputs that
  * has a line), and of the steps that carry on what one step gives, one is in the lane of that step: the one
  * from which it is carried on furthest (so the step that makes something else of an image, its statistics,
- * a mask, does not take the image's lane), or of several such the first by its id: not by where it is, so
+ * a mask, does not take the image's lane), or of several such one of the same filter as that step before one
+ * of another, and then the first by its id: not by where it is, so
  * that cleaning up what was cleaned up changes nothing. The
  * others start lanes of their own, as every step does that reads nothing. So a chain of steps on one image is a lane, three channels read from one set of frames are
  * three, and what combines them goes on in the lane of its first.
@@ -163,9 +164,21 @@ function lanesOf(steps: readonly Step[]): void {
       given.set(wire.net, own ?? (through ? beside && given.get(beside.net) : step.band));
     }
     if (main) {
+      // (of those from which it is carried on equally far, one of the filter of the step they read before one
+      // of another: the red that a common crop gives does not take the hydrogen's lane from the hydrogen)
+      const other = (wire: Wire): number => {
+        const [from, to] = [wire.from.band, wire.to.band ?? given.get(wire.net)];
+        return Number(from !== undefined && to !== undefined && from !== to);
+      };
       const first = main.from.outs
         .filter((wire) => mainIn(wire.to) === wire)
-        .sort((a, b) => reachOf(b.to) - reachOf(a.to) || Number(a.to.display) - Number(b.to.display) || (a.to.id < b.to.id ? -1 : 1))[0];
+        .sort(
+          (a, b) =>
+            reachOf(b.to) - reachOf(a.to) ||
+            Number(a.to.display) - Number(b.to.display) ||
+            other(a) - other(b) ||
+            (a.to.id < b.to.id ? -1 : 1),
+        )[0];
       if (first === main) step.lane = main.from.lane;
     }
     for (const next of step.after) {
@@ -957,13 +970,9 @@ function assignRows(layers: readonly Vertex[][], lanes: readonly (readonly numbe
   // rows of its own, under what the lanes before it have in the columns it runs through. In it, a chain is as far up as it
   // can be: under what is above its steps in their columns. (Placeholders take no room: they are lines.)
   if (lanes) {
-    const stepAbove = (vertex: Vertex): Vertex | undefined => {
-      for (let pos = vertex.pos - 1; pos >= 0; pos--) {
-        const other = layers[vertex.layer]?.[pos];
-        if (other?.step) return other;
-      }
-      return undefined;
-    };
+    // (every step above it in its column, not the nearest alone: where the order of a column is not that of
+    // the lanes, the nearest may be of a lane that is done while one further up is of this one)
+    const stepsAbove = (vertex: Vertex): Vertex[] => (layers[vertex.layer] ?? []).slice(0, vertex.pos).filter((other) => other.step);
     const settled = new Map<Chain, number | undefined>();
     let top = 0;
     const vertexOf = new Map(layers.flat().flatMap((vertex) => (vertex.step ? [[vertex.step, vertex] as const] : [])));
@@ -984,13 +993,14 @@ function assignRows(layers: readonly Vertex[][], lanes: readonly (readonly numbe
       chain.y = Math.max(
         top,
         ...comesFrom(chain),
-        ...chain.members.flatMap((member) => {
-          const above = member.step && stepAbove(member);
-          const joined = above && chainOf.get(above);
-          // (of this lane, or of one that is done; one of a lane yet to come is under this one in the end)
-          if (!above || !joined || (!settled.has(joined) && group(joined) !== group(chain))) return [];
-          return [settleIn(joined) + (above.step?.span ?? 1)];
-        }),
+        ...chain.members.flatMap((member) =>
+          (member.step ? stepsAbove(member) : []).flatMap((above) => {
+            const joined = chainOf.get(above);
+            // (of this lane, or of one that is done; one of a lane yet to come is under this one in the end)
+            if (!joined || joined === chain || (!settled.has(joined) && group(joined) !== group(chain))) return [];
+            return [settleIn(joined) + (above.step?.span ?? 1)];
+          }),
+        ),
       );
       settled.set(chain, chain.y);
       return chain.y;

@@ -43,5 +43,6 @@ export const COMBINATION_KERNEL: GpuKernel<{ readonly keys: readonly Combination
     return Float32Array.of(...KEYS.map((key) => keys.indexOf(key)), weights.r, weights.g, weights.b, weights.l);
   },
   // (an image of the wrong kind on a port is the workers' to refuse: kernels.ts says why)
-  supports: ({ keys }) => keys.includes('rgb') || (keys.includes('r') && keys.includes('g') && keys.includes('b')),
+  // (a channel with no image is black: `colourOf`)
+  supports: ({ keys }) => keys.includes('rgb') || keys.includes('r') || keys.includes('g') || keys.includes('b'),
 };
