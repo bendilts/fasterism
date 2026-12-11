@@ -446,8 +446,9 @@ describe('the Histogram transformation step', () => {
     expect(zoom()).toBe('128×');
     expect(t.one('.plot.arriving .trace').getAttribute('d')).not.toBe(whole);
     expect(t.one('.track').style.backgroundImage).toBe('linear-gradient(to right, rgb(0, 0, 0), rgb(2, 2, 2))');
-    // the result is always shown whole
-    expect(t.one('.plot.result .trace').getAttribute('d')).toBe(whole);
+    // the result is enlarged with it: with no stretch set, the same levels
+    expect(t.one('.plot.result .trace').getAttribute('d')).toBe(t.one('.plot.arriving .trace').getAttribute('d'));
+    expect(t.one('.plot.result').getAttribute('aria-label')).toBe('Histogram of the result, from 0 to 0.007813');
     // the markers that are out of sight wait at the edge, and say so
     expect(t.marker('midtones').style.left).toBe('100%');
     expect(t.marker('midtones').getAttribute('class')).toContain('off');

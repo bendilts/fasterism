@@ -208,13 +208,13 @@ test("the write-up of three channels through the standard workflows: capture, ca
       "- Total integration: 1 h 48 min",
       "- Calibration: 40 darks, 30 biases, 25 flats per filter",
       "",
-      "**Equipment:** 15-inch Dob; 1832 mm focal length; ZWO ASI2600MM Air, gain 100, offset 50, sensor at -10.3 °C; equatorial platform",
+      "**Equipment:** 15-inch Dob; 1832 mm focal length; ZWO ASI2600MM Air, gain 100, offset 50, sensor at −10.3 °C; equatorial platform",
       "",
       "**Processing (Siril + Fasterism 0.0.1):**",
       // what every channel took is said once, up to the first step that not all of them take; the calibration
       // says its masters, and the hot and cold pixels it corrected from the master dark in the same pass
       // (the stack weighs each frame by what the subframe selection wrote into it)
-      "- Each channel: calibration with a master dark and flat, cosmetic correction (hot and cold pixels), subframe selection and weighting (FWHM, eccentricity, star count, PSF signal), star alignment, sky matching, integration with Winsorized sigma clipping, weighted by PSF signal, crop to the area all channels cover",
+      "- Each channel: calibration with a master dark and flat, cosmetic correction (hot and cold pixels), subframe selection (FWHM, eccentricity, star count, PSF signal), star alignment, sky matching, integration with Winsorized sigma clipping, weighted by PSF signal, crop to the area all channels cover",
       // (the reference channel is not said to be matched to itself)
       "- Hα: background extraction (polynomial model), deconvolution (BlurXTerminator), noise reduction (NoiseXTerminator), automatic histogram stretch",
       "- OIII: background extraction (polynomial model), deconvolution (BlurXTerminator), noise reduction (NoiseXTerminator), linear match to Hα, automatic histogram stretch",
@@ -326,11 +326,11 @@ test("a tinted mono image: the combination and what follows are the combined ima
       "- 17 × 60 s of Hα (17 min)",
       "- Calibration: 30 darks",
       "",
-      "**Equipment:** 1832 mm focal length; ZWO ASI2600MM Air, gain 100, offset 50, sensor at -10.3 °C",
+      "**Equipment:** 1832 mm focal length; ZWO ASI2600MM Air, gain 100, offset 50, sensor at −10.3 °C",
       "",
       "**Processing:**",
       "- Hα: calibration with a master dark, cosmetic correction (hot and cold pixels), star alignment, integration with ESD rejection, histogram stretch",
-      "- Combined: channel combination (Hα→L, Hα→R, Hα→G, Hα→B), curves (green, blue), rotation",
+      "- Combined: channel combination (Hα→L, Hα→R, Hα→G, Hα→B), curves (green, blue)",
     ].join("\n"),
   );
 
@@ -353,7 +353,7 @@ test("a tinted mono image: the combination and what follows are the combined ima
       "",
       "**Processing:**",
       "- Hα: calibration, star alignment, integration with ESD rejection, histogram stretch",
-      "- Combined: channel combination, curves (green, blue), rotation",
+      "- Combined: channel combination, curves (green, blue)",
     ].join("\n"),
   );
 });
@@ -538,7 +538,7 @@ test("SHO with noise stars removed by a composite of Pixel math, and stars worke
       ],
     }),
     node_back: step("tool_app_blend", { mode: "screen" }),
-    node_rot: step("tool_siril_rotate", { angle: 3.141593 }),
+    node_rot: step("tool_siril_rotate", { angle: 0.1 }),
     node_jpg: step("tool_app_jpeg"),
   });
   lines.push(
@@ -589,7 +589,7 @@ test("SHO with noise stars removed by a composite of Pixel math, and stars worke
       "- Total integration: 30 min",
       "- Calibration: 40 darks, 10 flats per filter with 30 flat darks",
       "",
-      "**Equipment:** 1790 mm focal length (0.43″/px); ZWO ASI2600MM Air, gain 100, offset 50, sensor at -10.3 °C",
+      "**Equipment:** 1790 mm focal length (0.43″/px); ZWO ASI2600MM Air, gain 100, offset 50, sensor at −10.3 °C",
       "",
       "**Processing:**",
       // (the calibration and the stacking of the flats are calibration frames, not steps)
@@ -602,6 +602,200 @@ test("SHO with noise stars removed by a composite of Pixel math, and stars worke
       "- Stars: curves",
       "- Starless + stars: stars added back (screen blend), rotation",
     ].join("\n"),
+  );
+});
+
+test("LRGB with the stars carried through the stretches of the starless image: one line for each part, a composite of Pixel math and its helpers by its name", async () => {
+  const filters = { l: "L", r: "R", g: "G", b: "B" };
+  const nodes: Record<string, unknown> = { node_raw: step("tool_app_files") };
+  const lines: string[] = [];
+  for (const [id, filter] of Object.entries(filters)) {
+    Object.assign(nodes, {
+      [`node_sel_${id}`]: step("tool_app_select", { filter }),
+      [`node_reg_${id}`]: step("tool_app_register", PLAIN_REGISTRATION),
+      [`node_int_${id}`]: step("tool_app_stack", PLAIN_STACK),
+      // the luminance against the survey, the colours against the luminance
+      [`node_flat_${id}`]: step("tool_app_surveygradient"),
+    });
+    lines.push(
+      `node_raw.out_files > node_sel_${id}.in_files`,
+      `node_sel_${id}.out_files > node_reg_${id}.in_frames`,
+      `node_reg_${id}.out_files > node_int_${id}.in_frames`,
+      `node_int_${id}.out_image > node_flat_${id}.in_image`,
+      ...(id === "l" ? [] : [`node_flat_l.out_image > node_flat_${id}.in_reference`]),
+    );
+  }
+  const stretch = { stretch: "ght", strength: 2, autoStretch: false };
+  Object.assign(nodes, {
+    node_l_starless: step("tool_app_starxterminator"),
+    node_l_stretch: step("tool_siril_ght", stretch),
+    node_rgb: step("tool_siril_rgbcomp"),
+    node_split: step("tool_app_starxterminator"),
+    node_black: step("tool_siril_ght", { stretch: "linstretch", autoBlackPoint: true }),
+    node_stretch: step("tool_siril_ght", stretch),
+    // the stars' spikes given one colour each: a blurred copy and the channels of both, for one expression
+    node_spikes: compositeOf(
+      "Star spikes, one colour each",
+      {
+        node_in: step("tool_app_input", { label: "Stars" }),
+        node_blur: step("tool_siril_gauss", { sigma: 20 }),
+        node_channels: step("tool_siril_split"),
+        node_blurred: step("tool_siril_split"),
+        node_hue: named("Brightness of the stars, hue of the blur", step("tool_siril_pm", { singleExpression: false })),
+        node_out: step("tool_app_output", { label: "Stars" }),
+        node_shown: step("tool_app_displayimage"),
+      },
+      [
+        "node_in.out_value > node_blur.in_image",
+        "node_in.out_value > node_channels.in_image",
+        "node_blur.out_image > node_blurred.in_image",
+        "node_channels.out_r > node_hue.in_image",
+        "node_channels.out_g > node_hue.in_i2",
+        "node_channels.out_b > node_hue.in_i3",
+        "node_blurred.out_r > node_hue.in_i4",
+        "node_blurred.out_g > node_hue.in_i5",
+        "node_blurred.out_b > node_hue.in_i6",
+        "node_hue.out_image > node_out.in_value",
+        "node_hue.out_image > node_shown.in_image",
+      ],
+    ),
+    node_lrgb: step("tool_siril_lrgb"),
+    node_denoise: step("tool_app_noisexterminator"),
+    node_contrast: step("tool_siril_ght", stretch),
+    node_back: step("tool_app_blend", { mode: "screen" }),
+    node_turn: step("tool_siril_rotate", { angle: 3.141593 }),
+    node_jpg: step("tool_app_jpeg"),
+  });
+  lines.push(
+    "node_flat_l.out_image > node_l_starless.in_image",
+    "node_l_starless.out_image > node_l_stretch.in_image",
+    "node_flat_r.out_image > node_rgb.in_r",
+    "node_flat_g.out_image > node_rgb.in_g",
+    "node_flat_b.out_image > node_rgb.in_b",
+    "node_rgb.out_image > node_split.in_image",
+    // the stars go through the stretches of the starless image, on their Stars ports
+    "node_split.out_image > node_black.in_image",
+    "node_split.out_stars > node_black.in_stars",
+    "node_black.out_image > node_stretch.in_image",
+    "node_black.out_stars > node_stretch.in_stars",
+    "node_stretch.out_stars > node_spikes.in_in",
+    "node_l_stretch.out_image > node_lrgb.in_l",
+    "node_stretch.out_image > node_lrgb.in_rgb",
+    "node_lrgb.out_image > node_denoise.in_image",
+    "node_denoise.out_image > node_contrast.in_image",
+    "node_contrast.out_image > node_back.in_a",
+    "node_spikes.out_out > node_back.in_b",
+    "node_back.out_image > node_turn.in_image",
+    "node_turn.out_image > node_jpg.in_image",
+  );
+  const workflow = workflowOf("Running Man", nodes, lines);
+  const gave = (source: FlatSource): Promise<Keywords[]> => {
+    const [, id] = /^node_(?:sel|reg)_(\w)$/.exec(source.step) ?? [];
+    const filter = Object.entries(filters).find(([key]) => key === id)?.[1];
+    return Promise.resolve(filter ? frames(8, { FILTER: filter, EXPTIME: 60, IMAGETYP: "Light" }) : [{}]);
+  };
+  const result = await writeup({ steps: flatten(workflow), targets: [{ step: "node_jpg", port: "out_image" }], gave, settings: SETTINGS });
+  assert.deepEqual(
+    result.facts.steps.map((line) => `${line.label ?? ""}: ${line.phrases.join(", ")}`),
+    [
+      "Each channel: star alignment, integration with Winsorized sigma clipping",
+      "L: gradient correction against a sky survey, star removal (StarXTerminator), generalised hyperbolic stretch",
+      // the reference by its channel
+      "R, G, B: gradient correction against the L image",
+      "RGB: RGB combination, star separation (StarXTerminator)",
+      // one line for the starless image, the luminance joining it on the way
+      // (the black point and the stretch after it are one stretch in passes)
+      "Starless: generalised hyperbolic stretch, LRGB combination, noise reduction (NoiseXTerminator), generalised hyperbolic stretch",
+      // the stars are the stars still after the stretches that carried them; the composite by its name, not its blur and channels
+      "Stars (from RGB): stretched with the starless image, star spikes, one colour each (pixel math)",
+      // (the half turn only shows the picture north up)
+      "Starless + stars: stars added back (screen blend)",
+    ],
+  );
+});
+
+test("three channels stretched apart, the stars from one of them: the channels are one line, the stars a line of their own", async () => {
+  const filters = { h: "H", o: "OIII", s: "S2" };
+  const nodes: Record<string, unknown> = { node_raw: step("tool_app_files") };
+  const lines: string[] = [];
+  for (const [id, filter] of Object.entries(filters)) {
+    Object.assign(nodes, {
+      [`node_sel_${id}`]: step("tool_app_select", { filter }),
+      [`node_reg_${id}`]: step("tool_app_register", PLAIN_REGISTRATION),
+      [`node_int_${id}`]: step("tool_app_stack", PLAIN_STACK),
+      // each against its own filter's survey: which one is not said
+      [`node_flat_${id}`]: step("tool_app_surveygradient", { survey: id === "h" ? "nsns_halpha" : id === "o" ? "nsns_oiii" : "nsns_sii" }),
+      [`node_starless_${id}`]: step("tool_app_starxterminator"),
+      // a black point, a stretch and a contrast pass: one stretch
+      [`node_black_${id}`]: step("tool_siril_ght", { stretch: "linstretch", autoBlackPoint: true }),
+      [`node_stretch_${id}`]: step("tool_siril_ght", { autoStretch: true, intensity: 8 }),
+      [`node_contrast_${id}`]: step("tool_siril_ght", { strength: 0.5, intensity: 3, symmetryPoint: 0.15 }),
+    });
+    lines.push(
+      `node_raw.out_files > node_sel_${id}.in_files`,
+      `node_sel_${id}.out_files > node_reg_${id}.in_frames`,
+      `node_reg_${id}.out_files > node_int_${id}.in_frames`,
+      `node_int_${id}.out_image > node_flat_${id}.in_image`,
+      `node_flat_${id}.out_image > node_starless_${id}.in_image`,
+      `node_starless_${id}.out_image > node_black_${id}.in_image`,
+      // every stretch is given the channel's stars, and nothing takes them on
+      `node_starless_${id}.out_stars > node_black_${id}.in_stars`,
+      `node_black_${id}.out_image > node_stretch_${id}.in_image`,
+      `node_black_${id}.out_stars > node_stretch_${id}.in_stars`,
+      `node_stretch_${id}.out_image > node_contrast_${id}.in_image`,
+      `node_stretch_${id}.out_stars > node_contrast_${id}.in_stars`,
+    );
+  }
+  Object.assign(nodes, {
+    // the stars of the picture: those of the Hα stack sharpened, through stretches of their own
+    node_sharp: step("tool_app_blurxterminator"),
+    node_stars: step("tool_app_starxterminator"),
+    node_stars_black: step("tool_siril_ght", { stretch: "linstretch", autoBlackPoint: true }),
+    node_stars_stretch: step("tool_siril_ght", { autoStretch: true, intensity: 8 }),
+    node_sho: step("tool_siril_rgbcomp"),
+    // the channels apart again only for the expressions of the palette
+    node_channels: step("tool_siril_split"),
+    node_palette: named("Palette", step("tool_siril_pm", { singleExpression: false })),
+    node_green: step("tool_siril_rmgreen", { amount: 0.4 }),
+    node_back: step("tool_app_blend", { mode: "screen" }),
+    node_jpg: step("tool_app_jpeg"),
+  });
+  lines.push(
+    "node_int_h.out_image > node_sharp.in_image",
+    "node_sharp.out_image > node_stars.in_image",
+    "node_stars.out_image > node_stars_black.in_image",
+    "node_stars.out_stars > node_stars_black.in_stars",
+    "node_stars_black.out_image > node_stars_stretch.in_image",
+    "node_stars_black.out_stars > node_stars_stretch.in_stars",
+    "node_contrast_s.out_image > node_sho.in_r",
+    "node_contrast_h.out_image > node_sho.in_g",
+    "node_contrast_o.out_image > node_sho.in_b",
+    "node_sho.out_image > node_channels.in_image",
+    "node_channels.out_r > node_palette.in_image",
+    "node_channels.out_g > node_palette.in_i2",
+    "node_channels.out_b > node_palette.in_i3",
+    "node_palette.out_image > node_green.in_image",
+    "node_green.out_image > node_back.in_a",
+    "node_stars_stretch.out_stars > node_back.in_b",
+    "node_back.out_image > node_jpg.in_image",
+  );
+  const workflow = workflowOf("Trunk", nodes, lines);
+  const gave = (source: FlatSource): Promise<Keywords[]> => {
+    const [, id] = /^node_(?:sel|reg)_(\w)$/.exec(source.step) ?? [];
+    const filter = Object.entries(filters).find(([key]) => key === id)?.[1];
+    return Promise.resolve(filter ? frames(8, { FILTER: filter, EXPTIME: 60, IMAGETYP: "Light" }) : [{}]);
+  };
+  const result = await writeup({ steps: flatten(workflow), targets: [{ step: "node_jpg", port: "out_image" }], gave, settings: SETTINGS });
+  assert.deepEqual(
+    result.facts.steps.map((line) => `${line.label ?? ""}: ${line.phrases.join(", ")}`),
+    [
+      // stars nothing takes on are removed, not separated; the three passes are one stretch
+      "Each channel: star alignment, integration with Winsorized sigma clipping, gradient correction against a sky survey, star removal (StarXTerminator), generalised hyperbolic stretch",
+      // (the channels taken apart for the palette's expressions are part of the palette)
+      "Combined: SHO combination (Hubble palette), palette (pixel math), green removal",
+      "Stars (from Hα): deconvolution (BlurXTerminator), star extraction (StarXTerminator), generalised hyperbolic stretch",
+      "Combined + stars: stars added back (screen blend)",
+    ],
   );
 });
 
@@ -712,7 +906,6 @@ test("what a step of each Siril command is said as, by what its settings make it
     // geometry, cosmetics, astrometry
     ["crop", { leftMargin: -0.1 }, "crop"],
     ["rotate", { angle: 0.5 }, "rotation"],
-    ["mirror", {}, "mirroring"],
     ["resample", { xSize: 0.5 }, "resampling"],
     ["binxy", {}, "binning"],
     ["find_cosme", {}, "cosmetic correction (hot and cold pixels)"],
@@ -737,6 +930,10 @@ test("what a step of each Siril command is said as, by what its settings make it
     ["wavelet", FLAT_WAVELET],
     ["crop", { leftMargin: 0, topMargin: 0, rightMargin: 0, bottomMargin: 0 }],
     ["rotate", { angle: 0 }],
+    // which way up the picture is shown is not processing: a half turn, a quarter turn, a mirroring
+    ["rotate", { angle: 3.141593 }],
+    ["rotate", { angle: -1.570796 }],
+    ["mirror", {}],
     ["resample", { mode: "RelativeDimensions", xSize: 1 }],
   ];
   for (const [command, params] of idle) {
@@ -894,15 +1091,18 @@ test("calibration, subframe selection, registration and stacking, each said by i
   const counted = "integration with Winsorized sigma clipping, weighted by the number of frames stacked into each";
   assert.deepEqual(await byHeader(), [aligned, counted]);
   assert.deepEqual(await byHeader({ ...none, weighting: "keyword", weightKeyword: "STACKCNT", weightExpression: "PSFSignalWeight" }), [
-    "subframe selection and weighting",
+    // (the stack says what the frames are weighed by: the selection does not say it again)
+    "subframe selection",
     aligned,
     "integration with Winsorized sigma clipping, weighted by PSF signal",
   ]);
   assert.deepEqual(await byHeader({ ...limits, weighting: "keyword", weightKeyword: "STACKCNT", weightExpression: "SNRWeight / FWHM" }), [
-    "subframe selection and weighting (FWHM, eccentricity, star count, PSF signal)",
+    "subframe selection (FWHM, eccentricity, star count, PSF signal)",
     aligned,
     "integration with Winsorized sigma clipping, weighted by the subframe selection's weights",
   ]);
+  // (weights no stack says it weighs by are said by the selection)
+  assert.deepEqual((await byHeader({ ...none, weighting: "keyword", weightKeyword: "SSWEIGHT" }))[0], "subframe selection and weighting");
   // (weights under a keyword Siril's stack does not read, and a selection that writes none)
   assert.deepEqual((await byHeader({ ...none, weighting: "keyword", weightKeyword: "SSWEIGHT" })).at(-1), counted);
   assert.deepEqual(await byHeader({ ...none, weighting: "none" }), ["subframe selection", aligned, counted]);

@@ -12,6 +12,7 @@ import {
   percentage,
   pixelsBelow,
   place,
+  resultView,
   tallest,
   valueAt,
   valueOfShare,
@@ -82,6 +83,24 @@ describe('the view of a histogram', () => {
     expect(darkEnd([cumulative(bins), cumulative(brighter)]).to).toBe(1 / 16);
     expect(darkEnd([])).toEqual(WHOLE);
     expect(darkEnd([cumulative(new Uint32Array(65536))])).toEqual(WHOLE);
+  });
+});
+
+describe('what is seen of the result', () => {
+  it('is what is seen of the image arriving and where the curve puts it, together', () => {
+    const stretch = (value: number) => Math.sqrt(value);
+    // the whole axis stays whole
+    expect(resultView(WHOLE, stretch)).toEqual(WHOLE);
+    // the dark end of a linear image, and where a stretch spreads it
+    expect(resultView({ from: 0, to: 0.01 }, stretch)).toEqual({ from: 0, to: 0.1 });
+    // a part that is moved up: from where it was (a channel left alone is still there) to where it goes
+    expect(resultView({ from: 0.04, to: 0.09 }, stretch)).toEqual({ from: 0.04, to: 0.3 });
+    // a curve that darkens: down to where it goes
+    expect(resultView({ from: 0.5, to: 0.6 }, (value) => value * value)).toEqual({ from: 0.25, to: 0.6 });
+    // with no stretch, the same levels; and never past the ends
+    expect(resultView({ from: 0.2, to: 0.3 }, (value) => value)).toEqual({ from: 0.2, to: 0.3 });
+    expect(resultView({ from: 0.2, to: 0.3 }, (value) => value * 5 - 2)).toEqual({ from: 0, to: 0.3 });
+    expect(resultView({ from: 0.2, to: 0.3 }, () => NaN)).toEqual(WHOLE);
   });
 });
 

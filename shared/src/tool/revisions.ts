@@ -36,6 +36,11 @@ export const TOOL_REVISIONS: Readonly<Record<string, number>> = {
   tool_app_skymatch: 2,
   // 1: the master comes with a sidecar saying the rectangle every frame stacked covers, which Auto crop crops to
   tool_app_stack: 1,
+  // 1: stars carried through the stretches stay the stars' line, a part is one line, a composite of Pixel math
+  // and its helpers is said by its name, a reference by its channel, the weighting once, no turns of the picture
+  // 2: stretches in a row said once, the survey not named, stars taken from one channel a line of their own,
+  // a channel extraction for Pixel math not said
+  tool_app_writeup: 2,
 };
 
 /**

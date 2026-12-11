@@ -13,6 +13,25 @@ export interface View {
 /** The whole axis. */
 export const WHOLE: View = { from: 0, to: 1 };
 
+/** A level as it is said: as many decimals as a linear image needs. */
+export const levelSaid = (value: number): string => String(Number(value.toFixed(value !== 0 && Math.abs(value) < 0.01 ? 6 : 4)));
+
+/**
+ * What is seen of the result's axis while this is seen of the arriving one: the levels seen and what the curve
+ * makes of them, in one stretch of the axis. So the result's histogram is enlarged with the arriving one (the
+ * hump of a linear image, enlarged, is shown where the stretch puts it, as large), and a channel the curve is
+ * not applied to, which stays where it is, is in sight beside those it moves. The whole axis while the whole of
+ * the arriving one is seen, or where the curve says nothing of it.
+ */
+export function resultView(view: View, transfer: (value: number) => number): View {
+  if (view.from <= 0 && view.to >= 1) return WHOLE;
+  const [low, high] = [transfer(view.from), transfer(view.to)];
+  if (!Number.isFinite(low) || !Number.isFinite(high)) return WHOLE;
+  const from = Math.max(0, Math.min(view.from, low, high));
+  const to = Math.min(1, Math.max(view.to, low, high));
+  return to > from ? { from, to } : WHOLE;
+}
+
 /** How far the axis can be enlarged: sixteen of 65536 levels are then seen. */
 export const MAX_ZOOM = 4096;
 

@@ -1,6 +1,7 @@
 @let traces = arrivingPaths();
 <div class="plots" data-drag="own">
-  <svg class="plot result" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Histogram of the result">
+  <svg class="plot result" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" [attr.aria-label]="resultLabel()">
+    <title>{{ resultLabel() }}</title>
     @for (trace of resultPaths(); track trace.id) {
       <path class="trace" [attr.d]="trace.d" [style.--trace]="trace.color" />
     }

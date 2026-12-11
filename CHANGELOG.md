@@ -4,6 +4,28 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.4.1 (2026-12-11)
+
+### The write-up
+
+- **Channels that took the same steps are one line.** Generalised hyperbolic stretch steps one after the other
+  (a black point, a stretch, a contrast pass) are said once, and a gradient correction against a sky survey no
+  longer names the survey, which differed by the filter and kept the channels' lines apart.
+- **Stars taken from one channel are a line of their own** ("Stars (from Hα)"), with the steps only they went
+  through, and the blend that puts them back says "stars added back". Stars carried through the stretches of a
+  starless image stay the stars' line, which says "stretched with the starless image" once.
+- **Less is said twice, or at all.** A star removal whose stars nothing uses is a removal, not a separation; a
+  channel extraction that only Pixel math reads is part of the Pixel math, as are the blurs, channels and masks
+  inside a composite of Pixel math, which is said by its name; a mirroring or a rotation by quarter turns is
+  not said; the weighting of a subframe selection is said once, by the stack; a gradient correction against
+  another image says which channel's.
+
+### Stretches
+
+- **The result's histogram is enlarged with the arriving one**, in the Histogram transformation and the
+  Generalised hyperbolic stretch: it shows the levels in sight and where the curve puts them, so a channel
+  stretched alone can be compared with those left as they are.
+
 ## 0.4.0 (2026-12-07)
 
 ### Combinations

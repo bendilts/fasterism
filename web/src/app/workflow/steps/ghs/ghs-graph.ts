@@ -6,10 +6,12 @@ import {
   curve,
   darkEnd,
   including,
+  levelSaid,
   MAX_ZOOM,
   outline,
   panned,
   place,
+  resultView,
   tallest,
   valueAt,
   WHOLE,
@@ -164,7 +166,13 @@ export class GhsGraph {
   );
 
   protected readonly arrivingPaths = computed(() => this.paths(this.arriving(), this.view()));
-  protected readonly resultPaths = computed(() => this.paths(this.result(), WHOLE));
+  /** What is seen of the result's axis: what is seen of the arriving one, and where the curve puts it (plot.ts `resultView`). */
+  protected readonly resultSeen = computed(() => resultView(this.view(), this.transfer()));
+  protected readonly resultPaths = computed(() => this.paths(this.result(), this.resultSeen()));
+  protected readonly resultLabel = computed(() => {
+    const { from, to } = this.resultSeen();
+    return from <= 0 && to >= 1 ? 'Histogram of the result' : `Histogram of the result, from ${levelSaid(from)} to ${levelSaid(to)}`;
+  });
   protected readonly curveLine = computed(() => curve(this.transfer(), this.view(), SAMPLES));
   /** The track is the axis: black at 0, white at 1, and what is seen of that. */
   protected readonly gradient = computed(() => {

@@ -157,9 +157,22 @@ that made the picture. It gives one file, `writeup.json`: the text as `markdown`
 `facts` both were made from (frames, exposures and nights per filter, calibration frames, camera, the steps).
 The processing is a line for each branch of the graph (each channel, the channels combined, the parts of a
 star separation); a step is said by what it does with the settings it has (a step of a Siril tool whose
-settings give Siril nothing to run is not said at all), a composite of Pixel math alone by its name, and a
+settings give Siril nothing to run is not said at all, nor is one that only shows the picture another way up:
+a mirroring, a rotation by quarter turns), a composite of Pixel math by its name (of Pixel math alone, or with
+the steps that only make what its expressions read: a blur, the channels apart, a mask), and a
 Pixel math step by the name it was given, so a user's own expressions read as what they are for
-("remove noise stars (pixel math)"). A night is the date of its evening, from the site's longitude in the
+("remove noise stars (pixel math)"). A part of a star separation is one line whatever joins it on the way (a
+luminance combined with the starless colour image), and no two lines are called the same. Stars that the
+stretches of the starless image carry along on their Stars ports are still the stars' part: their line says
+"stretched with the starless image" once, and the blend that puts them back says "stars added back". Stars
+taken from a star removal without its starless image, with the steps only they are made by, are a line of
+their own wherever that is ("Stars (from Hα)"), and stars given to a stretch that nothing takes on are not
+said. The line is kept short so that channels that took the same steps read as one: stretches of the
+generalised hyperbolic stretch tool one after the other are said once, a gradient correction against a sky
+survey does not name the survey, and a channel extraction that only Pixel math reads is part of the Pixel
+math. A
+gradient correction against another image says which channel's ("against the L image"), and frames weighed
+by a subframe selection's weights are said so once, by the stack. A night is the date of its evening, from the site's longitude in the
 headers, not the UTC date. The step's settings are the lines no header carries: a title (else the workflow's
 title, else the frames' OBJECT; a catalogue number there is added to a title that does not say it), telescope,
 mount, closing notes. The last three are the same for most images, so the Settings page has a default for each

@@ -333,7 +333,8 @@ enlarged to the dark end by itself when it first arrives, as a linear image need
 make drawn over it, the histogram of the result above it (worked out level by level where each channel is
 stretched on its own, again for every movement of a slider, so where a level goes is worked out once for all
 the channels, `transformedHistograms`; the luminance and saturation colour models mix a pixel's channels, and
-say so; channels the Channels setting leaves out are drawn faintly), and under it the axis with a marker for
+say so; channels the Channels setting leaves out are drawn faintly; enlarged with the arriving one, as the
+histogram step's is: `resultView`), and under it the axis with a marker for
 the symmetry point and the ends of the two linear parts (`-LP=`, `-HP=`), or the black point of linstretch,
 dragged or moved with the keys like the histogram control's. A click on the histogram puts the symmetry point
 there; **Pick** makes the next click on the picture beside the step do it, at the level the stretch is read at
@@ -389,7 +390,10 @@ makes them finer) or set by number; above it the histogram of the result, worked
 level by level (channels that go through the same transformation together: `transformedHistograms`), exact and
 with no pixel looked at; and how many pixels the two clipping points clip. The axis is enlarged up to 4096
 times, about the marker used last, and **Dark end** goes straight to the zoom that holds a linear image, whose
-whole histogram is otherwise one column at the left edge; heights are in proportion or by logarithm.
+whole histogram is otherwise one column at the left edge; heights are in proportion or by logarithm. The
+result's histogram is enlarged with it (`resultView` in `plot.ts`): it shows the levels seen of the arriving
+one and where the curve puts them, in one stretch of its axis, so that a channel stretched alone can be laid
+beside those left as they are; the picture's label says from where to where.
 **Auto stretch** fills in the black point and midtones balance Siril's `autostretch -linked` works out for
 the channels chosen (`autoStretch` of `shared/src/picture/stretch.ts` from the statistics kept with the
 picture, with autostretch's two arguments beside the button). A warning says when only some channels of a

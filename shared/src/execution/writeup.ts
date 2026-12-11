@@ -17,20 +17,31 @@
 // calibration, …"), and last the image of all of them ("Combined: Hα added to the red channel (pixel math),
 // LRGB combination, …"). A combined image split into a starless one and its stars, both worked on, has a line
 // for each ("Starless: …", "Stars: …") and one for what follows putting them back together ("Starless + stars:
-// stars added back (screen blend), …").
+// stars added back (screen blend), …"). A part is one line, whatever channels join it on the way (a luminance
+// combined with the starless colour image). Stars that the stretches of the starless image carry along on
+// their Stars ports stay the stars' part: their line says "stretched with the starless image" once. Stars
+// taken from a star removal without its starless image are a part too, with the steps only they are made by
+// (a sharpened copy of one channel, stretches of their own), wherever that is ("Stars (from Hα): …"); put back
+// onto an image that was never "Starless", what follows is "Combined + stars". Stars given to a stretch that
+// nothing takes on are not carried at all, and their star removal is a removal.
 //
 // A step is known by its tool (`step.tool.id`), a Siril command's and the app's own alike, and said in a few
 // words that are true of what it does with the settings it has and the files that reach it: which masters a
 // calibration was given, what a subframe selection drops frames by, how a stack rejects (left to choose, by how
 // many frames it gets) and what it weighs by (the weights of the subframe selection before it, if that wrote
-// them), which model a background extraction fits, what a stretch stretches. A step with a mask says what the
+// them), which model a background extraction fits, what a stretch stretches. Steps of the generalised
+// hyperbolic stretch tool one after the other are one stretch in passes, and said once (`stretchesPhrase`); a
+// gradient correction against a sky survey does not say which survey, which differs by the filter: so channels
+// that took the same steps are one line. Channels taken apart only for a Pixel math step's expressions are part
+// of that step. A step with a mask says what the
 // mask is ("curves (red, blue) under a lightness mask"). A step of a Siril command whose settings give Siril
 // nothing to run (a rotation by no angle, a stretch of factor 0: sirilscript.ts) changes nothing and is not
-// said, and neither is a Curves step whose curve is the straight line. A tool that has no words of its own here is said by
+// said, and neither is a Curves step whose curve is the straight line, nor a step that only shows the picture
+// another way up (a mirroring, a rotation by quarter turns). A tool that has no words of its own here is said by
 // its name.
 //
-// A composite made of Pixel math alone (a user's own, "Remove noise stars") is said once for each image that
-// leaves it, by its name, in the line of the channel that image was made from; a Pixel math step of its own
+// A composite made of Pixel math alone (a user's own, "Remove noise stars"), or of Pixel math and the steps that
+// only make what its expressions read (`EXPRESSION_HELPERS`), is said once for each image that leaves it, by its name, in the line of the channel that image was made from; a Pixel math step of its own
 // that the workflow gave a name is said by that name.
 //
 // Left out of the processing, because they are bookkeeping and not processing: where the frames come from and
@@ -46,7 +57,6 @@ import {
   BACKGROUND_MASK,
   BACKGROUND_MODEL,
   SURVEY_GRADIENT,
-  surveyOf,
   BLEND,
   BLURX,
   CALIBRATE,
@@ -268,6 +278,12 @@ const filterRank = (filter: string): number => {
 };
 const byFilter = (a: string, b: string): number => filterRank(a) - filterRank(b) || a.localeCompare(b);
 
+/**
+ * What a composite of Pixel math may hold besides Pixel math and still be said by its name: the steps that only
+ * make what its expressions read (a blurred copy, the channels apart, a mask).
+ */
+const EXPRESSION_HELPERS = new Set<string>([SPLIT.id, GAUSS.id, FMEDIAN.id, NEG.id, LIGHTNESS_MASK.id, BACKGROUND_MASK.id]);
+
 /** Steps that are not processing: where frames come from, how they are chosen, and what only helps another step. */
 const BOOKKEEPING = new Set<string>([
   FILES.id,
@@ -297,6 +313,13 @@ const STARS_PORT = "out_stars";
 /** Whether the output is one the stars of a star removal leave on: StarNet's are added back, or screened (`out_stars_screen`). */
 const isStars = (port: string): boolean => port === STARS_PORT || port === "out_stars_screen";
 const takesStars = (taken: ReadonlySet<string>): boolean => [...taken].some(isStars);
+/**
+ * Where a stretch takes the stars that were separated from its image; they leave on `STARS_PORT`, given its
+ * curve (stretchstars.ts).
+ */
+const STARS_INPUT = "in_stars";
+/** What the stars' line says of the stretches that carried them. */
+const STRETCHED_ALONG = "stretched with the starless image";
 const starRemover = (step: FlatStep): { readonly starless: string; readonly by: string } | undefined =>
   Object.hasOwn(STAR_REMOVERS, step.tool.id) ? STAR_REMOVERS[step.tool.id] : undefined;
 
@@ -335,8 +358,6 @@ const SAID: Readonly<Record<string, string>> = {
   [SYNTHSTAR.id]: "synthetic stars",
   [UNCLIPSTARS.id]: "star unclipping",
   [CROP.id]: "crop",
-  [ROTATE.id]: "rotation",
-  [MIRROR.id]: "mirroring",
   [RESAMPLE.id]: "resampling",
   [BINXY.id]: "binning",
   [FIND_COSME.id]: "cosmetic correction (hot and cold pixels)",
@@ -495,17 +516,6 @@ interface Gradient {
   readonly ports: readonly string[];
 }
 
-/** The surveys a Survey gradient holds an image against, for prose (and for the credit they ask for). */
-const SURVEY_NAMES: Readonly<Record<string, string>> = {
-  dss2red: "DSS2 red",
-  dss2blue: "DSS2 blue",
-  dss2: "DSS2 red and blue",
-  iphas: "IPHAS Hα",
-  nsns_halpha: "the Northern Sky Narrowband Survey's Hα",
-  nsns_oiii: "the Northern Sky Narrowband Survey's OIII",
-  nsns_sii: "the Northern Sky Narrowband Survey's SII",
-};
-
 /** The model a background extraction fitted, for prose: Siril's "RBF" or "polynomial", the app's "spline" or "polynomial". */
 function extractionModel(step: FlatStep): string {
   const params: Readonly<Record<string, unknown>> = step.node.params;
@@ -529,7 +539,7 @@ interface Wiring {
   /** The mask on a step's Mask input. */
   maskOn(step: FlatStep): Mask;
   /**
-   * For a step inside a composite of Pixel math alone: the composite's name if the step's image leaves it (it is
+   * For a step inside a composite of Pixel math (alone, or with `EXPRESSION_HELPERS`): the composite's name if the step's image leaves it (it is
    * said as that), null if it only helps inside it (it is not said). Undefined for any other step.
    */
   expressionComposite(step: FlatStep): string | null | undefined;
@@ -542,8 +552,12 @@ interface Wiring {
    * stack, where Siril's stack reads a frame's weight; undefined if none did.
    */
   weightsOn(step: FlatStep): string | undefined;
+  /** Whether a stack that says what it weighs by takes the weights this Select subframes step wrote. */
+  weighs(step: FlatStep): boolean;
   /** Whether a step puts a starless image and its stars back together. */
   rejoins(step: FlatStep): boolean;
+  /** Whether all that is taken on from a step is read by Pixel math steps, as the images of their expressions. */
+  forExpressions(step: FlatStep): boolean;
 }
 
 /** " under an inverted lightness mask"; an inverted star mask is the stars protected. Nothing without a mask. */
@@ -657,8 +671,7 @@ function integrationPhrase(params: Readonly<Record<string, unknown>>, frames: nu
 }
 
 /** A step of the generalised hyperbolic stretch tool: which of its curves, found how, and what it is put through. */
-function stretchPhrase(params: Readonly<Record<string, unknown>>): string {
-  const settings = ghsSettingsOf(params);
+function stretchPhrase(settings: GhsSettings): string {
   const of = stretchedOf(settings);
   if (settings.stretch === "linstretch") {
     // no curve: black is moved, and the values above it spread out
@@ -666,6 +679,25 @@ function stretchPhrase(params: Readonly<Record<string, unknown>>): string {
   }
   const curve = (Object.hasOwn(STRETCH_CURVES, settings.stretch) ? STRETCH_CURVES[settings.stretch] : undefined) ?? "stretch";
   return `${stretchIsAutomatic(settings) ? "automatic " : settings.inverse ? "inverse " : ""}${curve}${of}`;
+}
+
+/**
+ * Steps of the generalised hyperbolic stretch tool one after the other (a black point, a stretch, a contrast
+ * pass) are one stretch done in passes, and said once: by the curve, where any of them has one (the modified
+ * arcsinh only where that is the curve of all that have one), and of what they stretch where that is the same
+ * for all. How each pass found its settings is not said.
+ */
+function stretchesPhrase(run: readonly GhsSettings[]): string {
+  const [first, ...more] = run;
+  if (first === undefined) return "stretch";
+  if (more.length === 0) return stretchPhrase(first);
+  const ofs = new Set(run.map(stretchedOf));
+  const of = ofs.size === 1 ? stretchedOf(first) : "";
+  const curves = new Set(run.filter((settings) => settings.stretch !== "linstretch").map((settings) => settings.stretch));
+  if (curves.size === 0) return `black point adjustment${of}`;
+  const [curve] = curves;
+  const name = curves.size === 1 && curve !== undefined && Object.hasOwn(STRETCH_CURVES, curve) ? STRETCH_CURVES[curve] : undefined;
+  return `${name ?? STRETCH_CURVES["ght"] ?? "stretch"}${of}`;
 }
 
 /**
@@ -686,6 +718,8 @@ function idle(step: FlatStep, wiring: Wiring): boolean {
 /** What a step did, in a few words; undefined for a step that is not processing, or that changes nothing. */
 function phraseOf(step: FlatStep, wiring: Wiring): string | undefined {
   if (BOOKKEEPING.has(step.tool.id) || idle(step, wiring)) return undefined;
+  // (inside a composite said by its name, only the step whose image leaves it is said)
+  if (wiring.expressionComposite(step) === null) return undefined;
   const params: Readonly<Record<string, unknown>> = step.node.params;
   const has = (port: string): boolean => wiring.has(step, port);
   /** The channels of what arrives on an input, as one name ("Hα", "RGB"); empty if it is of none that is known. */
@@ -703,23 +737,36 @@ function phraseOf(step: FlatStep, wiring: Wiring): string | undefined {
       const by = SUBFRAME_LIMITS.filter(([field]) => Number(params[field] ?? 0) > 0).map(([, name]) => name);
       if (String(params["approval"] ?? "").trim() !== "") by.push("approval expression");
       // (the frames it keeps given a weight each, in their headers, for a stack to weigh them by)
-      const what = params["weighting"] === "keyword" ? "subframe selection and weighting" : "subframe selection";
+      // (said by the stack that weighs by them, where one does: "weighted by PSF signal")
+      const what = params["weighting"] === "keyword" && !wiring.weighs(step) ? "subframe selection and weighting" : "subframe selection";
       return by.length > 0 ? `${what} (${by.join(", ")})` : what;
     }
     case AUTO_CROP.id:
       // (cropped to what the other channels cover too: the common area)
       return has("in_others") ? "crop to the area all channels cover" : "crop of the uncovered borders";
     case GHT.id:
-      return stretchPhrase(params);
+      return stretchPhrase(ghsSettingsOf(params));
     case SUBSKY.id:
     case BACKGROUND_MODEL.id:
       return `background extraction (${extractionModel(step)} model)`;
     case SURVEY_GRADIENT.id:
       // (an image of the same field on Reference stands for the survey)
-      if (has("in_reference")) return "gradient correction against another image of the field";
-      return `gradient correction against a sky survey (${SURVEY_NAMES[surveyOf(params)] ?? "a survey"})`;
+      if (has("in_reference")) {
+        const reference = channelsOn("in_reference");
+        return `gradient correction against ${reference ? `the ${reference} image` : "another image of the field"}`;
+      }
+      // (which survey is not said: it differs by the filter, and the channels' lines are one where they say the same)
+      return "gradient correction against a sky survey";
     case NEUTRALIZE.id:
       return "background neutralization";
+    case MIRROR.id:
+      // (which way up the picture is shown is not processing)
+      return undefined;
+    case ROTATE.id: {
+      // a quarter turn or a half turn only shows the picture another way up, as a mirroring does
+      const quarters = Number(params["angle"] ?? 0) / (Math.PI / 2);
+      return Math.abs(quarters - Math.round(quarters)) < 1e-4 ? undefined : "rotation";
+    }
     case SATU.id:
       return Number(params["amount"] ?? 0) < 0 ? "desaturation" : "saturation boost";
     case CURVES.id: {
@@ -754,6 +801,8 @@ function phraseOf(step: FlatStep, wiring: Wiring): string | undefined {
       return map.length > 0 ? `channel combination (${map.join(", ")})` : "channel combination";
     }
     case SPLIT.id: {
+      // (channels taken apart only for the expressions of a Pixel math step are part of that step)
+      if (wiring.forExpressions(step)) return undefined;
       const space = params["space"] === "hsl" ? "HSL" : params["space"] === "hsv" ? "HSV" : params["space"] === "lab" ? "CIE L*a*b*" : "";
       return `channel extraction${space ? ` (${space})` : ""}`;
     }
@@ -910,8 +959,11 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
     if (step.path.length < 2) continue;
     byComposite.set(parentOf(step), [...(byComposite.get(parentOf(step)) ?? []), step]);
   }
+  const isExpression = (step: FlatStep): boolean => step.tool.id === PM.id;
   const expressionOnly = new Set(
-    [...byComposite].filter(([, inner]) => inner.every((step) => step.tool.id === PM.id)).map(([parent]) => parent),
+    [...byComposite]
+      .filter(([, inner]) => inner.some(isExpression) && inner.every((step) => isExpression(step) || EXPRESSION_HELPERS.has(step.tool.id)))
+      .map(([parent]) => parent),
   );
   const inExpressions = (step: FlatStep): boolean => step.path.length > 1 && expressionOnly.has(parentOf(step));
   const leaving = new Set(input.targets.map((target) => target.step));
@@ -923,9 +975,12 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
       }
     }
   }
+  // (what leaves such a composite is what an expression made: one that a helper's image leaves is taken apart)
+  for (const [parent, inner] of byComposite)
+    if (inner.some((step) => leaving.has(step.id) && !isExpression(step))) expressionOnly.delete(parent);
   const identityOnly = (step: FlatStep): boolean => {
     const params: Readonly<Record<string, unknown>> = step.node.params;
-    return inExpressions(step) && params["singleExpression"] !== false;
+    return inExpressions(step) && isExpression(step) && params["singleExpression"] !== false;
   };
   // (a step's name is the composites' names, then its own: " › " between them)
   const expressionComposite = (step: FlatStep): string | null | undefined =>
@@ -948,7 +1003,44 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
     if (step) for (const source of madeFrom(step)) follow(source.step);
   };
   for (const target of input.targets) follow(target.step);
-  const main = order.filter((step) => own.has(step.id));
+
+  // --- the outputs of each step that the image is made from, and what the step makes those of. A stretch that
+  // carries stars along (stretchstars.ts) makes its image of the image and its Stars output of the stars: stars
+  // nothing takes on are not carried, and where only the stars are taken on, the image is how their curve was
+  // found, not what they are made of. So it is worked out from what is described back to the frames.
+  const read = new Map<string, Set<string>>();
+  const reads = (source: FlatSource): void => {
+    read.set(source.step, (read.get(source.step) ?? new Set()).add(source.port));
+  };
+  input.targets.forEach(reads);
+  const taking = new Map<string, readonly FlatSource[]>();
+  const readers = new Map<string, FlatStep[]>(); // by step: the steps that make something of what it gave
+  // (the stars of a star removal, taken on without its starless image, and the steps that only they are made by,
+  // up to where the frames are stacked or channels combined: the stars' own steps, on whatever channel)
+  const starsOwn = new Set<string>();
+  const others = new Set<string>(input.targets.map((target) => target.step)); // steps that something else is made from too
+  for (const step of order.filter((candidate) => own.has(candidate.id)).reverse()) {
+    const ports = read.get(step.id);
+    if (!ports) continue;
+    const all = madeFrom(step);
+    const stars = sourcesOn(step, STARS_INPUT);
+    const used =
+      stars.length === 0
+        ? all
+        : !ports.has(STARS_PORT)
+          ? all.filter((source) => !stars.includes(source))
+          : ports.size === 1
+            ? [...stars]
+            : all;
+    taking.set(step.id, used);
+    used.forEach(reads);
+    for (const source of used) readers.set(source.step, [...(readers.get(source.step) ?? []), step]);
+    const extracted = starRemover(step) !== undefined && [...ports].every(isStars);
+    const onlyForStars = !others.has(step.id) && step.tool.id !== STACK.id && !isCombiner(step);
+    if (extracted || onlyForStars) starsOwn.add(step.id);
+    else for (const source of used) others.add(source.step);
+  }
+  const main = order.filter((step) => own.has(step.id) && read.has(step.id));
 
   // --- which inputs for one file receive one (of the helpers too: what the mask on a step is chosen from)
   const arriving = new Set<string>();
@@ -1073,12 +1165,6 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
     if (isCombiner(step) || Object.values(step.inputs).some((sources) => sources.some((source) => combinedSteps.has(source.step))))
       combinedSteps.add(step.id);
   }
-  const read = new Map<string, Set<string>>(); // by step: the outputs of it that the image is made from
-  const reads = (source: FlatSource): void => {
-    read.set(source.step, (read.get(source.step) ?? new Set()).add(source.port));
-  };
-  input.targets.forEach(reads);
-  for (const step of main) madeFrom(step).forEach(reads);
   const separates = (step: FlatStep): boolean => {
     const starless = starRemover(step)?.starless;
     const ports = read.get(step.id);
@@ -1087,29 +1173,51 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
   type Part = "Starless" | "Stars" | undefined;
   /** Where a combined step is: in which part of a separation, and after how many of them were put back together. */
   const placed = new Map<string, { part: Part; segment: number; rejoins: boolean }>();
+  /**
+   * The part what leaves an output is of. The Stars output of a stretch is the stars that arrived on its Stars
+   * input, so of their part, whatever the image it stretches is.
+   */
+  const partOf = (source: FlatSource, depth: number): Part => {
+    const from = steps.get(source.step);
+    // (the stars of a star removal are the stars, whether or not its starless image is worked on too)
+    if (from && starRemover(from) && isStars(source.port)) return "Stars";
+    if (from && separates(from)) return source.port === starRemover(from)?.starless ? "Starless" : undefined;
+    const [stars] = from && source.port === STARS_PORT ? sourcesOn(from, STARS_INPUT) : [];
+    if (stars) return depth < 32 ? partOf(stars, depth + 1) : undefined;
+    return placed.get(source.step)?.part;
+  };
   for (const step of main) {
-    if (!combinedSteps.has(step.id)) continue;
-    const parts = new Set<Part>();
-    let segment = 0;
-    for (const source of madeFrom(step)) {
-      const from = steps.get(source.step);
-      const before = placed.get(source.step);
-      segment = Math.max(segment, before?.segment ?? 0);
-      if (from && separates(from))
-        parts.add(isStars(source.port) ? "Stars" : source.port === starRemover(from)?.starless ? "Starless" : undefined);
-      else parts.add(before?.part);
+    const used = taking.get(step.id) ?? [];
+    // (the stars a stretch carries along are not what its image is made of: they stay stars, `partOf`; a
+    // stretch nothing but the stars is taken on from is made of them)
+    const carried = new Set(sourcesOn(step, STARS_INPUT));
+    const image = used.filter((source) => !carried.has(source));
+    const sources = image.length > 0 ? image : used;
+    const parts = new Set<Part>(sources.map((source) => partOf(source, 0)));
+    const stars = starsOwn.has(step.id) || (parts.size === 1 && parts.has("Stars"));
+    // before any combination only the stars are a part: a channel's starless image is the channel still
+    if (stars || !combinedSteps.has(step.id)) {
+      if (stars)
+        placed.set(step.id, {
+          part: "Stars",
+          segment: Math.max(0, ...sources.map((source) => placed.get(source.step)?.segment ?? 0)),
+          rejoins: false,
+        });
+      continue;
     }
+    const segment = Math.max(0, ...sources.map((source) => placed.get(source.step)?.segment ?? 0));
+    // the stars put back onto what they were taken out of, or onto an image that never had its own
+    const rejoins = parts.has("Stars") && parts.size > 1;
     parts.delete(undefined);
-    const rejoins = parts.size > 1;
     placed.set(step.id, { part: rejoins ? undefined : [...parts][0], segment: segment + (rejoins ? 1 : 0), rejoins });
   }
 
   // the weights in the headers of the frames that reach a stack: those of the last subframe selection before
   // it that wrote any where Siril reads them (a stack on the way gives one image, whose header counts the frames
   // it is made of)
-  const weightsOn = (stack: FlatStep): string | undefined => {
+  const weighing = (stack: FlatStep): FlatStep | undefined => {
     const looked = new Set<string>();
-    const before = (id: string): string | undefined => {
+    const before = (id: string): FlatStep | undefined => {
       const step = looked.has(id) ? undefined : steps.get(id);
       looked.add(id);
       if (!step || step.tool.id === STACK.id) return undefined;
@@ -1121,7 +1229,7 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
           .trim()
           .toUpperCase() === HEADER_WEIGHT
       )
-        return String(params["weightExpression"] ?? "").trim();
+        return step;
       for (const source of madeFrom(step)) {
         const found = before(source.step);
         if (found !== undefined) return found;
@@ -1134,6 +1242,18 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
     }
     return undefined;
   };
+  const weightsOn = (stack: FlatStep): string | undefined => {
+    const params: Readonly<Record<string, unknown>> | undefined = weighing(stack)?.node.params;
+    return params && String(params["weightExpression"] ?? "").trim();
+  };
+  // the selections whose weights a stack says it weighs by (`integrationPhrase`: an average with rejection, by the header's number)
+  const weighed = new Set<string>();
+  for (const step of main) {
+    const params: Readonly<Record<string, unknown>> = step.node.params;
+    if (step.tool.id !== STACK.id || String(params["method"] ?? "rej") !== "rej" || params["weighting"] !== "nbstack") continue;
+    const selection = weighing(step);
+    if (selection) weighed.add(selection.id);
+  }
 
   // --- the frames that reach each stack of the image's own
   const reaching = new Map<string, Keywords[]>();
@@ -1149,7 +1269,12 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
     taken: (step) => read.get(step.id) ?? nothingTaken,
     framesOn: (step) => reaching.get(step.id)?.length ?? 0,
     weightsOn,
+    weighs: (step) => weighed.has(step.id),
     rejoins: (step) => placed.get(step.id)?.rejoins === true,
+    forExpressions: (step) => {
+      const by = readers.get(step.id) ?? [];
+      return by.length > 0 && by.every((reader) => reader.tool.id === PM.id);
+    },
   };
 
   // --- what was actually kept: the frames that reach each channel's stack (subframe selection and registration
@@ -1238,23 +1363,48 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
   // after one the line of the channels combined ("RGB", then "RGB + Hα", then all of them), its parts apart
   const perChannel = new Map<string, string[]>();
   const branches = new Map<string, { channel: string[]; phrases: string[]; part: Part; segment: number }>();
+  // (a part of a separation, and what follows putting the parts back together, is one line whatever channels
+  // join it on the way: two lines are never called the same)
+  const branchOf = (filters: string[], part: Part, segment: number): { phrases: string[] } => {
+    const key = part !== undefined || segment > 0 ? `\n${segment}\n${part ?? ""}` : [...filters, segment, ""].join("\n");
+    const branch = branches.get(key) ?? { channel: filters, phrases: [], part, segment };
+    branches.set(key, branch);
+    return branch;
+  };
+  /** By line: the stretches its last phrase says, while that is a run of them. */
+  const stretchRuns = new Map<string[], GhsSettings[]>();
   for (const step of main) {
     const phrases = phrasesOf(step, wiring);
     if (phrases.length === 0) continue;
     const filters = channelOf(step.id).sort(byFilter);
     const [filter, ...more] = filters;
+    const at = placed.get(step.id);
     let list: string[];
-    if (filter !== undefined && more.length === 0 && !combinedSteps.has(step.id)) {
+    if (filter !== undefined && more.length === 0 && !combinedSteps.has(step.id) && at?.part === undefined) {
       list = perChannel.get(filter) ?? [];
       perChannel.set(filter, list);
     } else {
-      const { part, segment } = placed.get(step.id) ?? { part: undefined, segment: 0 };
-      const key = [...filters, segment, part ?? ""].join("\n");
-      const branch = branches.get(key) ?? { channel: filters, phrases: [], part, segment };
-      branches.set(key, branch);
-      list = branch.phrases;
+      const { part, segment } = at ?? { part: undefined, segment: 0 };
+      list = branchOf(filters, part, segment).phrases;
     }
-    for (const phrase of phrases) if (list.at(-1) !== phrase) list.push(phrase);
+    // stretches one after the other are said once (`stretchesPhrase`); one under a mask is said by itself
+    const stretch = step.tool.id === GHT.id && !wiring.has(step, MASK_PORT) ? ghsSettingsOf(step.node.params) : undefined;
+    const run = stretch ? stretchRuns.get(list) : undefined;
+    if (stretch && run) {
+      run.push(stretch);
+      list[list.length - 1] = stretchesPhrase(run);
+    } else {
+      for (const phrase of phrases) if (list.at(-1) !== phrase) list.push(phrase);
+      if (stretch) stretchRuns.set(list, [stretch]);
+      else stretchRuns.delete(list);
+    }
+    // the stars it carries along, where they are a part of their own: said once in their line, however many
+    // stretches pass them on (a stretch of the stars' own line is said there by itself)
+    const [stars] = at?.part !== "Stars" && wiring.taken(step).has(STARS_PORT) ? sourcesOn(step, STARS_INPUT) : [];
+    if (stars && partOf(stars, 0) === "Stars") {
+      const carried = branchOf(filters, "Stars", placed.get(stars.step)?.segment ?? 0).phrases;
+      if (carried.at(-1) !== STRETCHED_ALONG) carried.push(STRETCHED_ALONG);
+    }
   }
   // what every channel took: the longest chain is the spine, the others are merged into it in order, and the
   // steps they all take before the first that not all of them do are said once
@@ -1310,7 +1460,19 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
       branch.part !== undefined ||
       branch.segment > 0 ||
       (branch.channel.length >= imageChannels.size && branch.channel.every((filter) => imageChannels.has(filter)));
-    const label = branch.part ?? (branch.segment > 0 ? "Starless + stars" : groups.length > 0 ? "Combined" : undefined);
+    // (stars taken from some of the channels say which; put back onto an image that was never "Starless", they join the combined one)
+    const some = branch.channel.length > 0 && branch.channel.length < imageChannels.size;
+    const label =
+      branch.part === "Stars" && some
+        ? `Stars (from ${laneName(branch.channel)})`
+        : (branch.part ??
+          (branch.segment > 0
+            ? joined.some((other) => other.part === "Starless")
+              ? "Starless + stars"
+              : "Combined + stars"
+            : groups.length > 0
+              ? "Combined"
+              : undefined));
     groups.push(whole ? { channel: [], phrases, label } : { channel: branch.channel, phrases, label: laneName(branch.channel) });
   }
 
@@ -1356,7 +1518,7 @@ async function describe(input: WriteupInput): Promise<{ markdown: string; facts:
     camera,
     first?.gain !== undefined ? `gain ${rounded(first.gain)}` : "",
     first?.offset !== undefined ? `offset ${rounded(first.offset)}` : "",
-    first?.temp !== undefined ? `sensor at ${rounded(first.temp)} °C` : "",
+    first?.temp !== undefined ? `sensor at ${rounded(first.temp).replace("-", "−")} °C` : "",
     first?.binning && Number(first.binning) !== 1 ? `bin ${first.binning}` : "",
   ]
     .filter(Boolean)
