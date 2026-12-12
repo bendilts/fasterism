@@ -955,6 +955,8 @@ test("what a step of each of the app's own tools is said as", async () => {
     ["reducestars", { factor: 0.5, saturation: 0.5 }, "star reduction (StarNet, stars desaturated)"],
     ["reducestars", { factor: 1, saturation: 0 }, "white stars (StarNet)"],
     ["reducestars", { factor: 1, saturation: 1 }, "star separation and recombination (StarNet)"],
+    // (by the tool the step is set to separate with)
+    ["reducestars", { factor: 0.5, saturation: 1, separator: "starxterminator" }, "star reduction (StarXTerminator)"],
   ];
   for (const [name, params, phrase] of cases) {
     assert.deepEqual(await said(`tool_app_${name}`, params), [phrase], `${name} ${JSON.stringify(params)}`);
@@ -964,6 +966,11 @@ test("what a step of each of the app's own tools is said as", async () => {
   assert.deepEqual(await said("tool_app_reducestars", { factor: 0.5, saturation: 0 }, ["in_image"], "out_stars"), [
     "star extraction (StarNet, white stars)",
   ]);
+  // or its stars made smaller, apart from the image (a factor of 1 makes none smaller)
+  assert.deepEqual(await said("tool_app_reducestars", { factor: 0.5, saturation: 0 }, ["in_image"], "out_stars_reduced"), [
+    "star extraction (StarNet, stars reduced, white stars)",
+  ]);
+  assert.deepEqual(await said("tool_app_reducestars", { factor: 1 }, ["in_image"], "out_stars_reduced"), ["star extraction (StarNet)"]);
   assert.deepEqual(await said("tool_app_starxterminator", {}, ["in_image"], "out_stars"), ["star extraction (StarXTerminator)"]);
   // a blend of images of one channel has no sides to name
   assert.deepEqual(await said("tool_app_blend", {}, ["in_a", "in_b"]), ["weighted blend"]);

@@ -41,6 +41,7 @@ test("the stars of a star remover are sky as the image is; a stack's rejection m
     [
       ["out_starless", "image", "always"],
       ["out_stars", "image", "always"],
+      ["out_stars_reduced", "image", "always"],
     ],
   );
   assert.equal(isMaskOrMap("tool_app_stack", "out_rejection_low"), true);
@@ -73,7 +74,7 @@ test("an extra is made on every run, or only while a line leaves its port", () =
   assert.deepEqual(ports(extrasMade("tool_app_stack", [])), []);
   assert.deepEqual(ports(extrasMade("tool_app_starxterminator", [])), []);
   assert.deepEqual(ports(extrasMade("tool_siril_starnet", [])), []);
-  assert.deepEqual(ports(extrasMade("tool_app_reducestars", [])), ["out_starless", "out_stars"]);
+  assert.deepEqual(ports(extrasMade("tool_app_reducestars", [])), ["out_starless", "out_stars", "out_stars_reduced"]);
   // a line from the result makes nothing more
   assert.deepEqual(ports(extrasMade("tool_app_stack", ["out_image"])), []);
   assert.deepEqual(ports(extrasMade("tool_app_starxterminator", ["out_image"])), []);
@@ -86,7 +87,11 @@ test("an extra is made on every run, or only while a line leaves its port", () =
   assert.deepEqual(ports(extrasMade("tool_app_starxterminator", ["out_stars"])), ["out_stars"]);
   assert.deepEqual(ports(extrasMade("tool_siril_starnet", ["out_stars_screen"])), ["out_stars_screen"]);
   // what is made always is made once, read or not
-  assert.deepEqual(ports(extrasMade("tool_app_reducestars", ["out_stars", "out_image"])), ["out_starless", "out_stars"]);
+  assert.deepEqual(ports(extrasMade("tool_app_reducestars", ["out_stars", "out_image"])), [
+    "out_starless",
+    "out_stars",
+    "out_stars_reduced",
+  ]);
   // a port the tool has not got is nothing
   assert.deepEqual(ports(extrasMade("tool_app_stack", ["out_model"])), []);
 });

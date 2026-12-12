@@ -46,7 +46,7 @@ function extrasAsked(job: WorkerJob): string[] {
   if (job.op === "rcastro") return isArguments(options) && options.arguments.includes("--stars") ? ["out_stars"] : [];
   // (a step that is Siril commands gives every file its commands leave beside the result)
   if (job.op === "siril") return isScript(options) ? options.script.extras.map((extra) => extra.port) : [];
-  if (job.op === "reducestars") return ["out_starless", "out_stars"];
+  if (job.op === "reducestars") return ["out_starless", "out_stars", "out_stars_reduced"];
   return [];
 }
 
@@ -246,7 +246,12 @@ test("a line from an output that is made for a line makes the step another step:
 
 test("what a step makes on every run is there whoever reads it: a line from it leaves the step what it was, and cached", async (t) => {
   for (const [what, remover, op, ports] of [
-    ["the starless image and the stars of Reduce stars", "tool_app_reducestars", "reducestars", ["out_image", "out_starless", "out_stars"]],
+    [
+      "the starless image and the stars of Reduce stars",
+      "tool_app_reducestars",
+      "reducestars",
+      ["out_image", "out_starless", "out_stars", "out_stars_reduced"],
+    ],
   ] as const) {
     const edits = removing(remover);
     const plain = build(edits);

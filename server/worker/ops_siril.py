@@ -59,6 +59,12 @@ def siril(context):
         converted = []
 
         def stage(path, name, own):
+            if fitsio.is_picture(path):
+                # (Siril keeps the 8 bits of a JPEG or PNG it loaded when it saves, whatever it was told to save
+                # in, and cuts what it worked out between 0 and 1 down to whole numbers: black. So it is given
+                # the picture as 32-bit floats)
+                fitsio.write_picture_as_fits(path, os.path.join(directory, name + ".fit"))
+                return
             if own and not staging.is_fits(path):
                 # (under a name of its own and read as FITS: loaded and saved as one first)
                 converted.append((staging.staged(path, directory, name + "_given"), name))

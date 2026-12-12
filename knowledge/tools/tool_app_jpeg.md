@@ -26,6 +26,9 @@ it is.
 - Feed it a finished, stretched image. A linear master comes out black.
 - JPEG is lossy and 8-bit: it is the end of a chain, not a step in one. For further editing elsewhere use TIFF
   (`tool_app_tiff`).
+- A line from its `out_image` into a step that works on the image (a resample, a crop, anything but the
+  Write-up) is a warning on the line and the step, and `show` lists it as `WARNING`: move that step before the
+  JPEG, on the image the JPEG was made from.
 - Nothing is written to a folder of the user's choosing: the file is kept with the workflow's other results,
   and the step's Download button saves a copy, named `name` or else after the workflow.
 

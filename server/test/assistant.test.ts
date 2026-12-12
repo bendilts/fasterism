@@ -613,7 +613,10 @@ test("a tool with many settings is described as its step shows it: what matters 
   );
   const reduced = findTool("tool_app_reducestars");
   assert.ok(reduced);
-  assert.match(describeTool(reduced), /\nextra outputs \(out_starless made on every run; out_stars made on every run\)\n/);
+  assert.match(
+    describeTool(reduced),
+    /\nextra outputs \(out_starless made on every run; out_stars made on every run; out_stars_reduced made on every run\)\n/,
+  );
   // every tool there is can be described, and is in the list under its id
   const list = toolList("");
   for (const tool of allTools()) {

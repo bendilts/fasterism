@@ -47,6 +47,7 @@ import {
   MEASURE_PSF,
   NEUTRALIZE,
   REDUCE_STARS,
+  reducesWithStarX,
   REGISTER,
   SELECT_SUBFRAMES,
   STACK,
@@ -79,6 +80,8 @@ export interface FollowingSetting {
   readonly port: string;
   readonly values: Readonly<Partial<Record<Known, unknown>>>;
   readonly why: Readonly<Partial<Record<Known, string>>>;
+  /** Given, the settings of a step the rule holds for; it holds for every step without. */
+  readonly applies?: (params: Readonly<Record<string, unknown>>) => boolean;
 }
 
 /** What is known of one tool. */
@@ -152,6 +155,8 @@ const RULES: Readonly<Record<string, Rule>> = {
           linear: "the stars are looked for in it as if it were stretched, and StarNet finds few of them in a linear image",
           stretched: "StarNet would stretch it once more before looking for the stars",
         },
+        // (StarXTerminator takes an image of either kind as it is, and the setting is not shown)
+        applies: (params) => !reducesWithStarX(params),
       },
     ],
   },
@@ -467,6 +472,7 @@ export function settingNotes(
   const notes: SettingNote[] = [];
   for (const step of steps.values()) {
     for (const rule of ruleOf(step).follows ?? []) {
+      if (rule.applies && !rule.applies(step.node.params)) continue;
       const sources = step.inputs[rule.port] ?? [];
       const arriving = together(sources.map((source) => linearityOn(steps, kinds, source)));
       if (sources.length === 0 || arriving === "unknown" || !Object.hasOwn(rule.values, arriving)) continue;

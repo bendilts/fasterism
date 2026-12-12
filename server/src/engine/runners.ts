@@ -40,6 +40,7 @@ import {
   NOISEX,
   PICK,
   REDUCE_STARS,
+  reducesWithStarX,
   REGISTER,
   MEASURE_PSF,
   SELECT,
@@ -50,7 +51,7 @@ import {
 } from "@fasterism/shared/tool/custom";
 import type { SirilTool } from "@fasterism/shared/tool/definition";
 import { pickByName } from "@fasterism/shared/tool/pick";
-import { RC_ASTRO_PRODUCTS, rcAstroArguments } from "@fasterism/shared/tool/rcastro";
+import { RC_ASTRO_PRODUCTS, rcAstroArguments, starXSeparationArguments } from "@fasterism/shared/tool/rcastro";
 import { curvesScript } from "@fasterism/shared/tool/curvesscript";
 import { needsStatistics, sirilScript, starnetScript, type ScriptContext, type SirilScript } from "@fasterism/shared/tool/sirilscript";
 import { STARS_IN } from "@fasterism/shared/tool/stretchstars";
@@ -472,19 +473,22 @@ const custom = new Map<string, Runner>([
   [COLORIZE.id, inWorker("colorize")],
   [FLATTEN.id, inWorker("flatten")],
   [BLEND.id, inWorker("blend")],
-  // (StarNet, as the star removal runs it: StarNet.py, at the star removal's own stride and with no stars image)
+  // (StarNet, as the star removal runs it: StarNet.py, at the star removal's own stride and with no stars image;
+  // or StarXTerminator, where the step is set to it, for its starless image alone)
   [
     REDUCE_STARS.id,
     inWorker("reducestars", (context) => ({
-      options: {
-        starnet: starnetScript({
-          linear: context.params["linear"] === true,
-          stride: STARNET_STRIDE,
-          upsample: false,
-          protectHighlights: true,
-          stars: [],
-        }),
-      },
+      options: reducesWithStarX(context.params)
+        ? { starx: { arguments: starXSeparationArguments() } }
+        : {
+            starnet: starnetScript({
+              linear: context.params["linear"] === true,
+              stride: STARNET_STRIDE,
+              upsample: false,
+              protectHighlights: true,
+              stars: [],
+            }),
+          },
     })),
   ],
   [MEASURE_PSF.id, inWorker("measurepsf")],

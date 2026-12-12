@@ -25,7 +25,9 @@ export const TOOL_REVISIONS: Readonly<Record<string, number>> = {
   // 1: StarNet through StarNet.py, the script StarNet's authors keep for Siril, not Siril's own `starnet`
   tool_siril_starnet: 1,
   // 1: StarNet through StarNet.py, at a stride of 512
-  tool_app_reducestars: 1,
+  // 2: the narrowed stars come out too, on a port of their own (Reduced stars); StarXTerminator may separate
+  // them
+  tool_app_reducestars: 2,
   // 1: a neutral type's amount below 1 blends Siril's result with the image that arrived (it was applied in full)
   tool_siril_rmgreen: 1,
   // 1: the eccentricity limit never drops more than half the set (below the set's median it is the median)

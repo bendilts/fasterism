@@ -488,6 +488,12 @@ test("a setting's note says what arrives, what the setting says and what to do",
     "A stretched image arrives on “Image”, and Linear image (stretched for StarNet, and back after) is on: " +
       "StarNet would stretch it once more before looking for the stars. Turn it off.",
   );
+  // (Reduce stars says it to StarNet only: set to StarXTerminator, nothing is asked of its Linear input)
+  assert.equal(settingNotes(flatten(fed("tool_app_reducestars", "in_image", "linear", { linear: false }))).length, 1);
+  assert.deepEqual(
+    settingNotes(flatten(fed("tool_app_reducestars", "in_image", "linear", { linear: false, separator: "starxterminator" }))),
+    [],
+  );
   const [other] = settingNotes(flatten(fed(STARX.id, "in_image", "linear", { unscreen: true })));
   assert.equal(
     other?.message,

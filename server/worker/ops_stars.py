@@ -12,6 +12,7 @@ import os
 import numpy as np
 
 import fitsio
+import ops_external
 import pyscripts
 import sirilcli
 import staging
@@ -312,16 +313,22 @@ def measurepsf(context):
 
 # ---- Reduce stars ----
 #
-# StarNet splits the image into a starless one and its stars; every star is then narrowed about its own peak (the
+# StarNet, or StarXTerminator where the step says so, splits the image into a starless one and its stars; every star is then narrowed about its own peak (the
 # brightest value within the star radius: a dilation of the star layer), which for a Gaussian profile multiplies
 # the width by the factor and leaves the peak as it was, so faint stars get smaller and do not vanish; and the
 # stars are screened back onto the starless image.
 
 
 def starless_of(context, path, header):
-    """The image at `path` without its stars: StarNet through StarNet.py, run by Siril on a copy in a directory of
-    its own, with the line the server made of the step's settings (options.starnet: sirilscript.ts, starnetScript;
-    the script stretches a linear image for StarNet and undoes the stretch)."""
+    """The image at `path` without its stars. By StarXTerminator where the step is set to it (options.starx: the
+    arguments the server made, ops_external.py). Else by StarNet through StarNet.py, run by Siril on a copy in a
+    directory of its own, with the line the server made of the step's settings (options.starnet: sirilscript.ts,
+    starnetScript; the script stretches a linear image for StarNet and undoes the stretch)."""
+    starx = context.options.get("starx")
+    if starx is not None:
+        # (its file says of the order of its rows what the image said: read the same way up)
+        starless, _ = fitsio.read(ops_external.starless_by_sxt(context, path, starx.get("arguments")))
+        return np.ascontiguousarray(starless)
     script = context.options.get("starnet")
     if not script or not script.get("lines"):
         raise JobError("the worker was given no StarNet line for this step")
@@ -403,8 +410,9 @@ def whitened(layer, saturation):
 @operation("reducestars")
 def reducestars(context):
     """Smaller stars, none removed: the image with its stars narrowed on out_image, the starless image on
-    out_starless and the stars as they came out of the split (not narrowed, with the same colour saturation) on
-    out_stars."""
+    out_starless, the stars as they came out of the split (not narrowed, with the same colour saturation) on
+    out_stars, and the narrowed stars, as they are screened onto the starless image to give the image, on
+    out_stars_reduced."""
     p = context.params
     factor = min(1.0, max(0.05, setting(p, "factor", 0.5)))
     radius = max(1, rounded(setting(p, "starRadius", 9)))
@@ -416,7 +424,7 @@ def reducestars(context):
     starless = starless_of(context, source, header)
     if starless.shape != image.shape:
         raise JobError(
-            f"StarNet gave an image of {starless.shape[2]} × {starless.shape[1]} pixels and {starless.shape[0]} channels "
+            f"{'StarXTerminator' if context.options.get('starx') is not None else 'StarNet'} gave an image of {starless.shape[2]} × {starless.shape[1]} pixels and {starless.shape[0]} channels "
             f"for one of {image.shape[2]} × {image.shape[1]} and {channels}"
         )
     # (the numbers as the step has always been run with them: four and three decimals)
@@ -433,11 +441,12 @@ def reducestars(context):
     for index in range(channels):
         rest = (1.0 - starless[index].astype(np.float64)) * (1.0 - layer[index].astype(np.float64))
         result[index] = stored(1.0 - rest)
-    del layer, narrow
+    del narrow
     for port, name, made in (
         ("out_image", f"{context.name}.fit", result),
         ("out_starless", f"{context.name}_starless.fit", starless),
         ("out_stars", f"{context.name}_stars.fit", whitened(stars, kept) if fade else stars),
+        ("out_stars_reduced", f"{context.name}_stars_reduced.fit", layer),
     ):
         target = context.out(name)
         fitsio.write(target, made, header)

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isStarnetStatus, type StarnetStatus } from '@fasterism/shared/api';
-import { STARNET_TOOLS } from '@fasterism/shared/tool/programs';
+import { runsStarNet } from '@fasterism/shared/tool/programs';
 import { apiGet } from '../api';
 import { StepStatuses } from '../execution/step-statuses';
 
@@ -57,7 +57,9 @@ export class StarnetBanner {
   private readonly statuses = inject(StepStatuses);
 
   /** The steps of the workflow, composites taken apart, that run StarNet. */
-  readonly starnetSteps = computed(() => [...this.statuses.forChecks().steps.values()].filter((step) => STARNET_TOOLS.has(step.tool.id)));
+  readonly starnetSteps = computed(() =>
+    [...this.statuses.forChecks().steps.values()].filter((step) => runsStarNet(step.tool.id, step.node.params)),
+  );
 
   /** What the server said of StarNet; undefined until it has been asked (only once a workflow needs it). */
   readonly status = signal<StarnetStatus | undefined>(undefined);

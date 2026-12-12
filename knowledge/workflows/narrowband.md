@@ -99,7 +99,8 @@ the medians only where sky dominates.
 Remove stars before stretching the nebula hard or remixing colours, on the combined image.
 
 - Star removal and StarXTerminator give the starless image and the stars; Reduce stars gives both too,
-  with the stars shrunk in its main output.
+  with the stars shrunk in its main output, and the shrunk stars alone on Reduced stars (`out_stars_reduced`):
+  those into the Stars port of the first stretch, where the stars are to come back smaller.
 - Recombination: Blend images "Screen" for two stretched layers, or "Weighted sum" with weights 1 and 1 and
   `normalize` off, which is exact for subtracted stars while neither image has been changed.
 - Reduce stars's `saturation` below 1 whitens the stars: the plain cure for a palette's star colours.

@@ -74,3 +74,11 @@ export function rcAstroArguments(toolId: string, params: Readonly<Record<string,
     return [...(stars ? ["--stars", ...(flag(params["unscreen"], false) ? ["--unscreen"] : [])] : []), ...common(params)];
   throw new Error(`${toolId} is not one of RC Astro's tools`);
 }
+
+/**
+ * The arguments of StarXTerminator where Reduce stars has it separate the stars: the starless image alone (the
+ * step works the stars out of the two itself), at the tool's own overlap and device.
+ */
+export function starXSeparationArguments(): string[] {
+  return common({});
+}

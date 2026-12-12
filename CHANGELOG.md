@@ -4,6 +4,25 @@ What changed in each version of Fasterism, newest first, for the people who use 
 [semantic versioning](https://semver.org/): while the first number is 0, the second is raised for new features
 and the third for fixes.
 
+## 0.5.0 (2026-12-12)
+
+### Reduce stars
+
+- **The reduced stars come out by themselves**, on a new output, Reduced stars: the stars made smaller, in the
+  colour asked for, without the nebula. Into the Stars input of a stretch of the starless image, they are
+  carried through that stretch and put back with Blend images. Every Reduce stars step runs once more the next
+  time it is generated.
+- **StarXTerminator can do the separation.** "Separate the stars with" chooses between StarNet and RC Astro's
+  StarXTerminator; everything after the separation is the same.
+
+### Fixes and warnings
+
+- **A step given a JPEG or PNG no longer gives a black image.** Siril saved what it made of such a picture in the
+  picture's 8 bits, which left nothing of it. A step that already ran this way stays black until it is run
+  again ("Run again" on the step).
+- **A JPEG brought to a step that works on its image is a warning**, on the line and on the step: a JPEG has lost
+  detail to its compression, so the processing belongs before it.
+
 ## 0.4.1 (2026-12-11)
 
 ### The write-up

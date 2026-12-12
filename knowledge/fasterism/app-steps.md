@@ -74,8 +74,8 @@ here: `tools` lists them, and each has a card `knowledge/tools/<command>.md`.
 
 - **Blend images** (`blend`): a weighted sum or a screen of two to eight images. Stars back onto a starless
   image.
-- **Reduce stars** (`reducestars`): StarNet split, every star narrowed about its peak, screened back; also
-  gives the starless image and the stars. Needs StarNet.
+- **Reduce stars** (`reducestars`): StarNet (or StarXTerminator, `separator`) split, every star narrowed about its peak, screened back; also
+  gives the starless image, the stars as they were, and the stars made smaller (Reduced stars). Needs StarNet, or RC Astro's tool when set to StarXTerminator.
 - **Measure PSF** (`measurepsf`): the star profile of an image as a small PSF image and an FWHM figure.
 - **BlurXTerminator**, **NoiseXTerminator**, **StarXTerminator** (`blurxterminator`, `noisexterminator`,
   `starxterminator`): RC Astro's command line tool, which must be installed and licensed.

@@ -440,7 +440,8 @@ The principles it is built on:
 - **Extra outputs** (`shared/src/tool/outputs.ts`): what else a step makes that is worth having leaves on an
   output port of its own: the stars of StarXTerminator and of the star removal (`out_stars`, and its stars to
   screen, `out_stars_screen`), a stack's
-  two rejection maps, the starless image and the stars of Reduce stars. The table says of each whether it
+  two rejection maps, the starless image and the stars of Reduce stars (as they were split off, `out_stars`, and
+  made smaller, `out_stars_reduced`). The table says of each whether it
   is made on every run (`made: "always"`: what the tool makes anyway) or only while a line leaves the port
   (`"read"`: `FlatStep.read` lists the ports a line leaves, to anything), since each costs time and a file of
   the image's size: the runner of Stack sends the ports that are read and the worker asks Siril for its

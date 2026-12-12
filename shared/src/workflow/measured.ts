@@ -23,7 +23,7 @@ export const MEASURED_HEIGHTS: Readonly<Record<string, number>> = {
   tool_app_neutralize: 581,
   tool_app_noisexterminator: 522,
   tool_app_pick: 459,
-  tool_app_reducestars: 527,
+  tool_app_reducestars: 547,
   tool_app_register: 293,
   tool_app_select: 179,
   tool_app_skymatch: 239,

@@ -26,7 +26,7 @@ const REMOVERS: Readonly<Record<string, Readonly<Record<string, Starriness>>>> =
   tool_siril_starnet: { out_image: "starless", out_stars: "stars", out_stars_screen: "stars" },
   tool_app_starxterminator: { out_image: "starless", out_stars: "stars" },
   // (its image is the stars made smaller, put back)
-  tool_app_reducestars: { out_image: "stars", out_starless: "starless", out_stars: "stars" },
+  tool_app_reducestars: { out_image: "stars", out_starless: "starless", out_stars: "stars", out_stars_reduced: "stars" },
 };
 
 /** The tools whose result has the stars of the frames they were made of. */

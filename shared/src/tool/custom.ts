@@ -572,8 +572,9 @@ export const BLEND = defineTool({
 });
 
 /**
- * Smaller stars, none removed: StarNet, run by Siril, splits the image into a starless one and its stars, each
- * star's profile is narrowed about its own peak (the peak is kept), and the stars are screened back.
+ * Smaller stars, none removed: StarNet, run by Siril, or RC Astro's StarXTerminator (`separator`) splits the
+ * image into a starless one and its stars, each star's profile is narrowed about its own peak (the peak is
+ * kept), and the stars are screened back.
  */
 export const REDUCE_STARS = defineTool({
   id: "tool_app_reducestars",
@@ -586,15 +587,29 @@ export const REDUCE_STARS = defineTool({
     { id: "out_image", label: "Image", kind: "file" },
     { id: "out_starless", label: "Starless", kind: "file" },
     { id: "out_stars", label: "Stars", kind: "file" },
+    { id: "out_stars_reduced", label: "Reduced stars", kind: "file" },
   ],
   fields: {
     factor: { type: "number", label: "Star size factor", integer: false, min: 0, max: 1, slider: {}, default: 0.5 },
     // (above 1 it does what 1 does: the slider ends there)
     saturation: { type: "number", label: "Star saturation", integer: false, min: 0, slider: { min: 0, max: 1 }, default: 1 },
     starRadius: { type: "number", label: "Largest star radius (px)", integer: true, min: 1, default: 9 },
+    separator: {
+      type: "enum",
+      label: "Separate the stars with",
+      options: [
+        { value: "starnet", label: "StarNet" },
+        { value: "starxterminator", label: "StarXTerminator" },
+      ],
+      default: "starnet",
+    },
+    // (said to StarNet only: StarXTerminator takes an image of either kind as it is)
     linear: { type: "boolean", label: "Linear input", default: false },
   },
 });
+
+/** Whether a Reduce stars step with these settings has StarXTerminator, not StarNet, separate the stars. */
+export const reducesWithStarX = (params: Readonly<Record<string, unknown>>): boolean => params["separator"] === "starxterminator";
 
 /**
  * Subframe selection: every frame measured by the worker (server/worker/ops_subframes.py: FWHM, eccentricity,

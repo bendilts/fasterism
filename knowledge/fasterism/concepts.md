@@ -82,7 +82,7 @@ A port carries one file (`file`) or a set of files (`fileset`).
   must be the image's size.
 - **Extra outputs.** The rejection maps of Stack and the stars of StarXTerminator are made only while a line
   leaves their port, so connecting one runs the step once more, after which both versions are cached. The
-  stars of Star removal and the starless and stars images of Reduce stars are made on every run. A stars
+  stars of Star removal and the starless image and both stars images of Reduce stars are made on every run. A stars
   image is of the kind of the image it came from (linear or stretched); a rejection map is of no kind.
 - No loops. A set has no order and no duplicates (files are sorted by content).
 

@@ -153,7 +153,7 @@ lines carries the filters of all of them. Without filters in the settings no dot
 for it, and the port's title (on hover) says it in words.
 
 **StarNet missing.** When the workflow open has a step that runs StarNet (`STARNET_TOOLS` in
-`shared/src/tool/programs.ts`: the star removal, and Reduce stars; inside a composite too, as the flattened
+`shared/src/tool/programs.ts`: the star removal, and Reduce stars unless it is set to separate with StarXTerminator, `runsStarNet`; inside a composite too, as the flattened
 steps have them) and StarNet is not set up, a large notice in the warning colour sits above the canvas
 (`StarnetBanner`, `starnet-banner.ts`). It names the steps that need it (the first three, then how many more),
 says that they will stop with an error when generated, and how to install StarNet: its command line program
@@ -991,7 +991,11 @@ red and dashed, says it in red and is not generated), or `expects`, a convention
 target keeps `issue` undefined and gets a `warning`; dragged over it the port and the line turn the warning
 colour and the note says "Can connect, but: …" as `role="status"`; the keyboard's list says it under the
 input; the line is drawn dotted in `--warning` with "Warning: …" in its name and title; the step lists it with
-the warning symbol; `show` and `apply` list it as `WARNING`; nothing is ever blocked). `follows` names a
+the warning symbol; `show` and `apply` list it as `WARNING`; nothing is ever blocked). A JPEG
+brought to a step that works on its image is such a warning too (`compressedWarnings`,
+`shared/src/execution/compressed.ts`: what the JPEG step gives, through Coalesce and Pick one frame, on every
+input but those of the Write-up and Image to display, which take a finished picture as it is), shown and listed
+the same way: a JPEG holds 8 bits a channel and has lost detail, so it is what a workflow ends in. `follows` names a
 setting that must say which kind arrives (Star removal's `stretch` and Reduce stars's `linear`,
 StarXTerminator's `unscreen`): a line drawn or moved into that input sets it to what the line brings, in the
 same change (`withFollowingSettings`, `shared/src/execution/following.ts`: the editor's lines, by

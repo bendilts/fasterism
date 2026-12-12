@@ -90,6 +90,22 @@ def read_picture(path):
     return np.ascontiguousarray(values, dtype=np.float32), fits.Header()
 
 
+PICTURE_ENDINGS = (".jpg", ".jpeg", ".png")
+
+
+def is_picture(path):
+    """Whether the file is a JPEG or a PNG: a picture of 8 or 16 bits a sample."""
+    return str(path).lower().endswith(PICTURE_ENDINGS)
+
+
+def write_picture_as_fits(source, target):
+    """The JPEG or PNG at `source` as a FITS file of 32-bit floats from 0 to 1 at `target`, which says that its
+    first row is the top of the picture."""
+    values, header = read_picture(source)
+    header["ROWORDER"] = "TOP-DOWN"
+    write(target, values, header)
+
+
 def read(path):
     """The image in `path`: (values, header). Values as described at the top; NaN and infinity become 0."""
     if not str(path).lower().endswith(FITS_ENDINGS):

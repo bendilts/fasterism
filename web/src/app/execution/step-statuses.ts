@@ -15,6 +15,7 @@ import { importedRecord } from '@fasterism/shared/execution/sharing';
 import { attemptWarnings, type AttemptWarning } from '@fasterism/shared/execution/warnings';
 import { besideTheImage } from '@fasterism/shared/workflow/carried';
 import { starWarnings } from '@fasterism/shared/execution/stars';
+import { compressedWarnings } from '@fasterism/shared/execution/compressed';
 import { flatKindIssues, type KindIssue } from '@fasterism/shared/workflow/kinds';
 import {
   fullPictureUrl,
@@ -199,7 +200,12 @@ export class StepStatuses {
   ]);
   /** The inputs brought the other kind than their tool is meant for by convention: warnings, which change nothing else. */
   // (and those meant for a starless image brought one with its stars: shared/src/execution/stars.ts)
-  private readonly warnings = computed(() => [...linearityWarnings(this.flat().steps, this.kinds()), ...starWarnings(this.flat().steps)]);
+  // (and those of a step that works on its image brought a JPEG: shared/src/execution/compressed.ts)
+  private readonly warnings = computed(() => [
+    ...linearityWarnings(this.flat().steps, this.kinds()),
+    ...starWarnings(this.flat().steps),
+    ...compressedWarnings(this.flat().steps),
+  ]);
   /** The settings that say the other kind of image arrives than does (the star removal's “Linear image”). */
   private readonly notes = computed(() => settingNotes(this.flat().steps, this.kinds()));
 

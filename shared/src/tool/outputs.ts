@@ -32,6 +32,7 @@ export const EXTRA_OUTPUTS: Readonly<Record<string, readonly ExtraOutput[]>> = {
   tool_app_reducestars: [
     { port: "out_starless", kind: "image", made: "always" },
     { port: "out_stars", kind: "image", made: "always" },
+    { port: "out_stars_reduced", kind: "image", made: "always" },
   ],
 };
 

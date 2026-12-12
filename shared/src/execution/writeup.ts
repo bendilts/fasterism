@@ -73,6 +73,7 @@ import {
   NOISEX,
   PICK,
   REDUCE_STARS,
+  reducesWithStarX,
   REGISTER,
   SELECT,
   SELECT_SUBFRAMES,
@@ -310,8 +311,13 @@ const STAR_REMOVERS: Readonly<Record<string, { readonly starless: string; readon
   [REDUCE_STARS.id]: { starless: "out_starless", by: "StarNet" },
 };
 const STARS_PORT = "out_stars";
-/** Whether the output is one the stars of a star removal leave on: StarNet's are added back, or screened (`out_stars_screen`). */
-const isStars = (port: string): boolean => port === STARS_PORT || port === "out_stars_screen";
+/** Where Reduce stars gives the stars it made smaller, apart from the starless image. */
+const REDUCED_STARS_PORT = "out_stars_reduced";
+/**
+ * Whether the output is one the stars of a star removal leave on: StarNet's are added back, or screened
+ * (`out_stars_screen`); those of Reduce stars as they were split off, or made smaller (`out_stars_reduced`).
+ */
+const isStars = (port: string): boolean => port === STARS_PORT || port === "out_stars_screen" || port === REDUCED_STARS_PORT;
 const takesStars = (taken: ReadonlySet<string>): boolean => [...taken].some(isStars);
 /**
  * Where a stretch takes the stars that were separated from its image; they leave on `STARS_PORT`, given its
@@ -829,16 +835,21 @@ function phraseOf(step: FlatStep, wiring: Wiring): string | undefined {
       const saturation = Number(params["saturation"] ?? 1);
       const colour = saturation <= 0 ? "white stars" : saturation < 1 ? "stars desaturated" : "";
       const taken = wiring.taken(step);
+      const by = reducesWithStarX(params) ? "StarXTerminator" : "StarNet";
       // its starless image and its stars taken on apart: the stars as they were split off (not shrunk), in the colour asked for
-      if (!taken.has("out_image") && taken.has(STARS_PORT))
-        return `star ${taken.has("out_starless") ? "separation" : "extraction"} (StarNet${colour ? `, ${colour}` : ""})`;
-      if (!taken.has("out_image") && taken.has("out_starless")) return "star removal (StarNet)";
+      // (or made smaller, where they are taken from Reduced stars)
+      if (!taken.has("out_image") && takesStars(taken)) {
+        const smaller = taken.has(REDUCED_STARS_PORT) && Number(params["factor"] ?? 0.5) < 1 ? "stars reduced" : "";
+        const how = [smaller, colour].filter((said) => said !== "").join(", ");
+        return `star ${taken.has("out_starless") ? "separation" : "extraction"} (${by}${how ? `, ${how}` : ""})`;
+      }
+      if (!taken.has("out_image") && taken.has("out_starless")) return `star removal (${by})`;
       // or its image, with the stars screened back smaller
       return Number(params["factor"] ?? 0.5) < 1
-        ? `star reduction (StarNet${colour ? `, ${colour}` : ""})`
+        ? `star reduction (${by}${colour ? `, ${colour}` : ""})`
         : colour
-          ? `${colour} (StarNet)`
-          : "star separation and recombination (StarNet)";
+          ? `${colour} (${by})`
+          : `star separation and recombination (${by})`;
     }
     case BLEND.id: {
       const blend = params["mode"] === "screen" ? "screen blend" : "weighted blend";

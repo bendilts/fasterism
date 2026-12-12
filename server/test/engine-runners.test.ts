@@ -433,6 +433,13 @@ test("a step of one of the app's own tools is one job: the operation, the tool, 
       pyscript: { name: "StarNet.py", speaker: "StarNet: ", done: ["Working: Done", "update_key FILTER"], program: "starnet" },
     },
   });
+  // or, set to StarXTerminator, that tool's arguments for the starless image alone, and no StarNet line
+  const byStarX: FlatStep = {
+    ...reduce,
+    node: { tool: reduce.node.tool, params: { ...reduce.node.params, separator: "starxterminator" } } as FlatStep["node"],
+  };
+  const separating = await jobOf(byStarX, contextFor(byStarX, directory));
+  assert.deepEqual([separating.op, separating.options], ["reducestars", { starx: { arguments: ["--overlap", "0.20"] } }]);
 });
 
 test("what the worker measured comes back as the step's results only when it is one of the shapes there are", async (t) => {

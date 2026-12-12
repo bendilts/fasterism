@@ -319,6 +319,12 @@ export const TOOL_LAYOUTS: Readonly<Record<string, ProcessLayout>> = {
     },
   },
 
+  // (Linear input is said to StarNet, which Siril stretches a linear image for)
+  tool_app_reducestars: {
+    essential: ["factor", "saturation", "starRadius", "separator", "linear"],
+    groups: {},
+    when: { linear: is("separator", "starnet") },
+  },
   tool_app_blurxterminator: {
     essential: ["sharpen_stars", "adjust_star_halos", "auto_nonstellar_psf", "nonstellar_diameter", "sharpen_nonstellar", "correct_only"],
     groups: { Mode: ["lunar_planetary"], Running: ["overlap", "device"] },

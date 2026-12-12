@@ -5,6 +5,7 @@ import { canonicalJson } from "@fasterism/shared/delta";
 import type { Generation, GenerationStep, StepRecord } from "@fasterism/shared/generation";
 import { linearities, linearityIssues, linearityWarnings, settingNotes } from "@fasterism/shared/execution/linearity";
 import { starWarnings } from "@fasterism/shared/execution/stars";
+import { compressedWarnings } from "@fasterism/shared/execution/compressed";
 import { flatten } from "@fasterism/shared/execution/plan";
 import type { AttemptWarning } from "@fasterism/shared/execution/warnings";
 import { COMPOSITE } from "@fasterism/shared/tool/custom";
@@ -152,7 +153,7 @@ export function kindLines(workflow: ReadonlyWorkflow): KindLine[] {
       key: `refused ${issue.step} ${issue.port}`,
       text: `REFUSED ${issue.step}.${issue.port}: ${issue.message} (the step cannot be generated like this)`,
     })),
-    ...[...linearityWarnings(steps, kinds), ...starWarnings(steps)].map((issue) => ({
+    ...[...linearityWarnings(steps, kinds), ...starWarnings(steps), ...compressedWarnings(steps)].map((issue) => ({
       key: `warning ${issue.step} ${issue.port}`,
       text: `WARNING ${issue.step}.${issue.port}: ${issue.message} (allowed; it is not what the tool is meant for)`,
     })),

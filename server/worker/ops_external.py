@@ -29,11 +29,14 @@ INSTEAD = {
     "nxt": "the standard blocks Linear channel (Siril) and Linear colour (Siril) sharpen and denoise with Siril's own "
     "deconvolution and denoising instead: swap one in for the RC Astro block, or use a Denoise (NL-Bayes) step here",
     "sxt": "Star removal (StarNet), which is free, takes the stars out instead: swap it in for this step",
+    # (Reduce stars set to StarXTerminator: ops_stars.py)
+    "sxt in reducestars": "StarNet, which is free, separates the stars instead: set “Separate the stars with” to StarNet",
 }
 
 
 def instead(product):
-    """What can be swapped in for a step of the product, as the end of a sentence; empty for none."""
+    """What can be swapped in for a step of the product (or of what `product` names in INSTEAD), as the end of a
+    sentence; empty for none."""
     said = INSTEAD.get(product)
     return f". Without RC Astro's tool, {said}" if said else ""
 
@@ -86,6 +89,27 @@ def run_tool(context, arguments, work, product=None):
         )
     if code != 0:
         raise JobError("RC Astro's tool failed" + (f": {problems[-1]}" if problems else f" (it ended with code {code})"))
+
+
+def starless_by_sxt(context, source, arguments):
+    """The image at `source` without its stars, as StarXTerminator leaves it: the path of a file in a scratch
+    directory, which says of its row order what the image said."""
+    if not staging.is_fits(source):
+        raise JobError("RC Astro's tools are given FITS images here")
+    source_header = fitsio.image_header(source)
+    work = context.scratch("rcastro")
+    if fitsio.is_compact(source):
+        staged = "image.fit"
+        fitsio.plain_copy(source, os.path.join(work, staged))
+    else:
+        staged = staging.staged(source, work, "image")
+    made = os.path.join(work, "starless.fit")
+    command = ["sxt", os.path.join(work, staged), "-o", made, "--overwrite", "--depth", "32F"]
+    run_tool(context, command + [str(argument) for argument in arguments or []], work, "sxt in reducestars")
+    if not os.path.exists(made):
+        raise JobError("RC Astro's tool ended without writing its result")
+    restore_row_order(made, source_header)
+    return made
 
 
 @operation("rcastro", masked=True)

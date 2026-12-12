@@ -11,6 +11,7 @@ import {
 } from '@fasterism/shared/execution/linearity';
 import { flatten, sourcesBehind } from '@fasterism/shared/execution/plan';
 import { caresAboutStars, starWarnings } from '@fasterism/shared/execution/stars';
+import { compressedWarnings, compresses, isCompressed } from '@fasterism/shared/execution/compressed';
 import { connectIssue, type ConnectIssue } from '@fasterism/shared/workflow/connect';
 import { connect, reconnect, withoutEdge } from '@fasterism/shared/workflow/edit';
 import type { InputRef, OutputRef } from '@fasterism/shared/workflow/graph';
@@ -102,16 +103,17 @@ export class Linking {
     const known = new Map<string, boolean>();
     return {
       mistakes: new Set(linearityIssues(steps, kinds).map(mistakeKey)),
-      warnings: new Set([...linearityWarnings(steps, kinds), ...starWarnings(steps)].map(mistakeKey)),
+      warnings: new Set([...linearityWarnings(steps, kinds), ...starWarnings(steps), ...compressedWarnings(steps)].map(mistakeKey)),
       notes: new Set(settingNotes(steps, kinds).map(noteKey)),
-      needed: [...steps.values()].some((step) => caresAboutKind(step.tool.id) || caresAboutStars(step.tool.id)),
+      needed: [...steps.values()].some((step) => caresAboutKind(step.tool.id) || caresAboutStars(step.tool.id) || compresses(step.tool.id)),
       known: (from) => {
         const key = portKey(from.node, from.port);
         let answer = known.get(key);
         if (answer === undefined) {
           try {
+            // (or a JPEG, which is a warning wherever it is worked on)
             answer = sourcesBehind(document, this.store.pathTo(from.node), from.port).some(
-              (source) => linearityOn(steps, kinds, source) !== 'unknown',
+              (source) => linearityOn(steps, kinds, source) !== 'unknown' || isCompressed(steps, source),
             );
           } catch {
             answer = true; // not found: nothing is taken for granted about it
@@ -148,7 +150,9 @@ export class Linking {
     const kinds = linearities(steps);
     const made = linearityIssues(steps, kinds).find((issue) => !now.mistakes.has(mistakeKey(issue)));
     if (made) return { issue: { kind: 'linearity', message: made.message } };
-    const warned = [...linearityWarnings(steps, kinds), ...starWarnings(steps)].find((issue) => !now.warnings.has(mistakeKey(issue)));
+    const warned = [...linearityWarnings(steps, kinds), ...starWarnings(steps), ...compressedWarnings(steps)].find(
+      (issue) => !now.warnings.has(mistakeKey(issue)),
+    );
     const noted = settingNotes(steps, kinds).find((note) => !now.notes.has(noteKey(note)));
     const warning = warned?.message ?? noted?.message;
     return warning === undefined ? {} : { warning };

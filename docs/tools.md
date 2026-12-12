@@ -108,8 +108,16 @@ Siril's own" ([engine.md](engine.md)). The setting ids are those of the steps sa
   sequence commands, and Sky matching and Select subframes, which are the app's own arithmetic in Python
   ("Calibrating, registering and stacking" ([engine.md](engine.md)); `server/worker/ops_skymatch.py` and
   `server/worker/ops_subframes.py` say how theirs is done);
-- arithmetic of the app's own on one image, in Python: Auto crop, Lightness mask, Background mask, Blend images, Reduce stars (StarNet through StarNet.py, run by Siril, and the narrowing of each
-  star) and Measure PSF;
+- **A JPEG or PNG given to a Siril step** is given to Siril as a FITS file of 32-bit floats, which the worker
+  writes (`write_picture_as_fits` in `server/worker/fitsio.py`, from `stage` in `ops_siril.py`): Siril saves an
+  image it loaded from such a picture in the picture's 8 bits, whatever it was told to save in, and what it
+  worked out between 0 and 1 is cut down to whole numbers there, so the result was black;
+- arithmetic of the app's own on one image, in Python: Auto crop, Lightness mask, Background mask, Blend images, Reduce stars (StarNet through StarNet.py, run by Siril, or, with "Separate the stars with" on StarXTerminator,
+  `rc-astro sxt` for its starless image alone (`starless_by_sxt` in `ops_external.py`; Linear input is then
+  neither shown nor followed, `reducesWithStarX`), and the narrowing of each
+  star; besides the image it gives the starless image, the stars as they were split off and, on Reduced stars,
+  `out_stars_reduced`, the narrowed stars in the colour asked for: the layer that screened onto the starless
+  image gives the image, and so the one to give the Stars input of a stretch of the starless image) and Measure PSF;
 - and where Siril has no command that does what a workflow needs, the app's own arithmetic, written from first
   principles: Background model (`server/worker/ops_background.py`: a spline or a polynomial fitted to grid
   samples of the sky, kept off the subject by a sky mask, or the polynomial of the lowest degree beyond which
